@@ -288,6 +288,8 @@ class TtsPlayer extends Cubit<TtsState> {
   String get speechLanguage => detectSpeechLanguage(state.paragraphs);
 
   Future<void> _updatePrefs(TtsPrefs p, {bool reapply = true}) async {
+    // Tốc độ truyện audio do AudioBookPlayer đổi: lấy bản mới nhất trong store.
+    p = p.copyWith(audioSpeed: _store.prefs.audioSpeed);
     _store.savePrefs(p);
     emit(state.copyWith(prefs: p));
     if (!reapply || state.chapter == null) return;

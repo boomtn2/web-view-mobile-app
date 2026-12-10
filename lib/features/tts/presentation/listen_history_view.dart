@@ -6,6 +6,8 @@ import '../../../app/routes.dart';
 import '../../../core/utils/time_ago.dart';
 import '../../../core/widgets/empty_view.dart';
 import '../../../core/widgets/paper/paper.dart';
+import '../../audiobook/presentation/audio_book_player.dart';
+import '../../audiobook/presentation/audio_book_widgets.dart';
 import '../data/listen_store.dart';
 import 'tts_player.dart';
 import '../../../l10n/l10n.dart';
@@ -45,14 +47,29 @@ class _ListenTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final e = entry;
     final player = context.read<TtsPlayer>();
+    final audioPlayer = context.read<AudioBookPlayer>();
     // Chỉ dựng lại ô đang phát khi trạng thái của nó đổi.
-    final current = context.select(
-      (TtsPlayer p) => p.state.active && p.state.chapterUrl == e.chapterUrl ? p.state.status : null,
+    final ttsStatus = context.select(
+      (TtsPlayer p) => !e.audio && p.state.active && p.state.chapterUrl == e.chapterUrl ? p.state.status : null,
     );
-    final playing = current == TtsStatus.playing || current == TtsStatus.loading;
-    final position = e.paragraph < 0
-        ? context.l10n.chapterStart
-        : context.l10n.paragraphPositionLower(e.paragraph + 1, e.totalParagraphs);
+    final audioStatus = context.select(
+      (AudioBookPlayer p) => e.audio && p.state.active && p.state.chapterUrl == e.chapterUrl ? p.state.status : null,
+    );
+    final current = ttsStatus ?? audioStatus;
+    final playing =
+        ttsStatus == TtsStatus.playing ||
+        ttsStatus == TtsStatus.loading ||
+        audioStatus == AudioStatus.playing ||
+        audioStatus == AudioStatus.loading;
+    final String position;
+    if (e.audio) {
+      final pos = formatDuration(Duration(milliseconds: e.positionMs));
+      position = e.durationMs > 0 ? '$pos / ${formatDuration(Duration(milliseconds: e.durationMs))}' : pos;
+    } else {
+      position = e.paragraph < 0
+          ? context.l10n.chapterStart
+          : context.l10n.paragraphPositionLower(e.paragraph + 1, e.totalParagraphs);
+    }
     return Dismissible(
       key: ValueKey(e.key),
       direction: DismissDirection.endToStart,
@@ -72,7 +89,9 @@ class _ListenTile extends StatelessWidget {
             selected: true,
             icon: playing ? Icons.pause : Icons.play_arrow,
             onPressed: () {
-              if (current != null) {
+              if (e.audio) {
+                current != null ? audioPlayer.toggle() : audioPlayer.resume(e);
+              } else if (current != null) {
                 player.toggle();
               } else {
                 player.resume(e);
@@ -86,14 +105,17 @@ class _ListenTile extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
           ),
           isThreeLine: true,
-          onTap: () => context.push(
-            Routes.read(
-              e.chapterUrl,
-              bookUrl: e.bookUrl.isEmpty ? null : e.bookUrl,
-              bookTitle: e.bookTitle,
-              progress: e.fraction,
-            ),
-          ),
+          // Truyện audio: mở trang truyện (mục lục để nghe), không mở trình đọc chữ.
+          onTap: () => e.audio && e.bookUrl.isNotEmpty
+              ? context.push(Routes.book(e.bookUrl, title: e.bookTitle))
+              : context.push(
+                  Routes.read(
+                    e.chapterUrl,
+                    bookUrl: e.bookUrl.isEmpty ? null : e.bookUrl,
+                    bookTitle: e.bookTitle,
+                    progress: e.fraction,
+                  ),
+                ),
         ),
       ),
     );

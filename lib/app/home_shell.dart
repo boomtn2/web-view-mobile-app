@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/widgets/paper/paper.dart';
+import '../features/audiobook/presentation/audio_book_widgets.dart';
 import '../features/library/presentation/download_cubit.dart';
 import '../features/tts/presentation/tts_player.dart';
 import '../features/tts/presentation/tts_widgets.dart';
@@ -28,6 +29,8 @@ class HomeShell extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(8, 0, 8, 4),
             child: TtsPlayerBar(compact: true, onOpen: () => _openListening(context)),
           ),
+          // Đang nghe truyện audio: chạm để mở trình phát.
+          const Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 4), child: AudioBookBar()),
           PaperNavBar(
             selectedIndex: shell.currentIndex,
             // Bấm lại tab đang mở thì về màn hình đầu của tab.

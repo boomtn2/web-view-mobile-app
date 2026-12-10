@@ -8,10 +8,13 @@ import '../../../app/routes.dart';
 import '../../../core/widgets/book_cover.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/error_view.dart';
+import '../../audiobook/presentation/audio_book_player.dart';
+import '../../audiobook/presentation/audio_book_widgets.dart';
 import '../../library/domain/library_book.dart';
 import '../../library/presentation/download_cubit.dart';
 import '../../library/presentation/library_cubit.dart';
 import '../../source/domain/book.dart';
+import '../../source/domain/plugin_repository.dart';
 import 'book_detail_cubit.dart';
 import '../../tts/data/listen_store.dart';
 import '../../tts/presentation/tts_player.dart';
@@ -53,6 +56,9 @@ class BookDetailPage extends StatelessWidget {
             ),
           ],
         ],
+      ),
+      bottomNavigationBar: const SafeArea(
+        child: Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 4), child: AudioBookBar()),
       ),
       body: book == null
           ? (state.error != null
@@ -137,6 +143,34 @@ class _Body extends StatelessWidget {
   void _read(BuildContext context, String url, {double progress = 0}) =>
       context.push(Routes.read(url, bookUrl: book.url, bookTitle: book.title, progress: progress));
 
+  /// Truyện audio: nguồn khai báo `audio`, hoặc mục lục có link âm thanh.
+  bool _isAudio(BuildContext context) =>
+      context.read<PluginRepository>().sourceForUrl(book.url).audio ||
+      book.index.chapters.any((c) => c.audioUrl != null);
+
+  /// Phát cả mục lục (mọi trang) như một danh sách, bắt đầu từ chương [fromUrl].
+  Future<void> _listenList(BuildContext context, String? fromUrl, {Duration position = Duration.zero}) async {
+    final cubit = context.read<BookDetailCubit>();
+    final player = context.read<AudioBookPlayer>();
+    final l = context.l10n;
+    if (book.index.pages.isNotEmpty) showToast(context, l.fetchingToc);
+    try {
+      final chapters = await cubit.allChapters();
+      if (chapters.isEmpty) return;
+      final start = fromUrl == null ? 0 : chapters.indexWhere((c) => c.url == fromUrl);
+      await player.playList(
+        tracks: [for (final c in chapters) AudioTrack.fromRef(c)],
+        start: start < 0 ? 0 : start,
+        position: position,
+        bookUrl: book.url,
+        bookTitle: book.title,
+        coverUrl: book.coverUrl,
+      );
+    } catch (e) {
+      if (context.mounted) showToast(context, l.tocFetchFailed(e));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -160,7 +194,11 @@ class _Body extends StatelessWidget {
     final lastUrl = saved?.lastChapterUrl;
     // Chỗ nghe dở (cập nhật khi đang nghe truyện này).
     context.select((TtsPlayer p) => p.state.bookUrl == book.url ? p.state.chapterUrl : null);
+    final playingUrl = context.select(
+      (AudioBookPlayer p) => p.state.active && p.state.bookUrl == book.url ? p.state.chapterUrl : null,
+    );
     final listen = context.read<ListenStore>().entryFor(book.url);
+    final audio = _isAudio(context);
 
     // Mục lục có thể hàng nghìn chương: chỉ giữ dữ liệu (tên quyển / chương),
     // widget được dựng khi dòng đó cuộn vào màn hình.
@@ -183,6 +221,17 @@ class _Body extends StatelessWidget {
         );
       }
       final c = row as ChapterRef;
+      if (audio) {
+        final isPlaying = playingUrl == c.url;
+        final isLast = listen != null && listen.audio && listen.chapterUrl == c.url;
+        return ListTile(
+          dense: true,
+          selected: isPlaying || (playingUrl == null && isLast),
+          leading: Icon(isPlaying ? Icons.graphic_eq : Icons.play_circle_outline, size: 20),
+          title: Text(c.title),
+          onTap: isPlaying ? () => showAudioPlayerSheet(context) : () => _listenList(context, c.url),
+        );
+      }
       final isCurrent = lastUrl == c.url;
       final read = saved?.read.contains(c.url) ?? false;
       return ListTile(
@@ -236,37 +285,47 @@ class _Body extends StatelessWidget {
                 ],
               ),
             ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                children: [
-                  if (lastUrl != null) ...[
-                    Expanded(
-                      child: PaperButton(
-                        icon: const Icon(Icons.play_arrow),
-                        label: Text(
-                          context.l10n.continueReading(saved!.lastChapterTitle ?? ''),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+            if (audio)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: PaperButton(
+                  icon: const Icon(Icons.playlist_play),
+                  label: Text(context.l10n.listenAll),
+                  onPressed: () => _listenList(context, null),
+                ),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    if (lastUrl != null) ...[
+                      Expanded(
+                        child: PaperButton(
+                          icon: const Icon(Icons.play_arrow),
+                          label: Text(
+                            context.l10n.continueReading(saved!.lastChapterTitle ?? ''),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          onPressed: () => _read(context, lastUrl, progress: saved.lastProgress),
                         ),
-                        onPressed: () => _read(context, lastUrl, progress: saved.lastProgress),
                       ),
-                    ),
-                    if (first != null) ...[
-                      const SizedBox(width: 8),
-                      PaperButton.plain(onPressed: () => _read(context, first), label: Text(context.l10n.fromStart)),
-                    ],
-                  ] else if (first != null)
-                    Expanded(
-                      child: PaperButton(
-                        icon: const Icon(Icons.chrome_reader_mode),
-                        label: Text(context.l10n.readFromStart),
-                        onPressed: () => _read(context, first),
+                      if (first != null) ...[
+                        const SizedBox(width: 8),
+                        PaperButton.plain(onPressed: () => _read(context, first), label: Text(context.l10n.fromStart)),
+                      ],
+                    ] else if (first != null)
+                      Expanded(
+                        child: PaperButton(
+                          icon: const Icon(Icons.chrome_reader_mode),
+                          label: Text(context.l10n.readFromStart),
+                          onPressed: () => _read(context, first),
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
             if (listen != null)
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -277,7 +336,9 @@ class _Body extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-                  onPressed: () => context.read<TtsPlayer>().resume(listen),
+                  onPressed: () => listen.audio
+                      ? context.read<AudioBookPlayer>().resume(listen)
+                      : context.read<TtsPlayer>().resume(listen),
                 ),
               ),
             if (task != null && task.isActive)

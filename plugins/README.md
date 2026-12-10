@@ -52,6 +52,7 @@ trong đó được cài tự động ở lần chạy đầu tiên.
 | `searchUrl` | | URL tìm kiếm có `{query}`. Không có thì dùng script `search`. |
 | `searchHint` | | Gợi ý trong ô tìm kiếm. |
 | `limits` | | `{ "chapterPages": 10, "tocPages": 50 }`: giới hạn số trang đi qua. |
+| `audio` | | `true` nếu là truyện audio (chương là file mp3…), xem [Truyện audio](#truyện-audio). |
 | `scripts` | ✓ | `{ "vai trò": "tên file.js" }`, xem dưới. |
 
 ## Script
@@ -73,13 +74,15 @@ và nội dung `lib` của plugin. Tên file chỉ gồm chữ, số, `_ - .` v�
 | `chapter` | ✓ | trang chương | Xem dưới. |
 
 `BookSummary`: `{ url, title, author, coverUrl, status, tag, views }`.
-`ChapterRef`: `{ title, url, volume }`. `pages`: `[{ start, size, active }]`.
+`ChapterRef`: `{ title, url, volume, audioUrl }` (`audioUrl` chỉ dùng cho truyện audio).
+`pages`: `[{ start, size, active }]`.
 
 `chapter` trả về:
 
 ```js
 {
   title, bookTitle, paragraphs: ['…'], nextUrl, prevUrl, bookUrl, loginRequired,
+  audioUrl,             // truyện audio: link file âm thanh của chương (paragraphs được để trống)
   // Chương chia nhiều trang (không bắt buộc):
   nextPageUrl,          // trang tiếp theo của chương này: app mở và nối nội dung
   nextPageSameChapter,  // true nếu chắc chắn nextPageUrl cùng chương
@@ -91,6 +94,47 @@ và nội dung `lib` của plugin. Tên file chỉ gồm chữ, số, `_ - .` v�
 `loginRequired: true` khiến app hiện nút đăng nhập (mở `loginUrl`). Trang có
 Cloudflare được app tự chờ; không qua được thì app mở trình duyệt cho người
 dùng xác minh.
+
+## Truyện audio
+
+Với trang mà mỗi chương là một file âm thanh (mp3, m4a, aac… phát trực tuyến),
+app phát cả mục lục thành **danh sách phát**: hết bài tự sang bài sau, tua,
+đổi tốc độ, điều khiển trên thông báo / màn hình khoá / tai nghe, lưu chỗ
+nghe dở trong tab Lịch sử → Nghe.
+
+Link âm thanh lấy theo thứ tự:
+
+1. `audioUrl` của từng chương trong mục lục (`bookDetail`, `toc`, `tocPage`)
+   nếu trang liệt kê sẵn link. Nhanh nhất: không phải mở từng trang chương.
+2. Nếu không có, ngay trước khi phát một bài app mở trang chương và lấy
+   `audioUrl` từ script `chapter`. Link tương đối được tính theo trang chương.
+
+Đặt `"audio": true` trong `plugin.json` để trang truyện hiện nút **Nghe cả
+danh sách** và chạm vào chương thì phát (thay vì mở trình đọc). Không đặt cờ
+mà mục lục có `audioUrl` thì app cũng tự nhận ra. Chương chữ có kèm
+`audioUrl` thì trình đọc hiện nút **Nghe truyện** để nghe bản âm thanh.
+
+Khi tải file, app gửi kèm trang chương làm `Referer` (nhiều trang chặn tải
+file từ nơi khác). Nếu link mp3 có hạn dùng (token), đừng trả trong mục lục mà
+để script `chapter` lấy lúc phát.
+
+Ví dụ `chapter.js`:
+
+```js
+await waitFor(() => document.querySelector('audio source, audio[src]'), 8000);
+const a = document.querySelector('audio source') || document.querySelector('audio');
+return JSON.stringify({
+  title: txt(document.querySelector('h1')),
+  bookTitle: txt(document.querySelector('.breadcrumb a:last-of-type')),
+  paragraphs: [],
+  audioUrl: a ? abs(a.getAttribute('src')) : null,
+  nextUrl: abs(document.querySelector('a.next')?.getAttribute('href')),
+  prevUrl: abs(document.querySelector('a.prev')?.getAttribute('href')),
+});
+```
+
+Bản debug có sẵn nguồn **Truyện mẫu (offline)** với truyện "Truyện Audio
+Mẫu" để thử.
 
 ## Thử plugin
 

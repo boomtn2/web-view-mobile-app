@@ -8,7 +8,9 @@
     <application
         android:label="webview"
         android:name="${applicationName}"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:usesCleartextTraffic="true">
+        <!-- usesCleartextTraffic: nhiều trang truyện audio còn phát mp3 qua http. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"

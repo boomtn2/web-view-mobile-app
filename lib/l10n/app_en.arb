@@ -318,5 +318,19 @@
   "chineseVoices": "Chinese voices",
   "vietnameseVoices": "Vietnamese voices",
   "deviceDefault": "Device default",
-  "noVoicesFound": "No voices found for this language. Go to Settings > System > Languages > Text-to-speech to download more (e.g. Google Speech Services)."
+  "noVoicesFound": "No voices found for this language. Go to Settings > System > Languages > Text-to-speech to download more (e.g. Google Speech Services).",
+  "listenAll": "Play all",
+  "listenFromStart": "Listen from the start",
+  "audioTrackOf": "Track {n}/{total}",
+  "audioListEnded": "Reached the end of the list.",
+  "errNoAudio": "This chapter has no audio file.",
+  "audioLoadFailed": "Couldn't play the audio file: {error}",
+  "audioChapterBanner": "This chapter has an audio version.",
+  "playlist": "Playlist",
+  "rewind15": "Back 15 seconds",
+  "forward30": "Forward 30 seconds",
+  "previousTrack": "Previous track",
+  "nextTrack": "Next track",
+  "audioBook": "Audiobook",
+  "speedLabel": "Speed"
 }

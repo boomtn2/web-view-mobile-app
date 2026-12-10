@@ -31,6 +31,8 @@ class PluginSource extends NovelSource {
   @override
   String get searchHint => _m.searchHint ?? super.searchHint;
   @override
+  bool get audio => _m.audio;
+  @override
   bool ownsHost(String host) => _m.ownsHost(host);
 
   bool _has(String role) => plugin.scripts.containsKey(role);
@@ -167,7 +169,8 @@ class PluginSource extends NovelSource {
       next = _url(more['nextUrl']);
     }
 
-    if (paragraphs.isEmpty) {
+    final audioUrl = _audioUrl(first['audioUrl'], chapterUrl);
+    if (paragraphs.isEmpty && audioUrl == null) {
       if (first['loginRequired'] == true) _login(chapterUrl);
       throw SourceException(tr.errNoChapterContent);
     }
@@ -179,8 +182,17 @@ class PluginSource extends NovelSource {
       nextUrl: next,
       prevUrl: _url(first['prevUrl']),
       bookUrl: _url(first['bookUrl']),
+      audioUrl: audioUrl,
     );
   });
+}
+
+/// Link âm thanh tuyệt đối (script có thể trả đường dẫn tương đối).
+String? _audioUrl(Object? v, String pageUrl) {
+  final s = _url(v);
+  if (s == null) return null;
+  final uri = Uri.tryParse(pageUrl)?.resolve(s.trim());
+  return uri != null && (uri.isScheme('https') || uri.isScheme('http')) ? uri.toString() : null;
 }
 
 List<String> _paragraphs(Map<String, dynamic> json) => [

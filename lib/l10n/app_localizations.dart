@@ -62,7 +62,8 @@ import 'app_localizations_vi.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale)
+    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -70,7 +71,8 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate =
+      _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -81,13 +83,17 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
-    delegate,
-    ...GlobalMaterialLocalizations.delegates,
-  ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
+      <LocalizationsDelegate<dynamic>>[
+        delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('vi')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('vi'),
+  ];
 
   /// No description provided for @appTitle.
   ///
@@ -2002,9 +2008,94 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Không tìm thấy giọng cho ngôn ngữ này. Vào Cài đặt > Hệ thống > Ngôn ngữ > Chuyển văn bản thành giọng nói để tải thêm giọng (vd. Google Speech Services).'**
   String get noVoicesFound;
+
+  /// No description provided for @listenAll.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe cả danh sách'**
+  String get listenAll;
+
+  /// No description provided for @listenFromStart.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nghe từ đầu'**
+  String get listenFromStart;
+
+  /// No description provided for @audioTrackOf.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài {n}/{total}'**
+  String audioTrackOf(Object n, Object total);
+
+  /// No description provided for @audioListEnded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã nghe hết danh sách.'**
+  String get audioListEnded;
+
+  /// No description provided for @errNoAudio.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chương này không có file âm thanh.'**
+  String get errNoAudio;
+
+  /// No description provided for @audioLoadFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không phát được file âm thanh: {error}'**
+  String audioLoadFailed(Object error);
+
+  /// No description provided for @audioChapterBanner.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chương này có bản âm thanh.'**
+  String get audioChapterBanner;
+
+  /// No description provided for @playlist.
+  ///
+  /// In vi, this message translates to:
+  /// **'Danh sách phát'**
+  String get playlist;
+
+  /// No description provided for @rewind15.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lùi 15 giây'**
+  String get rewind15;
+
+  /// No description provided for @forward30.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tới 30 giây'**
+  String get forward30;
+
+  /// No description provided for @previousTrack.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài trước'**
+  String get previousTrack;
+
+  /// No description provided for @nextTrack.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bài sau'**
+  String get nextTrack;
+
+  /// No description provided for @audioBook.
+  ///
+  /// In vi, this message translates to:
+  /// **'Truyện audio'**
+  String get audioBook;
+
+  /// No description provided for @speedLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tốc độ'**
+  String get speedLabel;
 }
 
-class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate
+    extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -2013,7 +2104,8 @@ class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> 
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['en', 'vi'].contains(locale.languageCode);
+  bool isSupported(Locale locale) =>
+      <String>['en', 'vi'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

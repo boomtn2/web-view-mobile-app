@@ -129,13 +129,23 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String timeMinutesAgo(int n) {
-    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n minutes ago', one: '1 minute ago');
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n minutes ago',
+      one: '1 minute ago',
+    );
     return '$_temp0';
   }
 
   @override
   String timeHoursAgo(int n) {
-    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n hours ago', one: '1 hour ago');
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n hours ago',
+      one: '1 hour ago',
+    );
     return '$_temp0';
   }
 
@@ -144,7 +154,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String timeDaysAgo(int n) {
-    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n days ago', one: '1 day ago');
+    String _temp0 = intl.Intl.pluralLogic(
+      n,
+      locale: localeName,
+      other: '$n days ago',
+      one: '1 day ago',
+    );
     return '$_temp0';
   }
 
@@ -152,7 +167,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errLoginRequired => 'This page requires you to sign in.';
 
   @override
-  String get errChallengeRequired => 'This page requires browser verification (Cloudflare).';
+  String get errChallengeRequired =>
+      'This page requires browser verification (Cloudflare).';
 
   @override
   String get errHttp403 =>
@@ -207,7 +223,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get webUnsafeTitle => 'Dangerous page warning';
 
   @override
-  String get webUnsafeMessage => 'Google Safe Browsing flagged this page as phishing or malware, so it was blocked.';
+  String get webUnsafeMessage =>
+      'Google Safe Browsing flagged this page as phishing or malware, so it was blocked.';
 
   @override
   String get webBadUrlTitle => 'Invalid address';
@@ -268,7 +285,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get webHttpErrorMessage => 'The page couldn\'t be opened normally. Try again later.';
+  String get webHttpErrorMessage =>
+      'The page couldn\'t be opened normally. Try again later.';
 
   @override
   String get webCrashTitle => 'The page stopped unexpectedly';
@@ -300,7 +318,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get downloadAllChapters => 'Download all chapters';
 
   @override
-  String get downloadFromCurrent => 'Download from the current chapter to the end';
+  String get downloadFromCurrent =>
+      'Download from the current chapter to the end';
 
   @override
   String get downloadNext50 => 'Download the next 50 chapters';
@@ -312,7 +331,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fetchingToc => 'Fetching table of contents…';
 
   @override
-  String get chaptersAlreadyDownloaded => 'These chapters are already on your device.';
+  String get chaptersAlreadyDownloaded =>
+      'These chapters are already on your device.';
 
   @override
   String chaptersQueued(int count) {
@@ -336,7 +356,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get offlineCopyBanner => 'Couldn\'t reach the site. Showing the saved copy.';
+  String get offlineCopyBanner =>
+      'Couldn\'t reach the site. Showing the saved copy.';
 
   @override
   String get fieldHanViet => 'Sino-Vietnamese';
@@ -430,7 +451,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get slowLoading => 'The page is loading slower than usual. Your connection may be weak.';
+  String get slowLoading =>
+      'The page is loading slower than usual. Your connection may be weak.';
 
   @override
   String get keepWaiting => 'Keep waiting';
@@ -480,7 +502,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get adBlock => 'Block ads';
 
   @override
-  String get adBlockSubtitle => 'If the page looks wrong or buttons are missing, turn this off and reload.';
+  String get adBlockSubtitle =>
+      'If the page looks wrong or buttons are missing, turn this off and reload.';
 
   @override
   String get noBooks => 'No novels.';
@@ -494,7 +517,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get noSources => 'No sources yet. Install a plugin to read novels from websites.';
+  String get noSources =>
+      'No sources yet. Install a plugin to read novels from websites.';
 
   @override
   String get managePlugins => 'Manage plugins';
@@ -517,7 +541,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clearFinished => 'Clear finished';
 
   @override
-  String get noDownloads => 'Nothing downloaded yet.\nOpen a novel and tap the download icon to read offline.';
+  String get noDownloads =>
+      'Nothing downloaded yet.\nOpen a novel and tap the download icon to read offline.';
 
   @override
   String get downloadQueue => 'Queue';
@@ -585,7 +610,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get clearHistoryConfirm => 'Clear all reading history?';
 
   @override
-  String get clearHistoryMessage => 'Your shelf and downloaded chapters will be kept.';
+  String get clearHistoryMessage =>
+      'Your shelf and downloaded chapters will be kept.';
 
   @override
   String get inShelf => 'On shelf';
@@ -594,7 +620,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get infoAndToc => 'Info & contents';
 
   @override
-  String get emptyShelf => 'Your shelf is empty.\nOpen a novel and tap the bookmark icon to add it here.';
+  String get emptyShelf =>
+      'Your shelf is empty.\nOpen a novel and tap the bookmark icon to add it here.';
 
   @override
   String get notRead => 'Not started';
@@ -626,12 +653,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String readerFontName(String id) {
-    String _temp0 = intl.Intl.selectLogic(id, {'serif': 'Serif', 'mono': 'Monospace', 'other': 'Default'});
+    String _temp0 = intl.Intl.selectLogic(id, {
+      'serif': 'Serif',
+      'mono': 'Monospace',
+      'other': 'Default',
+    });
     return '$_temp0';
   }
 
   @override
-  String get translatingWaitToListen => 'This chapter is being translated; wait until it\'s done to listen.';
+  String get translatingWaitToListen =>
+      'This chapter is being translated; wait until it\'s done to listen.';
 
   @override
   String get translatePrompt => 'Translation prompt';
@@ -643,7 +675,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get engineCodexDesc => 'Via Codex Host running on your computer';
 
   @override
-  String get engineChatgptDesc => 'Drives chatgpt.com inside the app (sign-in required)';
+  String get engineChatgptDesc =>
+      'Drives chatgpt.com inside the app (sign-in required)';
 
   @override
   String get translatingShort => 'translating';
@@ -873,7 +906,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get errSearchPair => 'Scripts \"search\" and \"searchSubmit\" must be used together.';
+  String get errSearchPair =>
+      'Scripts \"search\" and \"searchSubmit\" must be used together.';
 
   @override
   String errSearchUrlQuery(String token) {
@@ -900,7 +934,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get uninstallMessage => 'You can reinstall it from the repository at any time.';
+  String get uninstallMessage =>
+      'You can reinstall it from the repository at any time.';
 
   @override
   String get uninstall => 'Uninstall';
@@ -930,7 +965,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get installed => 'Installed';
 
   @override
-  String get noPluginsInstalled => 'No plugins installed. Pick one from a repository below.';
+  String get noPluginsInstalled =>
+      'No plugins installed. Pick one from a repository below.';
 
   @override
   String updateTo(Object version) {
@@ -979,13 +1015,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get errCodexNoUrl => 'Codex Host address is not set. Open the ⋮ menu › Codex Host settings.';
+  String get errCodexNoUrl =>
+      'Codex Host address is not set. Open the ⋮ menu › Codex Host settings.';
 
   @override
-  String get errCodexDisconnected => 'Codex Host disconnected midway. Tap Translate again.';
+  String get errCodexDisconnected =>
+      'Codex Host disconnected midway. Tap Translate again.';
 
   @override
-  String get errCodexBadToken => 'Wrong access token. Enter the token Codex Host prints in Codex Host settings.';
+  String get errCodexBadToken =>
+      'Wrong access token. Enter the token Codex Host prints in Codex Host settings.';
 
   @override
   String get errCodexOutdated =>
@@ -996,7 +1035,8 @@ class AppLocalizationsEn extends AppLocalizations {
       'Wrong address: enter only the https://… part (no path); put the token in its own field.';
 
   @override
-  String get errCodexLocked => 'Too many wrong tokens; the host is temporarily locked. Try again in 15 minutes.';
+  String get errCodexLocked =>
+      'Too many wrong tokens; the host is temporarily locked. Try again in 15 minutes.';
 
   @override
   String errCodexHttp(Object status) {
@@ -1032,7 +1072,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tokenOptional => 'Token (if any)';
 
   @override
-  String get tokenHelper => 'Leave empty if the link above already has ?token=…';
+  String get tokenHelper =>
+      'Leave empty if the link above already has ?token=…';
 
   @override
   String get showToken => 'Show token';
@@ -1053,10 +1094,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get voiceNeedsNetwork => 'needs network';
 
   @override
-  String get errTtsStart => 'Couldn\'t start text-to-speech. Check \"Text-to-speech\" in Settings.';
+  String get errTtsStart =>
+      'Couldn\'t start text-to-speech. Check \"Text-to-speech\" in Settings.';
 
   @override
-  String get ttsNoChineseVoice => 'No Chinese voice on this device; using the default voice.';
+  String get ttsNoChineseVoice =>
+      'No Chinese voice on this device; using the default voice.';
 
   @override
   String get ttsNoVietnameseVoice =>
@@ -1128,7 +1171,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get ttsBookEnded => 'Finished the novel.';
 
   @override
-  String get ttsNotTranslated => 'This chapter isn\'t translated yet; reading the original.';
+  String get ttsNotTranslated =>
+      'This chapter isn\'t translated yet; reading the original.';
 
   @override
   String ttsTranslateFailed(Object error) {
@@ -1173,7 +1217,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get autoNextChapter => 'Auto-play next chapter';
 
   @override
-  String get autoNextChapterSubtitle => 'When a chapter ends, open the next one and keep reading';
+  String get autoNextChapterSubtitle =>
+      'When a chapter ends, open the next one and keep reading';
 
   @override
   String get chineseVoices => 'Chinese voices';
@@ -1187,4 +1232,50 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get noVoicesFound =>
       'No voices found for this language. Go to Settings > System > Languages > Text-to-speech to download more (e.g. Google Speech Services).';
+
+  @override
+  String get listenAll => 'Play all';
+
+  @override
+  String get listenFromStart => 'Listen from the start';
+
+  @override
+  String audioTrackOf(Object n, Object total) {
+    return 'Track $n/$total';
+  }
+
+  @override
+  String get audioListEnded => 'Reached the end of the list.';
+
+  @override
+  String get errNoAudio => 'This chapter has no audio file.';
+
+  @override
+  String audioLoadFailed(Object error) {
+    return 'Couldn\'t play the audio file: $error';
+  }
+
+  @override
+  String get audioChapterBanner => 'This chapter has an audio version.';
+
+  @override
+  String get playlist => 'Playlist';
+
+  @override
+  String get rewind15 => 'Back 15 seconds';
+
+  @override
+  String get forward30 => 'Forward 30 seconds';
+
+  @override
+  String get previousTrack => 'Previous track';
+
+  @override
+  String get nextTrack => 'Next track';
+
+  @override
+  String get audioBook => 'Audiobook';
+
+  @override
+  String get speedLabel => 'Speed';
 }

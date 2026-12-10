@@ -23,6 +23,9 @@ abstract class NovelSource {
 
   String get searchHint => tr.searchHint;
 
+  /// Truyện audio: chương là file âm thanh (mp3…) để nghe, không phải chữ để đọc.
+  bool get audio => false;
+
   /// Host thuộc nguồn này (để biết một URL thuộc nguồn nào).
   bool ownsHost(String host);
 

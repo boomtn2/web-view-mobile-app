@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/theme/paper_theme.dart';
 import '../core/webview/webview_engine.dart';
+import '../features/audiobook/presentation/audio_book_player.dart';
 import '../features/explore/presentation/explore_cubit.dart';
 import '../features/library/domain/chapter_repository.dart';
 import '../features/library/domain/library_repository.dart';
@@ -16,7 +17,7 @@ import '../features/source/presentation/plugins_cubit.dart';
 import '../features/translate/data/chatgpt_translator.dart';
 import '../features/translate/data/codex_host_translator.dart';
 import '../features/tts/data/listen_store.dart';
-import '../features/tts/presentation/tts_audio_handler.dart';
+import '../features/tts/presentation/listen_audio_handler.dart';
 import '../features/tts/presentation/tts_player.dart';
 import '../l10n/l10n.dart';
 import 'locale_cubit.dart';
@@ -77,9 +78,19 @@ class _AppState extends State<App> {
       },
       sourceLanguageOf: (url) => d.plugins.sourceForUrl(url).language,
     );
-    TtsAudioHandler.init(player);
+    // Hai trình nghe dùng chung một dịch vụ nền / thông báo.
+    final audio = context.read<AudioBookPlayer>();
+    ListenAudioHandler.bindExclusive(player, audio);
+    ListenAudioHandler.init(player, audio);
     return player;
   }
+
+  static AudioBookPlayer _createAudioPlayer(AppDependencies d) => AudioBookPlayer(
+    chapters: d.chapters,
+    store: d.listen,
+    // Mục lục để dựng lại danh sách phát khi "Nghe tiếp": bản lưu sẵn, không có thì tải.
+    loadBook: (url) async => await d.library.loadDetail(url) ?? await d.plugins.sourceForUrl(url).fetchBook(url),
+  );
 
   late final GoRouter _router = createRouter();
 
@@ -111,6 +122,7 @@ class _AppState extends State<App> {
           BlocProvider(create: (_) => ExploreCubit()),
           BlocProvider(create: (_) => LocaleCubit(d.locale)),
           // Nghe truyện: một trình phát cho cả app, chạy cả khi ở nền.
+          BlocProvider(lazy: false, create: (_) => _createAudioPlayer(d)),
           BlocProvider(lazy: false, create: (context) => _createPlayer(context, d)),
         ],
         child: BlocBuilder<LocaleCubit, Locale?>(

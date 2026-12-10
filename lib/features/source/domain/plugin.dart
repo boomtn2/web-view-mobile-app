@@ -70,6 +70,7 @@ class PluginManifest {
     this.searchHint,
     this.maxChapterPages = 10,
     this.maxTocPages = 50,
+    this.audio = false,
   });
 
   factory PluginManifest.fromJson(Map<String, dynamic> j) {
@@ -142,6 +143,7 @@ class PluginManifest {
       searchHint: _str(j, 'searchHint').isEmpty ? null : _str(j, 'searchHint'),
       maxChapterPages: _int(limits, 'chapterPages', 10).clamp(1, 100),
       maxTocPages: _int(limits, 'tocPages', 50).clamp(1, 500),
+      audio: j['audio'] == true,
     );
   }
 
@@ -169,6 +171,9 @@ class PluginManifest {
   final String? searchHint;
   final int maxChapterPages;
   final int maxTocPages;
+
+  /// Truyện audio: script `chapter` (hoặc mục lục) trả `audioUrl`.
+  final bool audio;
 
   bool get canSearch => searchUrl != null || scripts.containsKey(ScriptRole.search);
 

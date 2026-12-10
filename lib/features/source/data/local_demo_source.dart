@@ -13,6 +13,9 @@ import '../domain/novel_source.dart';
 /// - "Trà Quán Bên Sông": 8 chương, chương 2 rất dài (thử chia trang, lật
 ///   trang, cuộn dọc, cỡ chữ).
 /// - "Truyện Thử Lỗi": chương 4 luôn lỗi (thử hàng tải đếm lỗi, màn hình lỗi).
+/// - "Truyện Audio Mẫu": 6 chương là file mp3 (thử nghe cả danh sách). Chương
+///   1–4 có link ngay trong mục lục, 5–6 chỉ có trong trang chương; chương 6
+///   là link hỏng (thử báo lỗi phát).
 /// Danh sách "Mới cập nhật" có trang 2 (thử tải thêm danh sách).
 class LocalDemoSource extends NovelSource {
   const LocalDemoSource({this.delay = const Duration(milliseconds: 250)});
@@ -61,6 +64,19 @@ class LocalDemoSource extends NovelSource {
       chapters: 6,
       brokenChapter: 4,
       description: 'Chương 4 của truyện này luôn báo lỗi, để thử hàng tải về đếm chương lỗi và màn hình lỗi.',
+    ),
+    _DemoBook(
+      id: 4,
+      title: 'Truyện Audio Mẫu',
+      hanViet: 'Thính Thư',
+      author: 'SoundHelix',
+      status: 'Hoàn thành',
+      tag: 'Audio',
+      chapters: 6,
+      audio: true,
+      description:
+          'Mỗi chương là một file mp3 trên mạng (nhạc mẫu của SoundHelix), để thử nghe cả danh sách, '
+          'tua, đổi tốc độ, nghe tiếp và điều khiển trên màn hình khoá. Chương 6 cố ý là link hỏng.',
     ),
   ];
 
@@ -154,8 +170,15 @@ class LocalDemoSource extends NovelSource {
         title: 'Chương ${i + 1}: ${_chapterName(b, i + 1)}',
         url: chapterUrl(b.id, i + 1),
         volume: b.chapters > 60 ? 'Quyển ${i ~/ 40 + 1}' : '',
+        // Truyện audio: 4 chương đầu có link ngay trong mục lục.
+        audioUrl: b.audio && i < 4 ? _audioUrl(b, i + 1) : null,
       ),
   ];
+
+  /// Chương cuối của truyện audio cố ý trỏ tới file không tồn tại.
+  static String _audioUrl(_DemoBook b, int n) => n == b.chapters
+      ? 'https://www.soundhelix.com/examples/mp3/khong-ton-tai.mp3'
+      : 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-$n.mp3';
 
   ChapterIndex _index(_DemoBook b, int start) {
     if (b.chapters <= indexPageSize) return ChapterIndex(chapters: _refs(b, 0, b.chapters), pages: const []);
@@ -206,7 +229,8 @@ class LocalDemoSource extends NovelSource {
       bookTitle: b.title,
       bookUrl: bookUrl(b.id),
       title: 'Chương $n: ${_chapterName(b, n)}',
-      paragraphs: _paragraphs(b, n),
+      paragraphs: b.audio ? const [] : _paragraphs(b, n),
+      audioUrl: b.audio ? _audioUrl(b, n) : null,
       prevUrl: n > 1 ? chapterUrl(b.id, n - 1) : null,
       nextUrl: n < b.chapters ? chapterUrl(b.id, n + 1) : null,
     );
@@ -289,6 +313,7 @@ class _DemoBook {
     required this.description,
     this.longChapter,
     this.brokenChapter,
+    this.audio = false,
   });
 
   final int id;
@@ -301,4 +326,7 @@ class _DemoBook {
   final String description;
   final int? longChapter;
   final int? brokenChapter;
+
+  /// Chương là file âm thanh, không có chữ.
+  final bool audio;
 }

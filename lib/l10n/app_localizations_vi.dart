@@ -143,7 +143,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get errLoginRequired => 'Trang này yêu cầu đăng nhập.';
 
   @override
-  String get errChallengeRequired => 'Trang yêu cầu xác minh trình duyệt (Cloudflare).';
+  String get errChallengeRequired =>
+      'Trang yêu cầu xác minh trình duyệt (Cloudflare).';
 
   @override
   String get errHttp403 =>
@@ -164,7 +165,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get webOfflineTitle => 'Không có kết nối mạng';
 
   @override
-  String get webOfflineMessage => 'Kiểm tra Wi-Fi hoặc dữ liệu di động, rồi bấm Thử lại.';
+  String get webOfflineMessage =>
+      'Kiểm tra Wi-Fi hoặc dữ liệu di động, rồi bấm Thử lại.';
 
   @override
   String get webNotFoundTitle => 'Không tìm thấy trang web';
@@ -177,7 +179,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get webTimeoutTitle => 'Trang phản hồi quá lâu';
 
   @override
-  String get webTimeoutMessage => 'Mạng đang chậm hoặc máy chủ của trang quá tải. Đợi một lát rồi thử lại.';
+  String get webTimeoutMessage =>
+      'Mạng đang chậm hoặc máy chủ của trang quá tải. Đợi một lát rồi thử lại.';
 
   @override
   String get webSslTitle => 'Kết nối không an toàn';
@@ -197,7 +200,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get webUnsafeTitle => 'Trang bị cảnh báo nguy hiểm';
 
   @override
-  String get webUnsafeMessage => 'Google Safe Browsing đánh dấu trang này là lừa đảo hoặc chứa mã độc nên đã chặn.';
+  String get webUnsafeMessage =>
+      'Google Safe Browsing đánh dấu trang này là lừa đảo hoặc chứa mã độc nên đã chặn.';
 
   @override
   String get webBadUrlTitle => 'Địa chỉ không hợp lệ';
@@ -216,7 +220,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get webGenericTitle => 'Không tải được trang';
 
   @override
-  String get webGenericMessage => 'Đã có lỗi khi tải trang. Thử lại; nếu vẫn lỗi, kiểm tra mạng hoặc thử lại sau.';
+  String get webGenericMessage =>
+      'Đã có lỗi khi tải trang. Thử lại; nếu vẫn lỗi, kiểm tra mạng hoặc thử lại sau.';
 
   @override
   String webForbiddenTitle(Object code) {
@@ -257,7 +262,8 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get webHttpErrorMessage => 'Trang không mở được như bình thường. Thử lại sau.';
+  String get webHttpErrorMessage =>
+      'Trang không mở được như bình thường. Thử lại sau.';
 
   @override
   String get webCrashTitle => 'Trang bị dừng đột ngột';
@@ -273,7 +279,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get verifyBrowser => 'Xác minh trình duyệt';
 
   @override
-  String get verifyBrowserHint => 'Làm theo hướng dẫn trên trang (nếu có) đến khi thấy nội dung, rồi bấm \"Xong\".';
+  String get verifyBrowserHint =>
+      'Làm theo hướng dẫn trên trang (nếu có) đến khi thấy nội dung, rồi bấm \"Xong\".';
 
   @override
   String get removedFromShelf => 'Đã bỏ khỏi tủ sách.';
@@ -318,7 +325,8 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get offlineCopyBanner => 'Không kết nối được trang. Đang xem bản lưu sẵn.';
+  String get offlineCopyBanner =>
+      'Không kết nối được trang. Đang xem bản lưu sẵn.';
 
   @override
   String get fieldHanViet => 'Hán Việt';
@@ -406,7 +414,8 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get slowLoading => 'Trang tải chậm hơn bình thường. Mạng có thể đang yếu.';
+  String get slowLoading =>
+      'Trang tải chậm hơn bình thường. Mạng có thể đang yếu.';
 
   @override
   String get keepWaiting => 'Đợi tiếp';
@@ -450,7 +459,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get adBlock => 'Chặn quảng cáo';
 
   @override
-  String get adBlockSubtitle => 'Nếu trang hiển thị sai hoặc thiếu nút, thử tắt rồi tải lại.';
+  String get adBlockSubtitle =>
+      'Nếu trang hiển thị sai hoặc thiếu nút, thử tắt rồi tải lại.';
 
   @override
   String get noBooks => 'Không có truyện nào.';
@@ -464,7 +474,8 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get noSources => 'Chưa có nguồn truyện nào. Cài plugin để đọc truyện từ các trang web.';
+  String get noSources =>
+      'Chưa có nguồn truyện nào. Cài plugin để đọc truyện từ các trang web.';
 
   @override
   String get managePlugins => 'Quản lý plugin';
@@ -487,7 +498,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get clearFinished => 'Dọn xong';
 
   @override
-  String get noDownloads => 'Chưa tải truyện nào.\nMở một truyện và bấm biểu tượng tải về để đọc offline.';
+  String get noDownloads =>
+      'Chưa tải truyện nào.\nMở một truyện và bấm biểu tượng tải về để đọc offline.';
 
   @override
   String get downloadQueue => 'Hàng tải';
@@ -552,7 +564,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get infoAndToc => 'Thông tin & mục lục';
 
   @override
-  String get emptyShelf => 'Tủ sách trống.\nMở một truyện và bấm biểu tượng dấu trang để thêm vào đây.';
+  String get emptyShelf =>
+      'Tủ sách trống.\nMở một truyện và bấm biểu tượng dấu trang để thêm vào đây.';
 
   @override
   String get notRead => 'Chưa đọc';
@@ -584,12 +597,17 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String readerFontName(String id) {
-    String _temp0 = intl.Intl.selectLogic(id, {'serif': 'Có chân', 'mono': 'Đơn cách', 'other': 'Mặc định'});
+    String _temp0 = intl.Intl.selectLogic(id, {
+      'serif': 'Có chân',
+      'mono': 'Đơn cách',
+      'other': 'Mặc định',
+    });
     return '$_temp0';
   }
 
   @override
-  String get translatingWaitToListen => 'Đang dịch chương này, đợi dịch xong rồi nghe nhé.';
+  String get translatingWaitToListen =>
+      'Đang dịch chương này, đợi dịch xong rồi nghe nhé.';
 
   @override
   String get translatePrompt => 'Yêu cầu dịch';
@@ -601,7 +619,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get engineCodexDesc => 'Qua Codex Host chạy trên máy tính';
 
   @override
-  String get engineChatgptDesc => 'Điều khiển chatgpt.com trong app (cần đăng nhập)';
+  String get engineChatgptDesc =>
+      'Điều khiển chatgpt.com trong app (cần đăng nhập)';
 
   @override
   String get translatingShort => 'đang dịch';
@@ -831,7 +850,8 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get errSearchPair => 'Script \"search\" và \"searchSubmit\" phải đi cùng nhau.';
+  String get errSearchPair =>
+      'Script \"search\" và \"searchSubmit\" phải đi cùng nhau.';
 
   @override
   String errSearchUrlQuery(String token) {
@@ -888,7 +908,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get installed => 'Đã cài';
 
   @override
-  String get noPluginsInstalled => 'Chưa cài plugin nào. Chọn một plugin trong kho bên dưới.';
+  String get noPluginsInstalled =>
+      'Chưa cài plugin nào. Chọn một plugin trong kho bên dưới.';
 
   @override
   String updateTo(Object version) {
@@ -937,23 +958,28 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get errCodexNoUrl => 'Chưa đặt địa chỉ Codex Host. Mở menu ⋮ › Cài đặt Codex Host.';
+  String get errCodexNoUrl =>
+      'Chưa đặt địa chỉ Codex Host. Mở menu ⋮ › Cài đặt Codex Host.';
 
   @override
-  String get errCodexDisconnected => 'Codex Host ngắt kết nối giữa chừng. Bấm Dịch lại.';
+  String get errCodexDisconnected =>
+      'Codex Host ngắt kết nối giữa chừng. Bấm Dịch lại.';
 
   @override
-  String get errCodexBadToken => 'Sai mã truy cập (token). Nhập token mà Codex Host in ra trong Cài đặt Codex Host.';
+  String get errCodexBadToken =>
+      'Sai mã truy cập (token). Nhập token mà Codex Host in ra trong Cài đặt Codex Host.';
 
   @override
   String get errCodexOutdated =>
       'Địa chỉ này không phải Codex Host bản mới (thiếu /api/translate). Hãy cập nhật và chạy lại host.';
 
   @override
-  String get errCodexBadUrl => 'Địa chỉ sai: chỉ nhập phần https://… (không kèm đường dẫn), token nhập ô riêng.';
+  String get errCodexBadUrl =>
+      'Địa chỉ sai: chỉ nhập phần https://… (không kèm đường dẫn), token nhập ô riêng.';
 
   @override
-  String get errCodexLocked => 'Sai token quá nhiều lần, host tạm khoá. Thử lại sau 15 phút.';
+  String get errCodexLocked =>
+      'Sai token quá nhiều lần, host tạm khoá. Thử lại sau 15 phút.';
 
   @override
   String errCodexHttp(Object status) {
@@ -982,7 +1008,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get address => 'Địa chỉ';
 
   @override
-  String get codexAddressHelper => 'Dán nguyên link host in ra (kèm ?token=…) cũng được. Máy ảo: http://10.0.2.2:8787';
+  String get codexAddressHelper =>
+      'Dán nguyên link host in ra (kèm ?token=…) cũng được. Máy ảo: http://10.0.2.2:8787';
 
   @override
   String get tokenOptional => 'Token (nếu có)';
@@ -1009,17 +1036,20 @@ class AppLocalizationsVi extends AppLocalizations {
   String get voiceNeedsNetwork => 'cần mạng';
 
   @override
-  String get errTtsStart => 'Không khởi động được máy đọc. Kiểm tra \"Chuyển văn bản thành giọng nói\" trong Cài đặt.';
+  String get errTtsStart =>
+      'Không khởi động được máy đọc. Kiểm tra \"Chuyển văn bản thành giọng nói\" trong Cài đặt.';
 
   @override
-  String get ttsNoChineseVoice => 'Máy chưa có giọng tiếng Trung, đang dùng giọng mặc định.';
+  String get ttsNoChineseVoice =>
+      'Máy chưa có giọng tiếng Trung, đang dùng giọng mặc định.';
 
   @override
   String get ttsNoVietnameseVoice =>
       'Máy chưa có giọng tiếng Việt. Vào Cài đặt > Chuyển văn bản thành giọng nói để tải giọng.';
 
   @override
-  String get noListenHistory => 'Chưa nghe truyện nào.\nMở một chương, chạm giữa màn hình rồi bấm biểu tượng tai nghe.';
+  String get noListenHistory =>
+      'Chưa nghe truyện nào.\nMở một chương, chạm giữa màn hình rồi bấm biểu tượng tai nghe.';
 
   @override
   String get chapterStart => 'đầu chương';
@@ -1065,7 +1095,8 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get ttsNoResponse => 'Máy đọc không phản hồi. Thử bấm phát lại, hoặc kiểm tra giọng đọc trong Cài đặt.';
+  String get ttsNoResponse =>
+      'Máy đọc không phản hồi. Thử bấm phát lại, hoặc kiểm tra giọng đọc trong Cài đặt.';
 
   @override
   String ttsRepeatedErrors(Object error) {
@@ -1127,7 +1158,8 @@ class AppLocalizationsVi extends AppLocalizations {
   String get autoNextChapter => 'Tự nghe chương sau';
 
   @override
-  String get autoNextChapterSubtitle => 'Hết chương thì mở chương kế tiếp và đọc tiếp';
+  String get autoNextChapterSubtitle =>
+      'Hết chương thì mở chương kế tiếp và đọc tiếp';
 
   @override
   String get chineseVoices => 'Giọng tiếng Trung';
@@ -1141,4 +1173,50 @@ class AppLocalizationsVi extends AppLocalizations {
   @override
   String get noVoicesFound =>
       'Không tìm thấy giọng cho ngôn ngữ này. Vào Cài đặt > Hệ thống > Ngôn ngữ > Chuyển văn bản thành giọng nói để tải thêm giọng (vd. Google Speech Services).';
+
+  @override
+  String get listenAll => 'Nghe cả danh sách';
+
+  @override
+  String get listenFromStart => 'Nghe từ đầu';
+
+  @override
+  String audioTrackOf(Object n, Object total) {
+    return 'Bài $n/$total';
+  }
+
+  @override
+  String get audioListEnded => 'Đã nghe hết danh sách.';
+
+  @override
+  String get errNoAudio => 'Chương này không có file âm thanh.';
+
+  @override
+  String audioLoadFailed(Object error) {
+    return 'Không phát được file âm thanh: $error';
+  }
+
+  @override
+  String get audioChapterBanner => 'Chương này có bản âm thanh.';
+
+  @override
+  String get playlist => 'Danh sách phát';
+
+  @override
+  String get rewind15 => 'Lùi 15 giây';
+
+  @override
+  String get forward30 => 'Tới 30 giây';
+
+  @override
+  String get previousTrack => 'Bài trước';
+
+  @override
+  String get nextTrack => 'Bài sau';
+
+  @override
+  String get audioBook => 'Truyện audio';
+
+  @override
+  String get speedLabel => 'Tốc độ';
 }

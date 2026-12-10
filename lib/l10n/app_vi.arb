@@ -865,5 +865,36 @@
   "chineseVoices": "Giọng tiếng Trung",
   "vietnameseVoices": "Giọng tiếng Việt",
   "deviceDefault": "Mặc định của máy",
-  "noVoicesFound": "Không tìm thấy giọng cho ngôn ngữ này. Vào Cài đặt > Hệ thống > Ngôn ngữ > Chuyển văn bản thành giọng nói để tải thêm giọng (vd. Google Speech Services)."
+  "noVoicesFound": "Không tìm thấy giọng cho ngôn ngữ này. Vào Cài đặt > Hệ thống > Ngôn ngữ > Chuyển văn bản thành giọng nói để tải thêm giọng (vd. Google Speech Services).",
+  "listenAll": "Nghe cả danh sách",
+  "listenFromStart": "Nghe từ đầu",
+  "audioTrackOf": "Bài {n}/{total}",
+  "@audioTrackOf": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "audioListEnded": "Đã nghe hết danh sách.",
+  "errNoAudio": "Chương này không có file âm thanh.",
+  "audioLoadFailed": "Không phát được file âm thanh: {error}",
+  "@audioLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "audioChapterBanner": "Chương này có bản âm thanh.",
+  "playlist": "Danh sách phát",
+  "rewind15": "Lùi 15 giây",
+  "forward30": "Tới 30 giây",
+  "previousTrack": "Bài trước",
+  "nextTrack": "Bài sau",
+  "audioBook": "Truyện audio",
+  "speedLabel": "Tốc độ"
 }

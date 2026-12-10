@@ -14,6 +14,9 @@ class ListenEntry {
     required this.totalParagraphs,
     required this.translated,
     required this.updatedAt,
+    this.audio = false,
+    this.positionMs = 0,
+    this.durationMs = 0,
   });
 
   factory ListenEntry.fromJson(Map<String, dynamic> j) => ListenEntry(
@@ -25,6 +28,9 @@ class ListenEntry {
     totalParagraphs: (j['total'] as num?)?.toInt() ?? 0,
     translated: j['translated'] == true,
     updatedAt: DateTime.fromMillisecondsSinceEpoch((j['at'] as num?)?.toInt() ?? 0),
+    audio: j['audio'] == true,
+    positionMs: (j['pos'] as num?)?.toInt() ?? 0,
+    durationMs: (j['dur'] as num?)?.toInt() ?? 0,
   );
 
   /// Khoá: url truyện, hoặc url chương nếu không biết truyện.
@@ -41,9 +47,20 @@ class ListenEntry {
   final bool translated;
   final DateTime updatedAt;
 
+  /// Nghe file âm thanh của chương (truyện audio), không phải giọng đọc máy.
+  final bool audio;
+
+  /// Vị trí / độ dài file âm thanh (chỉ khi [audio]).
+  final int positionMs;
+  final int durationMs;
+
   String get key => bookUrl.isNotEmpty ? bookUrl : chapterUrl;
 
-  double get fraction => totalParagraphs <= 0 ? 0 : (paragraph.clamp(0, totalParagraphs) / totalParagraphs);
+  double get fraction => audio
+      ? (durationMs <= 0 ? 0 : (positionMs / durationMs).clamp(0.0, 1.0))
+      : totalParagraphs <= 0
+      ? 0
+      : (paragraph.clamp(0, totalParagraphs) / totalParagraphs);
 
   Map<String, dynamic> toJson() => {
     'bookUrl': bookUrl,
@@ -54,12 +71,19 @@ class ListenEntry {
     'total': totalParagraphs,
     'translated': translated,
     'at': updatedAt.millisecondsSinceEpoch,
+    if (audio) ...{'audio': true, 'pos': positionMs, 'dur': durationMs},
   };
 }
 
 /// Cài đặt giọng đọc.
 class TtsPrefs {
-  const TtsPrefs({this.speed = 1.0, this.pitch = 1.0, this.voices = const {}, this.autoNext = true});
+  const TtsPrefs({
+    this.speed = 1.0,
+    this.pitch = 1.0,
+    this.voices = const {},
+    this.autoNext = true,
+    this.audioSpeed = 1.0,
+  });
 
   factory TtsPrefs.fromJson(Map<String, dynamic> j) => TtsPrefs(
     speed: ((j['speed'] as num?)?.toDouble() ?? 1.0).clamp(0.5, 3.0),
@@ -69,6 +93,7 @@ class TtsPrefs {
         if (e.value is Map) '${e.key}': Map<String, String>.from((e.value as Map).map((k, v) => MapEntry('$k', '$v'))),
     },
     autoNext: j['autoNext'] != false,
+    audioSpeed: ((j['audioSpeed'] as num?)?.toDouble() ?? 1.0).clamp(0.5, 3.0),
   );
 
   /// Tốc độ so với bình thường (1.0).
@@ -81,15 +106,30 @@ class TtsPrefs {
   /// Hết chương thì tự đọc chương sau.
   final bool autoNext;
 
-  TtsPrefs copyWith({double? speed, double? pitch, Map<String, Map<String, String>>? voices, bool? autoNext}) =>
-      TtsPrefs(
-        speed: speed ?? this.speed,
-        pitch: pitch ?? this.pitch,
-        voices: voices ?? this.voices,
-        autoNext: autoNext ?? this.autoNext,
-      );
+  /// Tốc độ phát file âm thanh (truyện audio), tách riêng với giọng đọc máy.
+  final double audioSpeed;
 
-  Map<String, dynamic> toJson() => {'speed': speed, 'pitch': pitch, 'voices': voices, 'autoNext': autoNext};
+  TtsPrefs copyWith({
+    double? speed,
+    double? pitch,
+    Map<String, Map<String, String>>? voices,
+    bool? autoNext,
+    double? audioSpeed,
+  }) => TtsPrefs(
+    speed: speed ?? this.speed,
+    pitch: pitch ?? this.pitch,
+    voices: voices ?? this.voices,
+    autoNext: autoNext ?? this.autoNext,
+    audioSpeed: audioSpeed ?? this.audioSpeed,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'speed': speed,
+    'pitch': pitch,
+    'voices': voices,
+    'autoNext': autoNext,
+    'audioSpeed': audioSpeed,
+  };
 }
 
 /// Lưu lịch sử nghe (mới nhất trước, tối đa [maxEntries]) và cài đặt giọng đọc.

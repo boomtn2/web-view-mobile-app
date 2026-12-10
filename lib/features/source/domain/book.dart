@@ -95,16 +95,20 @@ class BookListPage {
 
 /// Một chương trong mục lục.
 class ChapterRef {
-  const ChapterRef({required this.title, required this.url, this.volume = ''});
+  const ChapterRef({required this.title, required this.url, this.volume = '', this.audioUrl});
 
   factory ChapterRef.fromJson(Map<String, dynamic> j) =>
-      ChapterRef(title: _s(j['title']), url: _s(j['url']), volume: _s(j['volume']));
+      ChapterRef(title: _s(j['title']), url: _s(j['url']), volume: _s(j['volume']), audioUrl: _sn(j['audioUrl']));
 
   final String title;
   final String url;
   final String volume;
 
-  Map<String, dynamic> toJson() => {'title': title, 'url': url, 'volume': volume};
+  /// File âm thanh (mp3…) của chương, nếu mục lục có sẵn link; không có thì
+  /// app mở trang chương để lấy [ChapterContent.audioUrl].
+  final String? audioUrl;
+
+  Map<String, dynamic> toJson() => {'title': title, 'url': url, 'volume': volume, 'audioUrl': ?audioUrl};
 }
 
 /// Một trang của mục lục (trang web chia mục lục theo khoảng chương).
@@ -234,6 +238,7 @@ class ChapterContent {
     this.nextUrl,
     this.prevUrl,
     this.bookUrl,
+    this.audioUrl,
   });
 
   factory ChapterContent.fromJson(Map<String, dynamic> j) => ChapterContent(
@@ -244,15 +249,21 @@ class ChapterContent {
     nextUrl: _sn(j['nextUrl']),
     prevUrl: _sn(j['prevUrl']),
     bookUrl: _sn(j['bookUrl']),
+    audioUrl: _sn(j['audioUrl']),
   );
 
   final String url;
   final String bookTitle;
   final String title;
+
+  /// Có thể rỗng nếu chương chỉ có bản âm thanh ([audioUrl]).
   final List<String> paragraphs;
   final String? nextUrl;
   final String? prevUrl;
   final String? bookUrl;
+
+  /// File âm thanh của chương (truyện audio), URL tuyệt đối.
+  final String? audioUrl;
 
   Map<String, dynamic> toJson() => {
     'url': url,
@@ -262,5 +273,6 @@ class ChapterContent {
     'nextUrl': nextUrl,
     'prevUrl': prevUrl,
     'bookUrl': bookUrl,
+    'audioUrl': ?audioUrl,
   };
 }

@@ -9,6 +9,8 @@ import '../../../app/routes.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/paper/paper.dart';
+import '../../audiobook/presentation/audio_book_player.dart';
+import '../../audiobook/presentation/audio_book_widgets.dart';
 import '../../library/presentation/library_cubit.dart';
 import '../../source/domain/book.dart';
 import '../../translate/data/translator.dart';
@@ -153,6 +155,15 @@ class _ReaderPageState extends State<ReaderPage> {
   int? _ttsParagraphFor(TtsState t, ChapterContent chapter, TranslateState translate) =>
       t.active && t.chapterUrl == chapter.url && t.translated == translate.showingTranslation ? t.paragraph : null;
 
+  /// Chương có file âm thanh: phát từ chương này, hết thì nối tiếp chương sau.
+  void _listenAudio(ChapterContent chapter) {
+    context.read<AudioBookPlayer>().playList(
+      tracks: [AudioTrack(title: chapter.title, chapterUrl: chapter.url, audioUrl: chapter.audioUrl)],
+      bookUrl: _reader.state.bookUrl ?? chapter.bookUrl,
+      bookTitle: _reader.state.bookTitle.isNotEmpty ? _reader.state.bookTitle : chapter.bookTitle,
+    );
+  }
+
   /// Nghe chương đang mở từ đoạn [from] (mặc định: chỗ đang đọc).
   void _listen({int? from}) {
     final chapter = _reader.state.chapter;
@@ -293,6 +304,7 @@ class _ReaderPageState extends State<ReaderPage> {
       (TtsPlayer p) => reader.chapter == null ? null : _ttsParagraphFor(p.state, reader.chapter!, translate),
     );
     final ttsActive = context.select((TtsPlayer p) => p.state.active);
+    final audioActive = context.select((AudioBookPlayer p) => p.state.active);
     final theme = settings.theme;
     final chapter = reader.chapter;
 
@@ -351,6 +363,8 @@ class _ReaderPageState extends State<ReaderPage> {
                   bottom: false,
                   child: _TranslateBar(chapter: chapter, onCodexSettings: _openCodexSettings),
                 ),
+              if (chapter?.audioUrl != null && !audioActive)
+                SafeArea(bottom: false, child: _AudioBanner(onListen: () => _listenAudio(chapter!))),
               Expanded(
                 child: Stack(
                   fit: StackFit.expand,
@@ -369,6 +383,11 @@ class _ReaderPageState extends State<ReaderPage> {
                   ],
                 ),
               ),
+              if (audioActive)
+                const SafeArea(
+                  top: false,
+                  child: Padding(padding: EdgeInsets.fromLTRB(8, 4, 8, 6), child: AudioBookBar()),
+                ),
               if (ttsActive)
                 SafeArea(
                   top: false,
@@ -690,6 +709,20 @@ class _ReaderPageState extends State<ReaderPage> {
 }
 
 /// Mục lục trong trình đọc: chương đang đọc đậm, chương đã đọc mờ.
+/// Chương có bản âm thanh: nút nghe file đó.
+class _AudioBanner extends StatelessWidget {
+  const _AudioBanner({required this.onListen});
+
+  final VoidCallback onListen;
+
+  @override
+  Widget build(BuildContext context) => MaterialBanner(
+    leading: const Icon(Icons.library_music_outlined),
+    content: Text(context.l10n.audioChapterBanner),
+    actions: [TextButton(onPressed: onListen, child: Text(context.l10n.listen))],
+  );
+}
+
 class _TocDrawer extends StatelessWidget {
   const _TocDrawer({required this.onSelect});
 

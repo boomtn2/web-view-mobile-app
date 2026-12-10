@@ -35,6 +35,8 @@ class CachedSource extends NovelSource {
   @override
   String get searchHint => inner.searchHint;
   @override
+  bool get audio => inner.audio;
+  @override
   bool ownsHost(String host) => inner.ownsHost(host);
 
   @override
