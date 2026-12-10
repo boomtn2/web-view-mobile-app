@@ -52,3 +52,6 @@ app.*.map.json
 skills-lock.json
 .vscode/settings.json
 /android/build/
+
+# FVM Version Cache
+.fvm/
