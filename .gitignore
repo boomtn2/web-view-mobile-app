@@ -55,3 +55,8 @@ skills-lock.json
 
 # FVM Version Cache
 .fvm/
+
+# iOS machine-generated dependency and package state
+/ios/Podfile.lock
+/ios/Pods/
+**/xcshareddata/swiftpm/Package.resolved
