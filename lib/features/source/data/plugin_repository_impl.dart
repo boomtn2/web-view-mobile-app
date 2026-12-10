@@ -12,6 +12,7 @@ import '../domain/plugin.dart';
 import '../domain/plugin_repository.dart';
 import 'cached_source.dart';
 import 'plugin_source.dart';
+import '../../../l10n/l10n.dart';
 
 /// Lưu plugin ở `<thư mục app>/plugins/<id>/` (plugin.json + các file .js),
 /// danh sách kho ở `plugins/repos.json`. Lần chạy đầu tự cài các plugin của
@@ -84,14 +85,14 @@ class PluginRepositoryImpl implements PluginRepository {
   Future<RepoIndex> fetchRepo(String url) async {
     final uri = _parseUrl(url);
     final json = jsonDecode(await _fetchText(uri));
-    if (json is! Map) throw const FormatException('index.json không đúng định dạng.');
+    if (json is! Map) throw FormatException(tr.errBadIndexJson);
     return RepoIndex.fromJson(Map<String, dynamic>.from(json), uri);
   }
 
   @override
   Future<void> addRepo(String url) async {
     final u = url.trim();
-    if (_parseUrl(u).isScheme('asset')) throw const FormatException('Không thêm được kho này.');
+    if (_parseUrl(u).isScheme('asset')) throw FormatException(tr.errCannotAddRepo);
     await fetchRepo(u); // kiểm tra trước khi lưu
     if (_repos.contains(u)) return;
     _repos.add(u);
@@ -128,7 +129,7 @@ class PluginRepositoryImpl implements PluginRepository {
     final uri = _parseUrl(pluginJsonUrl);
     final raw = await _fetchText(uri);
     final json = jsonDecode(raw);
-    if (json is! Map) throw const FormatException('plugin.json không đúng định dạng.');
+    if (json is! Map) throw FormatException(tr.errBadPluginJson);
     final manifest = PluginManifest.fromJson(Map<String, dynamic>.from(json));
 
     // Tải hết vào bộ nhớ trước, lỗi thì không đụng tới bản đang cài.
@@ -195,10 +196,10 @@ class PluginRepositoryImpl implements PluginRepository {
 
   Uri _parseUrl(String url) {
     final uri = Uri.tryParse(url.trim());
-    if (uri == null) throw FormatException('URL không hợp lệ: $url');
+    if (uri == null) throw FormatException(tr.errInvalidUrl(url));
     if (uri.isScheme('asset')) return uri;
     if (!(uri.isScheme('https') || uri.isScheme('http')) || uri.host.isEmpty) {
-      throw FormatException('Chỉ hỗ trợ URL http(s): $uri');
+      throw FormatException(tr.errHttpOnly(uri));
     }
     return uri;
   }
@@ -215,7 +216,7 @@ class PluginRepositoryImpl implements PluginRepository {
       final bytes = <int>[];
       await for (final chunk in res.timeout(_timeout)) {
         bytes.addAll(chunk);
-        if (bytes.length > _maxFileBytes) throw HttpException('File quá lớn', uri: uri);
+        if (bytes.length > _maxFileBytes) throw HttpException(tr.errFileTooLarge, uri: uri);
       }
       return utf8.decode(bytes, allowMalformed: true);
     } finally {

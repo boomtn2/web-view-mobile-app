@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
+import '../../../l10n/l10n.dart';
+
 /// Lỗi máy đọc, câu báo dễ hiểu cho người dùng.
 class TtsException implements Exception {
   const TtsException(this.message);
@@ -28,9 +30,9 @@ class TtsVoice {
     final m = RegExp(r'-x-([a-z0-9]+)').firstMatch(name);
     final id = m?.group(1) ?? name;
     return '$id${local
-        ? ' · trên máy'
+        ? ' · ${tr.voiceOnDevice}'
         : net
-        ? ' · cần mạng'
+        ? ' · ${tr.voiceNeedsNetwork}'
         : ''}';
   }
 
@@ -69,9 +71,7 @@ class TtsEngine {
       }
     } catch (e) {
       _init = null;
-      throw const TtsException(
-        'Không khởi động được máy đọc. Kiểm tra "Chuyển văn bản thành giọng nói" trong Cài đặt.',
-      );
+      throw TtsException(tr.errTtsStart);
     }
     tts.setCompletionHandler(() => onDone?.call());
     tts.setErrorHandler((msg) => onError?.call('$msg'));
@@ -92,9 +92,7 @@ class TtsEngine {
     if (_language != locale) {
       final available = await _safe(() => tts.isLanguageAvailable(locale));
       if (available == false || available == 0) {
-        warning = language == 'zh'
-            ? 'Máy chưa có giọng tiếng Trung, đang dùng giọng mặc định.'
-            : 'Máy chưa có giọng tiếng Việt. Vào Cài đặt > Chuyển văn bản thành giọng nói để tải giọng.';
+        warning = language == 'zh' ? tr.ttsNoChineseVoice : tr.ttsNoVietnameseVoice;
       } else {
         await _safe(() => tts.setLanguage(locale));
       }

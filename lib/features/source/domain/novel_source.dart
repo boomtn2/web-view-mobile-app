@@ -1,5 +1,6 @@
 import '../../../core/error/exceptions.dart';
 import 'book.dart';
+import '../../../l10n/l10n.dart';
 
 /// Một trang web truyện: lấy danh sách, tìm kiếm, thông tin truyện, mục lục
 /// và nội dung chương. Trong app mỗi nguồn là một plugin (xem `PluginSource`).
@@ -20,7 +21,7 @@ abstract class NovelSource {
   /// Trang đăng nhập (nếu nguồn có tài khoản).
   String? get loginUrl => null;
 
-  String get searchHint => 'Tên truyện hoặc tên tác giả';
+  String get searchHint => tr.searchHint;
 
   /// Host thuộc nguồn này (để biết một URL thuộc nguồn nào).
   bool ownsHost(String host);
@@ -31,7 +32,7 @@ abstract class NovelSource {
 
   /// Lấy một trang mục lục khác; chỉ dùng khi [BookDetail.index] có `pages`.
   Future<ChapterIndex> fetchChapterIndex(String bookUrl, IndexPage page) =>
-      Future.error(SourceException('$name không chia trang mục lục.'));
+      Future.error(SourceException(tr.errNoTocPages(name)));
 
   Future<ChapterContent> fetchChapter(String chapterUrl);
 
@@ -58,8 +59,7 @@ class MissingSource extends NovelSource {
   @override
   bool ownsHost(String h) => h == host;
 
-  Future<T> _fail<T>() =>
-      Future.error(SourceException('Chưa cài plugin cho trang "$host". Vào Quản lý plugin để cài.'));
+  Future<T> _fail<T>() => Future.error(SourceException(tr.errNoPluginForHost(host)));
 
   @override
   Future<BookListPage> fetchBookList(String url) => _fail();

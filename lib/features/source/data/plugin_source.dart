@@ -3,6 +3,7 @@ import '../../../core/webview/webview_engine.dart';
 import '../domain/book.dart';
 import '../domain/novel_source.dart';
 import '../domain/plugin.dart';
+import '../../../l10n/l10n.dart';
 
 /// Nguồn truyện chạy theo một plugin: mở trang trong WebView ngầm rồi chạy
 /// script của plugin để đọc dữ liệu. Mọi trang web dùng chung luồng xử lý này;
@@ -37,7 +38,7 @@ class PluginSource extends NovelSource {
   /// Chạy script [role] trên trang đang mở. Script nhận sẵn [jsCommon] và `lib`.
   Future<Map<String, dynamic>> _run(String role, [Map<String, dynamic> args = const {}]) {
     final code = plugin.scripts[role];
-    if (code == null) throw SourceException('Plugin $name thiếu script "$role".');
+    if (code == null) throw SourceException(tr.errPluginMissingScript(name, role));
     final lib = plugin.scripts[ScriptRole.lib] ?? '';
     return _engine.eval('$jsCommon\n$lib\n$code', args);
   }
@@ -65,13 +66,13 @@ class PluginSource extends NovelSource {
       return fetchBookList(template.replaceAll('{query}', Uri.encodeQueryComponent(q)));
     }
     if (!_has(ScriptRole.search)) {
-      return Future.error(SourceException('$name không hỗ trợ tìm kiếm.'));
+      return Future.error(SourceException(tr.errNoSearch(name)));
     }
     return _engine.serial(() async {
       await _engine.open('$baseUrl/', force: true);
       final form = await _run(ScriptRole.search, {'query': q});
       if (form['ok'] != true) {
-        throw SourceException('Không tìm thấy ô tìm kiếm trên $name.');
+        throw SourceException(tr.errNoSearchBox(name));
       }
       final url = form['url'] as String?;
       if (url != null && url.isNotEmpty) {
@@ -168,7 +169,7 @@ class PluginSource extends NovelSource {
 
     if (paragraphs.isEmpty) {
       if (first['loginRequired'] == true) _login(chapterUrl);
-      throw const SourceException('Không đọc được nội dung chương.');
+      throw SourceException(tr.errNoChapterContent);
     }
     return ChapterContent(
       url: chapterUrl,

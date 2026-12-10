@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/widgets/paper/paper.dart';
 import '../data/tts_engine.dart';
 import 'tts_player.dart';
+import '../../../l10n/l10n.dart';
 
 const _speeds = [0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5];
 
@@ -40,14 +41,16 @@ class TtsPlayerBar extends StatelessWidget {
         final textTheme = Theme.of(context).textTheme;
         final title = s.chapter?.title ?? '';
         final total = s.paragraphs.length;
-        final position = s.paragraph < 0 ? 'Tiêu đề' : 'Đoạn ${s.paragraph + 1}/$total';
+        final position = s.paragraph < 0
+            ? context.l10n.ttsTitle
+            : context.l10n.paragraphPosition(s.paragraph + 1, total);
         final sub =
             s.message ??
             [
               if (compact && s.bookTitle.isNotEmpty) s.bookTitle,
               position,
               if (!compact) _speedLabel(s.prefs.speed),
-              if (s.translated) 'bản dịch',
+              if (s.translated) context.l10n.translatedLower,
             ].join(' · ');
         final isError = s.status == TtsStatus.error;
 
@@ -66,7 +69,7 @@ class TtsPlayerBar extends StatelessWidget {
         );
         final playButton = _PlayButton(status: s.status, onPressed: player.toggle, size: compact ? 40 : 52);
         final close = IconButton(
-          tooltip: 'Tắt nghe',
+          tooltip: context.l10n.stopListening,
           visualDensity: VisualDensity.compact,
           icon: const Icon(Icons.close),
           onPressed: player.stop,
@@ -136,19 +139,19 @@ class TtsPlayerBar extends StatelessWidget {
                       child: Text(_speedLabel(s.prefs.speed)),
                     ),
                     PaperIconButton(
-                      tooltip: 'Đoạn trước',
+                      tooltip: context.l10n.prevParagraph,
                       icon: Icons.skip_previous,
                       onPressed: player.previousParagraph,
                     ),
                     playButton,
                     PaperIconButton(
-                      tooltip: 'Đoạn sau',
+                      tooltip: context.l10n.nextParagraph,
                       seed: 9,
                       icon: Icons.skip_next,
                       onPressed: player.nextParagraph,
                     ),
                     IconButton(
-                      tooltip: 'Giọng đọc',
+                      tooltip: context.l10n.voice,
                       icon: const Icon(Icons.record_voice_over_outlined),
                       onPressed: () => showTtsSettingsSheet(context),
                     ),
@@ -186,7 +189,7 @@ class _PlayButton extends StatelessWidget {
       );
     }
     return PaperIconButton(
-      tooltip: playing ? 'Tạm dừng' : 'Phát',
+      tooltip: playing ? context.l10n.pause : context.l10n.play,
       size: size,
       seed: 5,
       selected: true,
@@ -212,7 +215,7 @@ Future<void> showParagraphActions(BuildContext context, {required String text, r
             const SizedBox(height: 16),
             PaperButton(
               icon: const Icon(Icons.headphones),
-              label: const Text('Nghe từ đoạn này'),
+              label: Text(context.l10n.listenFromHere),
               onPressed: () {
                 Navigator.pop(c);
                 onListen();
@@ -221,7 +224,7 @@ Future<void> showParagraphActions(BuildContext context, {required String text, r
             const SizedBox(height: 8),
             PaperButton.plain(
               icon: const Icon(Icons.copy),
-              label: const Text('Sao chép đoạn'),
+              label: Text(context.l10n.copyParagraph),
               onPressed: () {
                 Clipboard.setData(ClipboardData(text: text));
                 Navigator.pop(c);
@@ -273,9 +276,9 @@ class _TtsSettingsState extends State<_TtsSettings> {
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           children: [
-            Text('Giọng đọc', style: textTheme.titleMedium),
+            Text(context.l10n.voice, style: textTheme.titleMedium),
             const SizedBox(height: 8),
-            Text('Tốc độ: ${_speedLabel(speed)}'),
+            Text(context.l10n.speedValue(_speedLabel(speed))),
             Slider(
               value: speed,
               min: 0.5,
@@ -288,7 +291,7 @@ class _TtsSettingsState extends State<_TtsSettings> {
                 _player.setSpeed(v);
               },
             ),
-            Text('Cao độ: ${pitch.toStringAsFixed(2)}'),
+            Text(context.l10n.pitchValue(pitch.toStringAsFixed(2))),
             Slider(
               value: pitch,
               min: 0.5,
@@ -302,13 +305,16 @@ class _TtsSettingsState extends State<_TtsSettings> {
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Tự nghe chương sau'),
-              subtitle: const Text('Hết chương thì mở chương kế tiếp và đọc tiếp'),
+              title: Text(context.l10n.autoNextChapter),
+              subtitle: Text(context.l10n.autoNextChapterSubtitle),
               value: s.prefs.autoNext,
               onChanged: _player.setAutoNext,
             ),
             const Divider(),
-            Text(_language == 'zh' ? 'Giọng tiếng Trung' : 'Giọng tiếng Việt', style: textTheme.titleSmall),
+            Text(
+              _language == 'zh' ? context.l10n.chineseVoices : context.l10n.vietnameseVoices,
+              style: textTheme.titleSmall,
+            ),
             FutureBuilder<List<TtsVoice>>(
               future: _voices,
               builder: (context, snap) {
@@ -324,7 +330,7 @@ class _TtsSettingsState extends State<_TtsSettings> {
                     ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(selected == null ? Icons.radio_button_checked : Icons.radio_button_unchecked),
-                      title: const Text('Mặc định của máy'),
+                      title: Text(context.l10n.deviceDefault),
                       onTap: () => _player.setVoice(_language, null),
                     ),
                     for (final v in voices)
@@ -337,12 +343,9 @@ class _TtsSettingsState extends State<_TtsSettings> {
                         onTap: () => _player.setVoice(_language, v),
                       ),
                     if (voices.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.symmetric(vertical: 8),
-                        child: Text(
-                          'Không tìm thấy giọng cho ngôn ngữ này. Vào Cài đặt > Hệ thống > Ngôn ngữ > '
-                          'Chuyển văn bản thành giọng nói để tải thêm giọng (vd. Google Speech Services).',
-                        ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(context.l10n.noVoicesFound),
                       ),
                   ],
                 );

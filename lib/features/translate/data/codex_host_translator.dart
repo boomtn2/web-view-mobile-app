@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/storage/app_storage.dart';
 import 'translator.dart';
+import '../../../l10n/l10n.dart';
 
 /// Địa chỉ và mã truy cập của Codex Host (dự án `codex-host`).
 @immutable
@@ -121,7 +122,7 @@ class CodexHostTranslator implements ChapterTranslator {
     final base = config.value.url;
     final uri = Uri.tryParse('$base$path');
     if (base.isEmpty || uri == null || !uri.hasAuthority) {
-      throw const TranslateException('Chưa đặt địa chỉ Codex Host. Mở menu ⋮ › Cài đặt Codex Host.');
+      throw TranslateException(tr.errCodexNoUrl);
     }
     return uri;
   }
@@ -170,7 +171,7 @@ class CodexHostTranslator implements ChapterTranslator {
         }
       }
       _throwIfCancelled(isCancelled);
-      throw const TranslateException('Codex Host ngắt kết nối giữa chừng. Bấm Dịch lại.');
+      throw TranslateException(tr.errCodexDisconnected);
     } on TranslateException {
       rethrow;
     } on Object catch (e) {
@@ -183,7 +184,7 @@ class CodexHostTranslator implements ChapterTranslator {
   }
 
   void _throwIfCancelled(bool Function()? isCancelled) {
-    if (isCancelled?.call() ?? false) throw const TranslateException('Đã huỷ dịch.');
+    if (isCancelled?.call() ?? false) throw TranslateException(tr.translationCancelled);
   }
 
   Future<TranslateException> _httpError(HttpClientResponse res) async {
@@ -193,35 +194,23 @@ class CodexHostTranslator implements ChapterTranslator {
       message = (jsonDecode(body) as Map<String, dynamic>)['error'] as String?;
     } catch (_) {}
     return switch (res.statusCode) {
-      HttpStatus.unauthorized => const TranslateException(
-        'Sai mã truy cập (token). Nhập token mà Codex Host in ra trong Cài đặt Codex Host.',
-      ),
-      HttpStatus.notFound => const TranslateException(
-        'Địa chỉ này không phải Codex Host bản mới (thiếu /api/translate). Hãy cập nhật và chạy lại host.',
-      ),
-      HttpStatus.methodNotAllowed => TranslateException(
-        message ?? 'Địa chỉ sai: chỉ nhập phần https://… (không kèm đường dẫn), token nhập ô riêng.',
-      ),
-      HttpStatus.tooManyRequests => TranslateException(
-        message ?? 'Sai token quá nhiều lần, host tạm khoá. Thử lại sau 15 phút.',
-      ),
-      _ => TranslateException(message ?? 'Codex Host báo lỗi HTTP ${res.statusCode}.'),
+      HttpStatus.unauthorized => TranslateException(tr.errCodexBadToken),
+      HttpStatus.notFound => TranslateException(tr.errCodexOutdated),
+      HttpStatus.methodNotAllowed => TranslateException(message ?? tr.errCodexBadUrl),
+      HttpStatus.tooManyRequests => TranslateException(message ?? tr.errCodexLocked),
+      _ => TranslateException(message ?? tr.errCodexHttp(res.statusCode)),
     };
   }
 
   TranslateException _networkError(Object e) {
     final url = config.value.url;
     if (e is SocketException || e is HttpException || e is TimeoutException) {
-      return TranslateException(
-        'Không kết nối được Codex Host ($url). Kiểm tra host đang chạy; '
-        'máy ảo dùng 10.0.2.2, điện thoại thật dùng IP LAN của máy tính '
-        '(chạy host với --host 0.0.0.0).',
-      );
+      return TranslateException(tr.errCodexUnreachable(url));
     }
     if (e is FormatException) {
-      return TranslateException('Phản hồi lạ từ $url — địa chỉ có đúng là Codex Host không?');
+      return TranslateException(tr.errCodexStrangeResponse(url));
     }
-    return TranslateException('Lỗi khi dịch: $e');
+    return TranslateException(tr.errTranslateFailed(e));
   }
 
   /// Kiểm tra địa chỉ và token: gửi yêu cầu rỗng, host trả 400 nếu mọi thứ ổn.
@@ -233,7 +222,7 @@ class CodexHostTranslator implements ChapterTranslator {
       final res = await _post(client, {'text': ''}).timeout(const Duration(seconds: 10));
       if (res.statusCode == HttpStatus.badRequest) {
         await res.drain<void>();
-        return 'Kết nối tốt. Codex Host sẵn sàng dịch.';
+        return tr.codexConnected;
       }
       throw await _httpError(res);
     } on TranslateException {

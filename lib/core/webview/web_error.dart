@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
+
 /// Lỗi tải trang, diễn đạt cho người dùng: chuyện gì xảy ra, nên làm gì.
 class WebLoadError {
   const WebLoadError({
@@ -29,11 +31,8 @@ class WebLoadError {
   /// Android báo mất mạng giống hệt lỗi tên miền/kết nối: cần [resolveOffline].
   final bool maybeOffline;
 
-  static const offline = WebLoadError(
-    icon: Icons.wifi_off_rounded,
-    title: 'Không có kết nối mạng',
-    message: 'Kiểm tra Wi-Fi hoặc dữ liệu di động, rồi bấm Thử lại.',
-  );
+  static WebLoadError get offline =>
+      WebLoadError(icon: Icons.wifi_off_rounded, title: tr.webOfflineTitle, message: tr.webOfflineMessage);
 
   /// Nếu lỗi có thể do mất mạng, thử phân giải một tên miền lớn (tối đa 2
   /// giây) để phân biệt. Chỉ chạy khi đã có lỗi nên không ảnh hưởng tốc độ.
@@ -64,18 +63,16 @@ class WebLoadError {
     if (_isOffline(type, desc)) {
       return WebLoadError(
         icon: Icons.wifi_off_rounded,
-        title: 'Không có kết nối mạng',
-        message: 'Kiểm tra Wi-Fi hoặc dữ liệu di động, rồi bấm Thử lại.',
+        title: tr.webOfflineTitle,
+        message: tr.webOfflineMessage,
         detail: detail,
       );
     }
     if (type == WebResourceErrorType.HOST_LOOKUP || desc.contains('ERR_NAME_NOT_RESOLVED')) {
       return WebLoadError(
         icon: Icons.travel_explore_rounded,
-        title: 'Không tìm thấy trang web',
-        message:
-            'Địa chỉ có thể bị sai, trang đã đổi tên miền, hoặc nhà mạng đang chặn trang này. '
-            'Nếu bị nhà mạng chặn, thử đổi DNS (ví dụ 1.1.1.1) hoặc dùng mạng khác.',
+        title: tr.webNotFoundTitle,
+        message: tr.webNotFoundMessage,
         detail: detail,
         maybeOffline: true,
       );
@@ -83,8 +80,8 @@ class WebLoadError {
     if (type == WebResourceErrorType.TIMEOUT || desc.contains('TIMED_OUT')) {
       return WebLoadError(
         icon: Icons.hourglass_bottom_rounded,
-        title: 'Trang phản hồi quá lâu',
-        message: 'Mạng đang chậm hoặc máy chủ của trang quá tải. Đợi một lát rồi thử lại.',
+        title: tr.webTimeoutTitle,
+        message: tr.webTimeoutMessage,
         detail: detail,
         maybeOffline: true,
       );
@@ -92,26 +89,24 @@ class WebLoadError {
     if (_isSsl(type, desc)) {
       return WebLoadError(
         icon: Icons.gpp_bad_outlined,
-        title: 'Kết nối không an toàn',
-        message:
-            'Chứng chỉ bảo mật của trang không hợp lệ nên ứng dụng dừng tải để bảo vệ bạn. '
-            'Kiểm tra ngày giờ trên máy có đúng không; nếu đang dùng Wi-Fi công cộng, thử mạng khác.',
+        title: tr.webSslTitle,
+        message: tr.webSslMessage,
         detail: detail,
       );
     }
     if (type == WebResourceErrorType.TOO_MANY_REDIRECTS || type == WebResourceErrorType.REDIRECT_FAILED) {
       return WebLoadError(
         icon: Icons.sync_problem_rounded,
-        title: 'Trang chuyển hướng liên tục',
-        message: 'Trang đang tự chuyển qua lại không dừng. Thường là lỗi tạm thời của trang, thử lại sau.',
+        title: tr.webRedirectTitle,
+        message: tr.webRedirectMessage,
         detail: detail,
       );
     }
     if (type == WebResourceErrorType.UNSAFE_RESOURCE) {
       return WebLoadError(
         icon: Icons.dangerous_outlined,
-        title: 'Trang bị cảnh báo nguy hiểm',
-        message: 'Google Safe Browsing đánh dấu trang này là lừa đảo hoặc chứa mã độc nên đã chặn.',
+        title: tr.webUnsafeTitle,
+        message: tr.webUnsafeMessage,
         detail: detail,
         canRetry: false,
       );
@@ -119,8 +114,8 @@ class WebLoadError {
     if (type == WebResourceErrorType.BAD_URL || type == WebResourceErrorType.UNSUPPORTED_SCHEME) {
       return WebLoadError(
         icon: Icons.link_off_rounded,
-        title: 'Địa chỉ không hợp lệ',
-        message: 'Đường dẫn này không mở được trong ứng dụng.',
+        title: tr.webBadUrlTitle,
+        message: tr.webBadUrlMessage,
         detail: detail,
         canRetry: false,
       );
@@ -133,16 +128,16 @@ class WebLoadError {
         desc.contains('ERR_CONNECTION')) {
       return WebLoadError(
         icon: Icons.cloud_off_rounded,
-        title: 'Không kết nối được tới máy chủ',
-        message: 'Máy chủ của trang không phản hồi, có thể đang bảo trì hoặc bị nhà mạng chặn. Thử lại sau ít phút.',
+        title: tr.webConnectTitle,
+        message: tr.webConnectMessage,
         detail: detail,
         maybeOffline: true,
       );
     }
     return WebLoadError(
       icon: Icons.error_outline_rounded,
-      title: 'Không tải được trang',
-      message: 'Đã có lỗi khi tải trang. Thử lại; nếu vẫn lỗi, kiểm tra mạng hoặc thử lại sau.',
+      title: tr.webGenericTitle,
+      message: tr.webGenericMessage,
       detail: detail,
     );
   }
@@ -153,43 +148,40 @@ class WebLoadError {
     return switch (code) {
       401 || 403 => WebLoadError(
         icon: Icons.block_rounded,
-        title: 'Trang từ chối truy cập ($code)',
-        message: 'Có thể cần đăng nhập, cần xác minh trình duyệt, hoặc trang chặn truy cập từ khu vực của bạn.',
+        title: tr.webForbiddenTitle(code),
+        message: tr.webForbiddenMessage,
         detail: detail,
       ),
       404 || 410 => WebLoadError(
         icon: Icons.search_off_rounded,
-        title: 'Không tìm thấy trang ($code)',
-        message: 'Trang đã bị xóa hoặc đổi địa chỉ.',
+        title: tr.webPageNotFoundTitle(code),
+        message: tr.webPageNotFoundMessage,
         detail: detail,
       ),
       429 => WebLoadError(
         icon: Icons.speed_rounded,
-        title: 'Tải trang quá nhanh (429)',
-        message: 'Trang tạm chặn vì nhận quá nhiều yêu cầu trong thời gian ngắn. Đợi một lúc rồi thử lại.',
+        title: tr.webTooManyTitle,
+        message: tr.webTooManyMessage,
         detail: detail,
       ),
       >= 500 => WebLoadError(
         icon: Icons.dns_outlined,
-        title: 'Máy chủ của trang gặp sự cố ($code)',
-        message: 'Lỗi nằm ở phía trang web, không phải do ứng dụng hay mạng của bạn. Thử lại sau ít phút.',
+        title: tr.webServerTitle(code),
+        message: tr.webServerMessage,
         detail: detail,
       ),
       _ => WebLoadError(
         icon: Icons.error_outline_rounded,
-        title: 'Trang trả về lỗi ($code)',
-        message: 'Trang không mở được như bình thường. Thử lại sau.',
+        title: tr.webHttpErrorTitle(code),
+        message: tr.webHttpErrorMessage,
         detail: detail,
       ),
     };
   }
 
   /// Tiến trình hiển thị trang bị hệ thống dừng (thiếu bộ nhớ hoặc lỗi).
-  static const crashed = WebLoadError(
-    icon: Icons.memory_rounded,
-    title: 'Trang bị dừng đột ngột',
-    message: 'Trang dùng quá nhiều bộ nhớ hoặc gặp lỗi nên hệ thống đã đóng nó. Bấm Thử lại để mở lại.',
-  );
+  static WebLoadError get crashed =>
+      WebLoadError(icon: Icons.memory_rounded, title: tr.webCrashTitle, message: tr.webCrashMessage);
 
   /// Câu ngắn gọn cho thông báo lỗi dạng chữ (WebView ngầm).
   String get summary => '$title. $message';

@@ -11,6 +11,7 @@ import '../../core/webview/ad_block.dart';
 import '../../core/webview/web_error.dart';
 import '../../core/webview/webview_engine.dart';
 import '../../core/widgets/paper/paper.dart';
+import '../../l10n/l10n.dart';
 
 /// Trình duyệt hiển thị để người dùng tự đăng nhập hoặc xác minh Cloudflare.
 /// Cookie dùng chung với WebView ngầm của [WebViewEngine].
@@ -175,12 +176,12 @@ class _BrowserPageState extends State<BrowserPage> {
     // intent://, market://, tel:... : trang muốn mở ứng dụng khác, thường là
     // quảng cáo chuyển sang cửa hàng ứng dụng.
     if (!_webSchemes.contains(scheme)) {
-      _notify('Đã chặn trang mở ứng dụng khác ($scheme:)');
+      _notify(context.l10n.blockedAppLaunch(scheme));
       return NavigationActionPolicy.CANCEL;
     }
     if (_adBlock && action.isForMainFrame && AdBlock.isAdUrl(url)) {
       _countBlockedNav();
-      _notify('Đã chặn chuyển hướng tới trang quảng cáo');
+      _notify(context.l10n.blockedAdRedirect);
       return NavigationActionPolicy.CANCEL;
     }
     return NavigationActionPolicy.ALLOW;
@@ -193,7 +194,7 @@ class _BrowserPageState extends State<BrowserPage> {
     final isWeb = url != null && (url.scheme == 'http' || url.scheme == 'https');
     if (!isWeb || (_adBlock && AdBlock.isAdUrl(url))) {
       if (_adBlock) _countBlockedNav();
-      _notify('Đã chặn một cửa sổ bật lên');
+      _notify(context.l10n.blockedPopup);
       return false;
     }
     await c.loadUrl(urlRequest: URLRequest(url: url));
@@ -297,7 +298,8 @@ class _BrowserPageState extends State<BrowserPage> {
       await c.setSettings(settings: settings);
     }
     await c.reload();
-    _notify(on ? 'Đã bật chặn quảng cáo, đang tải lại trang' : 'Đã tắt chặn quảng cáo, đang tải lại trang');
+    if (!mounted) return;
+    _notify(on ? context.l10n.adBlockOnReload : context.l10n.adBlockOffReload);
   }
 
   void _countBlockedNav() {
@@ -377,7 +379,7 @@ class _BrowserPageState extends State<BrowserPage> {
             title: error == null && (_pageTitle?.trim().isNotEmpty ?? false) ? _pageTitle! : widget.title,
             url: url,
           ),
-          actions: [TextButton(onPressed: _done, child: const Text('Xong'))],
+          actions: [TextButton(onPressed: _done, child: Text(context.l10n.done))],
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(3),
             child: ValueListenableBuilder<double>(
@@ -405,11 +407,11 @@ class _BrowserPageState extends State<BrowserPage> {
                 onClose: () => setState(() => _showHint = false),
               ),
             if (_challenge && error == null)
-              const _Banner(
+              _Banner(
                 icon: Icons.verified_user_outlined,
                 tone: _Tone.info,
-                title: 'Trang đang xác minh trình duyệt',
-                text: 'Thường tự qua sau vài giây. Nếu trang hiện ô kiểm tra, hãy bấm vào đó rồi chờ nội dung hiện ra.',
+                title: context.l10n.verifyingTitle,
+                text: context.l10n.verifyingText,
               ),
             if (httpError != null && error == null)
               _Banner(
@@ -417,7 +419,7 @@ class _BrowserPageState extends State<BrowserPage> {
                 tone: _Tone.warning,
                 title: httpError.title,
                 text: httpError.message,
-                actionLabel: 'Thử lại',
+                actionLabel: context.l10n.retry,
                 onAction: _retry,
                 onClose: () => setState(() => _httpError = null),
               ),
@@ -483,7 +485,7 @@ class _TitleBlock extends StatelessWidget {
             onLongPress: () {
               Clipboard.setData(ClipboardData(text: url.toString()));
               ScaffoldMessenger.of(context)
-                  .showSnackBar(const SnackBar(content: Text('Đã chép địa chỉ trang'), duration: Duration(seconds: 2)));
+                  .showSnackBar(SnackBar(content: Text(context.l10n.copiedPageUrl), duration: Duration(seconds: 2)));
             },
             child: Row(
               mainAxisSize: MainAxisSize.min,
@@ -496,7 +498,7 @@ class _TitleBlock extends StatelessWidget {
                 const SizedBox(width: 4),
                 Flexible(
                   child: Text(
-                    secure ? host : '$host · không bảo mật',
+                    secure ? host : '$host · ${context.l10n.notSecure}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 12, color: secure ? Paper.inkFaint : Paper.cinnabar),
@@ -579,7 +581,7 @@ class _Banner extends StatelessWidget {
             ),
             if (onClose != null)
               IconButton(
-                tooltip: 'Ẩn',
+                tooltip: context.l10n.hide,
                 visualDensity: VisualDensity.compact,
                 icon: const Icon(Icons.close_rounded, size: 18),
                 onPressed: onClose,
@@ -638,13 +640,13 @@ class _ErrorOverlay extends StatelessWidget {
                     if (onRetry != null)
                       PaperButton(
                         icon: const Icon(Icons.refresh_rounded),
-                        label: const Text('Thử lại'),
+                        label: Text(context.l10n.retry),
                         onPressed: onRetry,
                       ),
                     if (onBack != null)
                       PaperButton.plain(
                         icon: const Icon(Icons.arrow_back_rounded),
-                        label: const Text('Trang trước'),
+                        label: Text(context.l10n.previousPage),
                         onPressed: onBack,
                       ),
                   ],
@@ -652,7 +654,7 @@ class _ErrorOverlay extends StatelessWidget {
                 if (detail != null) ...[
                   const SizedBox(height: 20),
                   SelectableText(
-                    'Mã lỗi: $detail',
+                    context.l10n.errorCode(detail),
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 11.5, color: Paper.inkFaint),
                   ),
@@ -686,21 +688,18 @@ class _SlowNotice extends StatelessWidget {
             children: [
               const Icon(Icons.network_check_rounded, size: 18, color: Paper.core),
               const SizedBox(width: 10),
-              const Expanded(
-                child: Text(
-                  'Trang tải chậm hơn bình thường. Mạng có thể đang yếu.',
-                  style: TextStyle(color: Paper.core, fontSize: 13),
-                ),
+              Expanded(
+                child: Text(context.l10n.slowLoading, style: const TextStyle(color: Paper.core, fontSize: 13)),
               ),
               TextButton(
                 onPressed: onStop,
                 style: TextButton.styleFrom(foregroundColor: Paper.gold),
-                child: const Text('Dừng'),
+                child: Text(context.l10n.stop),
               ),
               TextButton(
                 onPressed: onDismiss,
                 style: TextButton.styleFrom(foregroundColor: Paper.core),
-                child: const Text('Đợi tiếp'),
+                child: Text(context.l10n.keepWaiting),
               ),
             ],
           ),
@@ -750,20 +749,28 @@ class _BottomBar extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: [
               IconButton(
-                tooltip: 'Trang trước',
+                tooltip: context.l10n.previousPage,
                 icon: const Icon(Icons.arrow_back_rounded),
                 onPressed: canBack ? onBack : null,
               ),
               IconButton(
-                tooltip: 'Trang sau',
+                tooltip: context.l10n.nextPage,
                 icon: const Icon(Icons.arrow_forward_rounded),
                 onPressed: canForward ? onForward : null,
               ),
               loading
-                  ? IconButton(tooltip: 'Dừng tải', icon: const Icon(Icons.close_rounded), onPressed: onStop)
-                  : IconButton(tooltip: 'Tải lại', icon: const Icon(Icons.refresh_rounded), onPressed: onReload),
+                  ? IconButton(
+                      tooltip: context.l10n.stopLoading,
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: onStop,
+                    )
+                  : IconButton(
+                      tooltip: context.l10n.reload,
+                      icon: const Icon(Icons.refresh_rounded),
+                      onPressed: onReload,
+                    ),
               IconButton(
-                tooltip: adBlock ? 'Chặn quảng cáo: đang bật, đã chặn $blocked' : 'Chặn quảng cáo: đang tắt',
+                tooltip: adBlock ? context.l10n.adBlockTooltipOn(blocked) : context.l10n.adBlockTooltipOff,
                 onPressed: onAdBlock,
                 icon: Badge(
                   isLabelVisible: adBlock && blocked > 0,
@@ -793,7 +800,7 @@ class _AdBlockSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final where = host == null || host!.isEmpty ? 'trang này' : host!;
+    final where = host == null || host!.isEmpty ? context.l10n.thisPage : host!;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
@@ -808,8 +815,8 @@ class _AdBlockSheet extends StatelessWidget {
                 Expanded(
                   child: Text(
                     enabled
-                        ? (blocked > 0 ? 'Đã chặn $blocked quảng cáo và trình theo dõi' : 'Chưa phát hiện quảng cáo')
-                        : 'Chặn quảng cáo đang tắt',
+                        ? (blocked > 0 ? context.l10n.adBlockedCount(blocked) : context.l10n.adNoneDetected)
+                        : context.l10n.adBlockIsOff,
                     style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Paper.ink),
                   ),
                 ),
@@ -817,9 +824,7 @@ class _AdBlockSheet extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              enabled
-                  ? 'Trên $where. Quảng cáo bị chặn trước khi tải nên trang mở nhanh hơn và tốn ít dữ liệu hơn.'
-                  : 'Quảng cáo trên $where sẽ hiển thị bình thường.',
+              enabled ? context.l10n.adBlockOnDetail(where) : context.l10n.adBlockOffDetail(where),
               style: const TextStyle(fontSize: 13.5, color: Paper.inkSoft),
             ),
             const SizedBox(height: 8),
@@ -827,8 +832,8 @@ class _AdBlockSheet extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               value: enabled,
               onChanged: onChanged,
-              title: const Text('Chặn quảng cáo'),
-              subtitle: const Text('Nếu trang hiển thị sai hoặc thiếu nút, thử tắt rồi tải lại.'),
+              title: Text(context.l10n.adBlock),
+              subtitle: Text(context.l10n.adBlockSubtitle),
             ),
           ],
         ),

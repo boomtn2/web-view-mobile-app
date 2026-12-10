@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/reader_settings.dart';
 import '../reader_settings_cubit.dart';
 import 'reader_style.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Mở bảng chỉnh giao diện đọc. Thay đổi áp dụng ngay khi kéo.
 Future<void> showReaderSettingsSheet(BuildContext context) {
@@ -31,16 +32,17 @@ class _SettingsSheet extends StatelessWidget {
           shrinkWrap: true,
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           children: [
-            const _Label('Chế độ đọc'),
+            _Label(context.l10n.readingMode),
             SegmentedButton<ReaderMode>(
               segments: [
-                for (final m in ReaderMode.values) ButtonSegment(value: m, icon: Icon(m.icon), label: Text(m.label)),
+                for (final m in ReaderMode.values)
+                  ButtonSegment(value: m, icon: Icon(m.icon), label: Text(context.l10n.readerModeName(m.name))),
               ],
               selected: {s.mode},
               showSelectedIcon: false,
               onSelectionChanged: (v) => update((s) => s.copyWith(mode: v.first)),
             ),
-            const _Label('Màu nền'),
+            _Label(context.l10n.background),
             SizedBox(
               height: 64,
               child: ListView(
@@ -58,7 +60,7 @@ class _SettingsSheet extends StatelessWidget {
                 ],
               ),
             ),
-            const _Label('Cỡ chữ'),
+            _Label(context.l10n.fontSize),
             _SliderRow(
               icons: (Icons.text_decrease, Icons.text_increase),
               value: s.fontSize,
@@ -68,7 +70,7 @@ class _SettingsSheet extends StatelessWidget {
               text: s.fontSize.round().toString(),
               onChanged: (v) => update((s) => s.copyWith(fontSize: v.roundToDouble())),
             ),
-            const _Label('Giãn dòng'),
+            _Label(context.l10n.lineHeight),
             _SliderRow(
               icons: (Icons.density_small, Icons.density_large),
               value: s.lineHeight,
@@ -78,7 +80,7 @@ class _SettingsSheet extends StatelessWidget {
               text: s.lineHeight.toStringAsFixed(1),
               onChanged: (v) => update((s) => s.copyWith(lineHeight: (v * 10).round() / 10)),
             ),
-            const _Label('Khoảng cách đoạn'),
+            _Label(context.l10n.paragraphSpacing),
             _SliderRow(
               icons: (Icons.format_line_spacing, Icons.format_line_spacing),
               value: s.paragraphSpacing,
@@ -88,7 +90,7 @@ class _SettingsSheet extends StatelessWidget {
               text: s.paragraphSpacing.round().toString(),
               onChanged: (v) => update((s) => s.copyWith(paragraphSpacing: v.roundToDouble())),
             ),
-            const _Label('Lề hai bên'),
+            _Label(context.l10n.sideMargins),
             _SliderRow(
               icons: (Icons.format_indent_decrease, Icons.format_indent_increase),
               value: s.horizontalPadding,
@@ -98,7 +100,7 @@ class _SettingsSheet extends StatelessWidget {
               text: s.horizontalPadding.round().toString(),
               onChanged: (v) => update((s) => s.copyWith(horizontalPadding: v.roundToDouble())),
             ),
-            const _Label('Giảm sáng'),
+            _Label(context.l10n.dim),
             _SliderRow(
               icons: (Icons.brightness_high, Icons.brightness_low),
               value: s.dim,
@@ -108,28 +110,28 @@ class _SettingsSheet extends StatelessWidget {
               text: '${(s.dim * 100).round()}%',
               onChanged: (v) => update((s) => s.copyWith(dim: v)),
             ),
-            const _Label('Phông chữ'),
+            _Label(context.l10n.font),
             Wrap(
               spacing: 8,
               children: [
                 for (final f in ReaderFont.all)
                   ChoiceChip(
-                    label: Text(f.name, style: TextStyle(fontFamily: f.family)),
+                    label: Text(context.l10n.readerFontName(f.id), style: TextStyle(fontFamily: f.family)),
                     selected: f.id == s.font.id,
                     onSelected: (_) => update((s) => s.copyWith(font: f)),
                   ),
               ],
             ),
             const SizedBox(height: 8),
-            _Switch('Căn đều hai bên', s.justify, (v) => update((s) => s.copyWith(justify: v))),
-            _Switch('Thụt đầu dòng', s.indent, (v) => update((s) => s.copyWith(indent: v))),
+            _Switch(context.l10n.justify, s.justify, (v) => update((s) => s.copyWith(justify: v))),
+            _Switch(context.l10n.indent, s.indent, (v) => update((s) => s.copyWith(indent: v))),
             _Switch(
-              'Chạm hai bên để sang trang',
+              context.l10n.tapToTurn,
               s.tapToTurn,
               (v) => update((s) => s.copyWith(tapToTurn: v)),
-              subtitle: 'Chạm giữa màn hình để hiện menu',
+              subtitle: context.l10n.tapToTurnSubtitle,
             ),
-            _Switch('Toàn màn hình', s.fullscreen, (v) => update((s) => s.copyWith(fullscreen: v))),
+            _Switch(context.l10n.fullscreen, s.fullscreen, (v) => update((s) => s.copyWith(fullscreen: v))),
           ],
         ),
       ),
@@ -233,7 +235,7 @@ class _ThemeSwatch extends StatelessWidget {
               'Aa',
               style: TextStyle(color: theme.text, fontSize: 18, fontWeight: FontWeight.w600),
             ),
-            Text(theme.name, style: TextStyle(color: theme.text, fontSize: 10)),
+            Text(context.l10n.readerThemeName(theme.id), style: TextStyle(color: theme.text, fontSize: 10)),
           ],
         ),
       ),

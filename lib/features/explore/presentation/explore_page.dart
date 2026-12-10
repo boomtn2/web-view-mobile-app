@@ -11,6 +11,7 @@ import '../../source/domain/novel_source.dart';
 import '../../source/presentation/plugins_cubit.dart';
 import 'book_list_view.dart';
 import 'explore_cubit.dart';
+import '../../../l10n/l10n.dart';
 
 /// Khám phá: chọn nguồn (plugin), các tab danh sách, tìm kiếm, đăng nhập.
 class ExplorePage extends StatelessWidget {
@@ -24,13 +25,13 @@ class ExplorePage extends StatelessWidget {
     final source = sources.where((s) => s.id == selected).firstOrNull ?? sources.firstOrNull;
     if (source == null) {
       return Scaffold(
-        appBar: const PaperAppBar(seal: '寻', title: Text('Khám phá')),
+        appBar: PaperAppBar(seal: '寻', title: Text(context.l10n.navExplore)),
         body: EmptyView(
           icon: Icons.extension_outlined,
-          text: 'Chưa có nguồn truyện nào. Cài plugin để đọc truyện từ các trang web.',
+          text: context.l10n.noSources,
           action: PaperButton(
             icon: const Icon(Icons.extension),
-            label: const Text('Quản lý plugin'),
+            label: Text(context.l10n.managePlugins),
             onPressed: () => context.push(Routes.plugins),
           ),
         ),
@@ -56,18 +57,18 @@ class _SourceView extends StatelessWidget {
         appBar: PaperAppBar(
           seal: '寻',
           title: PopupMenuButton<String>(
-            tooltip: 'Chọn nguồn truyện',
+            tooltip: context.l10n.chooseSource,
             initialValue: source.id,
             onSelected: (id) => id.isEmpty ? context.push(Routes.plugins) : context.read<ExploreCubit>().select(id),
             itemBuilder: (_) => [
               for (final s in sources) PopupMenuItem(value: s.id, child: Text(s.name)),
               const PopupMenuDivider(),
-              const PopupMenuItem(
+              PopupMenuItem(
                 value: '',
                 child: ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(Icons.extension),
-                  title: Text('Quản lý plugin'),
+                  leading: const Icon(Icons.extension),
+                  title: Text(context.l10n.managePlugins),
                 ),
               ),
             ],
@@ -81,12 +82,12 @@ class _SourceView extends StatelessWidget {
           ),
           actions: [
             IconButton(
-              tooltip: 'Tìm truyện',
+              tooltip: context.l10n.searchBooks,
               icon: const Icon(Icons.search),
               onPressed: () => context.push(Routes.search(source.id)),
             ),
             IconButton(
-              tooltip: loginUrl != null ? 'Đăng nhập' : 'Mở trang web',
+              tooltip: loginUrl != null ? context.l10n.signIn : context.l10n.openWebsite,
               icon: Icon(loginUrl != null ? Icons.account_circle : Icons.open_in_browser),
               onPressed: () => openBrowser(context, url: loginUrl ?? '${source.baseUrl}/', title: source.name),
             ),

@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../source/domain/book.dart';
 import '../data/translator.dart';
+import '../../../l10n/l10n.dart';
 
 class TranslateState {
   const TranslateState({
@@ -89,7 +90,7 @@ class TranslateCubit extends Cubit<TranslateState> {
 
   void cancel() {
     _gen++;
-    emit(state.copyWith(clearResult: true, error: const TranslateException('Đã huỷ dịch.')));
+    emit(state.copyWith(clearResult: true, error: TranslateException(tr.translationCancelled)));
   }
 
   Future<void> translate(ChapterContent chapter, String language, {bool force = false}) async {

@@ -8,6 +8,7 @@ import '../../source/domain/book.dart';
 import '../../source/domain/novel_source.dart';
 import 'book_list_cubit.dart';
 import 'book_tile.dart';
+import '../../../l10n/l10n.dart';
 
 /// Danh sách truyện của trang [url], chia theo nhóm.
 class BookListView extends StatelessWidget {
@@ -71,7 +72,7 @@ class _BookListState extends State<_BookList> with AutomaticKeepAliveClientMixin
         if (state.sections.isEmpty) {
           if (state.loading) return const Center(child: CircularProgressIndicator());
           if (state.error != null) return ErrorView(error: state.error!, onRetry: cubit.refresh);
-          return const Center(child: Text('Không có truyện nào.'));
+          return Center(child: Text(context.l10n.noBooks));
         }
         final rows = _flatten(state.sections);
         final showFooter = state.loading || state.error != null || state.hasMore;
@@ -133,7 +134,7 @@ class _SectionHeader extends StatelessWidget {
           if (viewAll != null)
             TextButton(
               onPressed: () => context.push(Routes.bookList(source.id, viewAll, section.title)),
-              child: const Text('Xem tất cả'),
+              child: Text(context.l10n.seeAll),
             ),
         ],
       ),

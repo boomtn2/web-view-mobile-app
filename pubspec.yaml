@@ -30,6 +30,9 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  intl: any
   material_ui: ^1.1.0
 
   # The following adds the Cupertino Icons font to your application.
@@ -64,6 +67,9 @@ flutter:
   # included with your application, so that you can use the icons in
   # the material Icons class.
   uses-material-design: true
+
+  # Đa ngôn ngữ: sinh lib/l10n/app_localizations*.dart từ lib/l10n/*.arb (xem l10n.yaml).
+  generate: true
 
   # Kho plugin có sẵn: cài tự động lần chạy đầu.
   assets:

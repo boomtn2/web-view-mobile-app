@@ -1,0 +1,869 @@
+{
+  "@@locale": "vi",
+  "appTitle": "Truyện",
+  "navShelf": "Tủ sách",
+  "navHistory": "Lịch sử",
+  "navDownloads": "Tải về",
+  "navExplore": "Khám phá",
+  "language": "Ngôn ngữ",
+  "languageSystem": "Theo hệ thống",
+  "sourceNotInstalled": "Nguồn truyện này không còn được cài.",
+  "cancel": "Huỷ",
+  "delete": "Xoá",
+  "retry": "Thử lại",
+  "done": "Xong",
+  "ok": "OK",
+  "hide": "Ẩn",
+  "stop": "Dừng",
+  "reload": "Tải lại",
+  "loading": "Đang tải…",
+  "error": "Lỗi",
+  "errorWithDetail": "Lỗi: {error}",
+  "@errorWithDetail": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "pause": "Tạm dừng",
+  "play": "Phát",
+  "resume": "Tiếp tục",
+  "save": "Lưu",
+  "settings": "Cài đặt",
+  "install": "Cài",
+  "update": "Cập nhật",
+  "signIn": "Đăng nhập",
+  "openWebsite": "Mở trang web",
+  "tableOfContents": "Mục lục",
+  "bookInfo": "Thông tin truyện",
+  "previousChapter": "Chương trước",
+  "nextChapter": "Chương sau",
+  "removeFromShelf": "Bỏ khỏi tủ sách",
+  "addToShelf": "Thêm vào tủ sách",
+  "deleteDownloadedChapters": "Xoá {count} chương đã tải",
+  "@deleteDownloadedChapters": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeJustNow": "vừa xong",
+  "timeMinutesAgo": "{n} phút trước",
+  "@timeMinutesAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "timeHoursAgo": "{n} giờ trước",
+  "@timeHoursAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "timeYesterday": "hôm qua",
+  "timeDaysAgo": "{n} ngày trước",
+  "@timeDaysAgo": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "errLoginRequired": "Trang này yêu cầu đăng nhập.",
+  "errChallengeRequired": "Trang yêu cầu xác minh trình duyệt (Cloudflare).",
+  "errHttp403": "Trang đang tạm chặn truy cập (HTTP 403), thường do tải quá nhiều trang trong thời gian ngắn. Đợi một lúc rồi thử lại.",
+  "errWebViewNoResult": "WebView không trả về kết quả.",
+  "errJavaScript": "Lỗi JavaScript: {error}",
+  "@errJavaScript": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "errInvalidData": "Dữ liệu trả về không hợp lệ.",
+  "webOfflineTitle": "Không có kết nối mạng",
+  "webOfflineMessage": "Kiểm tra Wi-Fi hoặc dữ liệu di động, rồi bấm Thử lại.",
+  "webNotFoundTitle": "Không tìm thấy trang web",
+  "webNotFoundMessage": "Địa chỉ có thể bị sai, trang đã đổi tên miền, hoặc nhà mạng đang chặn trang này. Nếu bị nhà mạng chặn, thử đổi DNS (ví dụ 1.1.1.1) hoặc dùng mạng khác.",
+  "webTimeoutTitle": "Trang phản hồi quá lâu",
+  "webTimeoutMessage": "Mạng đang chậm hoặc máy chủ của trang quá tải. Đợi một lát rồi thử lại.",
+  "webSslTitle": "Kết nối không an toàn",
+  "webSslMessage": "Chứng chỉ bảo mật của trang không hợp lệ nên ứng dụng dừng tải để bảo vệ bạn. Kiểm tra ngày giờ trên máy có đúng không; nếu đang dùng Wi-Fi công cộng, thử mạng khác.",
+  "webRedirectTitle": "Trang chuyển hướng liên tục",
+  "webRedirectMessage": "Trang đang tự chuyển qua lại không dừng. Thường là lỗi tạm thời của trang, thử lại sau.",
+  "webUnsafeTitle": "Trang bị cảnh báo nguy hiểm",
+  "webUnsafeMessage": "Google Safe Browsing đánh dấu trang này là lừa đảo hoặc chứa mã độc nên đã chặn.",
+  "webBadUrlTitle": "Địa chỉ không hợp lệ",
+  "webBadUrlMessage": "Đường dẫn này không mở được trong ứng dụng.",
+  "webConnectTitle": "Không kết nối được tới máy chủ",
+  "webConnectMessage": "Máy chủ của trang không phản hồi, có thể đang bảo trì hoặc bị nhà mạng chặn. Thử lại sau ít phút.",
+  "webGenericTitle": "Không tải được trang",
+  "webGenericMessage": "Đã có lỗi khi tải trang. Thử lại; nếu vẫn lỗi, kiểm tra mạng hoặc thử lại sau.",
+  "webForbiddenTitle": "Trang từ chối truy cập ({code})",
+  "@webForbiddenTitle": {
+    "placeholders": {
+      "code": {
+        "type": "Object"
+      }
+    }
+  },
+  "webForbiddenMessage": "Có thể cần đăng nhập, cần xác minh trình duyệt, hoặc trang chặn truy cập từ khu vực của bạn.",
+  "webPageNotFoundTitle": "Không tìm thấy trang ({code})",
+  "@webPageNotFoundTitle": {
+    "placeholders": {
+      "code": {
+        "type": "Object"
+      }
+    }
+  },
+  "webPageNotFoundMessage": "Trang đã bị xóa hoặc đổi địa chỉ.",
+  "webTooManyTitle": "Tải trang quá nhanh (429)",
+  "webTooManyMessage": "Trang tạm chặn vì nhận quá nhiều yêu cầu trong thời gian ngắn. Đợi một lúc rồi thử lại.",
+  "webServerTitle": "Máy chủ của trang gặp sự cố ({code})",
+  "@webServerTitle": {
+    "placeholders": {
+      "code": {
+        "type": "Object"
+      }
+    }
+  },
+  "webServerMessage": "Lỗi nằm ở phía trang web, không phải do ứng dụng hay mạng của bạn. Thử lại sau ít phút.",
+  "webHttpErrorTitle": "Trang trả về lỗi ({code})",
+  "@webHttpErrorTitle": {
+    "placeholders": {
+      "code": {
+        "type": "Object"
+      }
+    }
+  },
+  "webHttpErrorMessage": "Trang không mở được như bình thường. Thử lại sau.",
+  "webCrashTitle": "Trang bị dừng đột ngột",
+  "webCrashMessage": "Trang dùng quá nhiều bộ nhớ hoặc gặp lỗi nên hệ thống đã đóng nó. Bấm Thử lại để mở lại.",
+  "signInHint": "Đăng nhập trên trang, xong thì bấm \"Xong\".",
+  "verifyBrowser": "Xác minh trình duyệt",
+  "verifyBrowserHint": "Làm theo hướng dẫn trên trang (nếu có) đến khi thấy nội dung, rồi bấm \"Xong\".",
+  "removedFromShelf": "Đã bỏ khỏi tủ sách.",
+  "addedToShelf": "Đã thêm vào tủ sách.",
+  "downloadOffline": "Tải về đọc offline",
+  "downloadAllChapters": "Tải tất cả chương",
+  "downloadFromCurrent": "Tải từ chương đang đọc đến hết",
+  "downloadNext50": "Tải 50 chương tiếp theo",
+  "deletedDownloads": "Đã xoá các chương đã tải.",
+  "fetchingToc": "Đang lấy mục lục…",
+  "chaptersAlreadyDownloaded": "Các chương này đã có trên máy.",
+  "chaptersQueued": "Đã thêm {count} chương vào hàng tải.",
+  "@chaptersQueued": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "tocFetchFailed": "Không lấy được mục lục: {error}",
+  "@tocFetchFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "tocLoadFailed": "Không tải được mục lục: {error}",
+  "@tocLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "offlineCopyBanner": "Không kết nối được trang. Đang xem bản lưu sẵn.",
+  "fieldHanViet": "Hán Việt",
+  "fieldAuthor": "Tác giả",
+  "fieldStatus": "Tình trạng",
+  "fieldLatest": "Mới nhất",
+  "fieldUpdated": "Cập nhật",
+  "downloadedCount": "Đã tải: {count} chương",
+  "@downloadedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "continueReading": "Đọc tiếp: {chapter}",
+  "@continueReading": {
+    "placeholders": {
+      "chapter": {
+        "type": "String"
+      }
+    }
+  },
+  "fromStart": "Từ đầu",
+  "readFromStart": "Đọc từ đầu",
+  "continueListening": "Nghe tiếp: {chapter}",
+  "@continueListening": {
+    "placeholders": {
+      "chapter": {
+        "type": "String"
+      }
+    }
+  },
+  "downloadingProgress": "Đang tải {position}/{total} chương",
+  "@downloadingProgress": {
+    "placeholders": {
+      "position": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "noChapterList": "Chưa lấy được danh sách chương.",
+  "blockedAppLaunch": "Đã chặn trang mở ứng dụng khác ({scheme}:)",
+  "@blockedAppLaunch": {
+    "placeholders": {
+      "scheme": {
+        "type": "String"
+      }
+    }
+  },
+  "blockedAdRedirect": "Đã chặn chuyển hướng tới trang quảng cáo",
+  "blockedPopup": "Đã chặn một cửa sổ bật lên",
+  "adBlockOnReload": "Đã bật chặn quảng cáo, đang tải lại trang",
+  "adBlockOffReload": "Đã tắt chặn quảng cáo, đang tải lại trang",
+  "verifyingTitle": "Trang đang xác minh trình duyệt",
+  "verifyingText": "Thường tự qua sau vài giây. Nếu trang hiện ô kiểm tra, hãy bấm vào đó rồi chờ nội dung hiện ra.",
+  "copiedPageUrl": "Đã chép địa chỉ trang",
+  "notSecure": "không bảo mật",
+  "previousPage": "Trang trước",
+  "nextPage": "Trang sau",
+  "errorCode": "Mã lỗi: {detail}",
+  "@errorCode": {
+    "placeholders": {
+      "detail": {
+        "type": "Object"
+      }
+    }
+  },
+  "slowLoading": "Trang tải chậm hơn bình thường. Mạng có thể đang yếu.",
+  "keepWaiting": "Đợi tiếp",
+  "stopLoading": "Dừng tải",
+  "adBlockTooltipOn": "Chặn quảng cáo: đang bật, đã chặn {count}",
+  "@adBlockTooltipOn": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adBlockTooltipOff": "Chặn quảng cáo: đang tắt",
+  "thisPage": "trang này",
+  "adBlockedCount": "Đã chặn {count} quảng cáo và trình theo dõi",
+  "@adBlockedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "adNoneDetected": "Chưa phát hiện quảng cáo",
+  "adBlockIsOff": "Chặn quảng cáo đang tắt",
+  "adBlockOnDetail": "Trên {where}. Quảng cáo bị chặn trước khi tải nên trang mở nhanh hơn và tốn ít dữ liệu hơn.",
+  "@adBlockOnDetail": {
+    "placeholders": {
+      "where": {
+        "type": "String"
+      }
+    }
+  },
+  "adBlockOffDetail": "Quảng cáo trên {where} sẽ hiển thị bình thường.",
+  "@adBlockOffDetail": {
+    "placeholders": {
+      "where": {
+        "type": "String"
+      }
+    }
+  },
+  "adBlock": "Chặn quảng cáo",
+  "adBlockSubtitle": "Nếu trang hiển thị sai hoặc thiếu nút, thử tắt rồi tải lại.",
+  "noBooks": "Không có truyện nào.",
+  "seeAll": "Xem tất cả",
+  "viewsCount": "{views} lượt xem",
+  "@viewsCount": {
+    "placeholders": {
+      "views": {
+        "type": "String"
+      }
+    }
+  },
+  "noSources": "Chưa có nguồn truyện nào. Cài plugin để đọc truyện từ các trang web.",
+  "managePlugins": "Quản lý plugin",
+  "chooseSource": "Chọn nguồn truyện",
+  "searchBooks": "Tìm truyện",
+  "searchOn": "Tìm trên {source}.",
+  "@searchOn": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "noSearchResults": "Không tìm thấy truyện nào.",
+  "clearFinished": "Dọn xong",
+  "noDownloads": "Chưa tải truyện nào.\nMở một truyện và bấm biểu tượng tải về để đọc offline.",
+  "downloadQueue": "Hàng tải",
+  "downloadedOnDevice": "Đã tải về máy",
+  "offlineChapters": "{count} chương offline",
+  "@offlineChapters": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "deleteDownload": "Xoá bản tải",
+  "confirmDeleteDownloads": "Xoá {count} chương đã tải của \"{title}\"?",
+  "@confirmDeleteDownloads": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "statusQueued": "Đang chờ",
+  "statusRunning": "Đang tải",
+  "statusPaused": "Tạm dừng",
+  "failedCount": "lỗi {count}",
+  "@failedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "downloadNeedsVerify": "{message} Mở một chương để xác minh rồi tải tiếp.",
+  "@downloadNeedsVerify": {
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "noHistory": "Chưa đọc truyện nào.",
+  "tabRead": "Đọc",
+  "tabListen": "Nghe",
+  "clearHistory": "Xoá toàn bộ lịch sử",
+  "clearHistoryConfirm": "Xoá toàn bộ lịch sử đọc?",
+  "clearHistoryMessage": "Tủ sách và chương đã tải vẫn được giữ.",
+  "inShelf": "Trong tủ sách",
+  "infoAndToc": "Thông tin & mục lục",
+  "emptyShelf": "Tủ sách trống.\nMở một truyện và bấm biểu tượng dấu trang để thêm vào đây.",
+  "notRead": "Chưa đọc",
+  "readerModeName": "{mode, select, scroll{Cuộn dọc} slide{Trượt ngang} flip{Lật trang} other{{mode}}}",
+  "@readerModeName": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "readerThemeName": "{id, select, light{Sáng} paper{Giấy} green{Xanh dịu} gray{Xám} dark{Tối} black{Đen} other{{id}}}",
+  "@readerThemeName": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "readerFontName": "{id, select, serif{Có chân} mono{Đơn cách} other{Mặc định}}",
+  "@readerFontName": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "translatingWaitToListen": "Đang dịch chương này, đợi dịch xong rồi nghe nhé.",
+  "translatePrompt": "Yêu cầu dịch",
+  "translateEngine": "Máy dịch",
+  "engineCodexDesc": "Qua Codex Host chạy trên máy tính",
+  "engineChatgptDesc": "Điều khiển chatgpt.com trong app (cần đăng nhập)",
+  "translatingShort": "đang dịch",
+  "openingNextChapter": "Đang mở chương sau…",
+  "openingPrevChapter": "Đang mở chương trước…",
+  "readerTitle": "Đọc truyện",
+  "listen": "Nghe truyện",
+  "translateOff": "Tắt dịch",
+  "translateWith": "Dịch bằng {engine}",
+  "@translateWith": {
+    "placeholders": {
+      "engine": {
+        "type": "String"
+      }
+    }
+  },
+  "reloadChapter": "Tải lại chương",
+  "editTranslatePrompt": "Sửa yêu cầu dịch",
+  "translateEngineValue": "Máy dịch: {engine}",
+  "@translateEngineValue": {
+    "placeholders": {
+      "engine": {
+        "type": "String"
+      }
+    }
+  },
+  "codexSettings": "Cài đặt Codex Host",
+  "openChatgptLogin": "Mở ChatGPT (đăng nhập)",
+  "pageOf": "Trang {page}/{total}",
+  "@pageOf": {
+    "placeholders": {
+      "page": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "appearance": "Giao diện",
+  "dayMode": "Ban ngày",
+  "nightMode": "Ban đêm",
+  "noToc": "Chưa có mục lục.",
+  "viewingOriginal": "Đang xem bản gốc",
+  "translatedWith": "Đã dịch bằng {engine}",
+  "@translatedWith": {
+    "placeholders": {
+      "engine": {
+        "type": "String"
+      }
+    }
+  },
+  "showTranslation": "Xem bản dịch",
+  "showOriginal": "Xem bản gốc",
+  "retranslate": "Dịch lại",
+  "openChatgpt": "Mở ChatGPT",
+  "sendingToCodex": "Đang gửi tới Codex…",
+  "openingChatgpt": "Đang mở ChatGPT…",
+  "translatingPart": "Đang dịch phần {part}/{total}…",
+  "@translatingPart": {
+    "placeholders": {
+      "part": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "translating": "Đang dịch…",
+  "translatingMore": "Đang dịch tiếp…",
+  "translatingLower": "đang dịch…",
+  "readingMode": "Chế độ đọc",
+  "background": "Màu nền",
+  "fontSize": "Cỡ chữ",
+  "lineHeight": "Giãn dòng",
+  "paragraphSpacing": "Khoảng cách đoạn",
+  "sideMargins": "Lề hai bên",
+  "dim": "Giảm sáng",
+  "font": "Phông chữ",
+  "justify": "Căn đều hai bên",
+  "indent": "Thụt đầu dòng",
+  "tapToTurn": "Chạm hai bên để sang trang",
+  "tapToTurnSubtitle": "Chạm giữa màn hình để hiện menu",
+  "fullscreen": "Toàn màn hình",
+  "errBadIndexJson": "index.json không đúng định dạng.",
+  "errCannotAddRepo": "Không thêm được kho này.",
+  "errBadPluginJson": "plugin.json không đúng định dạng.",
+  "errInvalidUrl": "URL không hợp lệ: {url}",
+  "@errInvalidUrl": {
+    "placeholders": {
+      "url": {
+        "type": "Object"
+      }
+    }
+  },
+  "errHttpOnly": "Chỉ hỗ trợ URL http(s): {url}",
+  "@errHttpOnly": {
+    "placeholders": {
+      "url": {
+        "type": "Object"
+      }
+    }
+  },
+  "errFileTooLarge": "File quá lớn",
+  "errPluginMissingScript": "Plugin {name} thiếu script \"{role}\".",
+  "@errPluginMissingScript": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "role": {
+        "type": "String"
+      }
+    }
+  },
+  "errNoSearch": "{name} không hỗ trợ tìm kiếm.",
+  "@errNoSearch": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "errNoSearchBox": "Không tìm thấy ô tìm kiếm trên {name}.",
+  "@errNoSearchBox": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "errNoChapterContent": "Không đọc được nội dung chương.",
+  "searchHint": "Tên truyện hoặc tên tác giả",
+  "errNoTocPages": "{name} không chia trang mục lục.",
+  "@errNoTocPages": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "errNoPluginForHost": "Chưa cài plugin cho trang \"{host}\". Vào Quản lý plugin để cài.",
+  "@errNoPluginForHost": {
+    "placeholders": {
+      "host": {
+        "type": "String"
+      }
+    }
+  },
+  "errPluginMissingKey": "plugin.json thiếu \"{key}\".",
+  "@errPluginMissingKey": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "errMustBeString": "\"{key}\" phải là chuỗi.",
+  "@errMustBeString": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "errMustBeNumber": "\"{key}\" phải là số.",
+  "@errMustBeNumber": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      }
+    }
+  },
+  "errNotHttpUrl": "\"{key}\" không phải URL http(s): {value}",
+  "@errNotHttpUrl": {
+    "placeholders": {
+      "key": {
+        "type": "String"
+      },
+      "value": {
+        "type": "Object"
+      }
+    }
+  },
+  "errBadPluginId": "id \"{id}\" chỉ được gồm a-z, 0-9, \"_\" và \"-\".",
+  "@errBadPluginId": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      }
+    }
+  },
+  "errPluginNeedsNewerApp": "Plugin \"{id}\" cần app mới hơn (api {api} > {supported}).",
+  "@errPluginNeedsNewerApp": {
+    "placeholders": {
+      "id": {
+        "type": "String"
+      },
+      "api": {
+        "type": "Object"
+      },
+      "supported": {
+        "type": "Object"
+      }
+    }
+  },
+  "homePage": "Trang chủ",
+  "errBadScriptFile": "Tên file script không hợp lệ: {role} → {file}",
+  "@errBadScriptFile": {
+    "placeholders": {
+      "role": {
+        "type": "Object"
+      },
+      "file": {
+        "type": "Object"
+      }
+    }
+  },
+  "errSearchPair": "Script \"search\" và \"searchSubmit\" phải đi cùng nhau.",
+  "errSearchUrlQuery": "\"searchUrl\" phải chứa {token}.",
+  "@errSearchUrlQuery": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      }
+    }
+  },
+  "addRepo": "Thêm kho plugin",
+  "repoAdded": "Đã thêm kho.",
+  "installFromUrl": "Cài plugin từ URL",
+  "installedPluginVersion": "Đã cài {name} (v{version}).",
+  "@installedPluginVersion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "version": {
+        "type": "Object"
+      }
+    }
+  },
+  "uninstallConfirm": "Gỡ {name}?",
+  "@uninstallConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "uninstallMessage": "Có thể cài lại từ kho bất cứ lúc nào.",
+  "uninstall": "Gỡ",
+  "uninstalled": "Đã gỡ {name}.",
+  "@uninstalled": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "updatedPlugin": "Đã cập nhật {name}.",
+  "@updatedPlugin": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "installedPlugin": "Đã cài {name}.",
+  "@installedPlugin": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "reloadRepos": "Tải lại các kho",
+  "installFromPluginJson": "Cài từ URL plugin.json",
+  "installed": "Đã cài",
+  "noPluginsInstalled": "Chưa cài plugin nào. Chọn một plugin trong kho bên dưới.",
+  "updateTo": "Cập nhật lên v{version}",
+  "@updateTo": {
+    "placeholders": {
+      "version": {
+        "type": "Object"
+      }
+    }
+  },
+  "builtinRepo": "Kho có sẵn",
+  "bundledWithApp": "Đi kèm app",
+  "removeRepo": "Xoá kho",
+  "repoLoadFailed": "Không tải được kho: {error}",
+  "@repoLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "repoEmpty": "Kho trống.",
+  "errChatgptClosed": "Đã đóng ChatGPT.",
+  "errChatgptNotOpen": "Chưa mở ChatGPT.",
+  "errChatgptNoInput": "Không thấy ô chat của ChatGPT. Hãy mở khung ChatGPT để đăng nhập hoặc vượt qua bước xác minh, rồi dịch lại.",
+  "errSendFailed": "Không gửi được tin nhắn.",
+  "errChatgptTimeout": "ChatGPT không trả lời (hết thời gian chờ).",
+  "translationCancelled": "Đã huỷ dịch.",
+  "errChatgptJs": "Lỗi JavaScript trên ChatGPT: {error}",
+  "@errChatgptJs": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "errCodexNoUrl": "Chưa đặt địa chỉ Codex Host. Mở menu ⋮ › Cài đặt Codex Host.",
+  "errCodexDisconnected": "Codex Host ngắt kết nối giữa chừng. Bấm Dịch lại.",
+  "errCodexBadToken": "Sai mã truy cập (token). Nhập token mà Codex Host in ra trong Cài đặt Codex Host.",
+  "errCodexOutdated": "Địa chỉ này không phải Codex Host bản mới (thiếu /api/translate). Hãy cập nhật và chạy lại host.",
+  "errCodexBadUrl": "Địa chỉ sai: chỉ nhập phần https://… (không kèm đường dẫn), token nhập ô riêng.",
+  "errCodexLocked": "Sai token quá nhiều lần, host tạm khoá. Thử lại sau 15 phút.",
+  "errCodexHttp": "Codex Host báo lỗi HTTP {status}.",
+  "@errCodexHttp": {
+    "placeholders": {
+      "status": {
+        "type": "Object"
+      }
+    }
+  },
+  "errCodexUnreachable": "Không kết nối được Codex Host ({url}). Kiểm tra host đang chạy; máy ảo dùng 10.0.2.2, điện thoại thật dùng IP LAN của máy tính (chạy host với --host 0.0.0.0).",
+  "@errCodexUnreachable": {
+    "placeholders": {
+      "url": {
+        "type": "Object"
+      }
+    }
+  },
+  "errCodexStrangeResponse": "Phản hồi lạ từ {url} — địa chỉ có đúng là Codex Host không?",
+  "@errCodexStrangeResponse": {
+    "placeholders": {
+      "url": {
+        "type": "Object"
+      }
+    }
+  },
+  "errTranslateFailed": "Lỗi khi dịch: {error}",
+  "@errTranslateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "codexConnected": "Kết nối tốt. Codex Host sẵn sàng dịch.",
+  "address": "Địa chỉ",
+  "codexAddressHelper": "Dán nguyên link host in ra (kèm ?token=…) cũng được. Máy ảo: http://10.0.2.2:8787",
+  "tokenOptional": "Token (nếu có)",
+  "tokenHelper": "Để trống nếu link ở trên đã có ?token=…",
+  "showToken": "Hiện token",
+  "hideToken": "Ẩn token",
+  "checking": "Đang kiểm tra…",
+  "test": "Kiểm tra",
+  "voiceOnDevice": "trên máy",
+  "voiceNeedsNetwork": "cần mạng",
+  "errTtsStart": "Không khởi động được máy đọc. Kiểm tra \"Chuyển văn bản thành giọng nói\" trong Cài đặt.",
+  "ttsNoChineseVoice": "Máy chưa có giọng tiếng Trung, đang dùng giọng mặc định.",
+  "ttsNoVietnameseVoice": "Máy chưa có giọng tiếng Việt. Vào Cài đặt > Chuyển văn bản thành giọng nói để tải giọng.",
+  "noListenHistory": "Chưa nghe truyện nào.\nMở một chương, chạm giữa màn hình rồi bấm biểu tượng tai nghe.",
+  "chapterStart": "đầu chương",
+  "paragraphPositionLower": "đoạn {n}/{total}",
+  "@paragraphPositionLower": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "paragraphPosition": "Đoạn {n}/{total}",
+  "@paragraphPosition": {
+    "placeholders": {
+      "n": {
+        "type": "Object"
+      },
+      "total": {
+        "type": "Object"
+      }
+    }
+  },
+  "continueListen": "Nghe tiếp",
+  "translatedLower": "bản dịch",
+  "translatedVersion": "Bản dịch",
+  "deviceVoice": "Giọng đọc trên máy",
+  "ttsChannelDescription": "Điều khiển giọng đọc truyện",
+  "openingChapter": "Đang mở {title}…",
+  "@openingChapter": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "errOpenChapter": "Không mở được chương: {error}",
+  "@errOpenChapter": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "errOpenNextChapter": "Không mở được chương sau: {error}",
+  "@errOpenNextChapter": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "ttsNoResponse": "Máy đọc không phản hồi. Thử bấm phát lại, hoặc kiểm tra giọng đọc trong Cài đặt.",
+  "ttsRepeatedErrors": "Máy đọc gặp lỗi liên tục ({error}). Thử đổi giọng đọc.",
+  "@ttsRepeatedErrors": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "ttsStuck": "Máy đọc bị treo. Bấm phát để thử lại.",
+  "ttsChapterEnded": "Đã nghe hết chương.",
+  "ttsBookEnded": "Đã nghe hết truyện.",
+  "ttsNotTranslated": "Chương này chưa được dịch, đang đọc bản gốc.",
+  "ttsTranslateFailed": "Không dịch được ({error}), đang đọc bản gốc.",
+  "@ttsTranslateFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "ttsNoText": "Chương không có chữ để đọc.",
+  "ttsTitle": "Tiêu đề",
+  "stopListening": "Tắt nghe",
+  "prevParagraph": "Đoạn trước",
+  "nextParagraph": "Đoạn sau",
+  "voice": "Giọng đọc",
+  "listenFromHere": "Nghe từ đoạn này",
+  "copyParagraph": "Sao chép đoạn",
+  "speedValue": "Tốc độ: {value}",
+  "@speedValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "pitchValue": "Cao độ: {value}",
+  "@pitchValue": {
+    "placeholders": {
+      "value": {
+        "type": "String"
+      }
+    }
+  },
+  "autoNextChapter": "Tự nghe chương sau",
+  "autoNextChapterSubtitle": "Hết chương thì mở chương kế tiếp và đọc tiếp",
+  "chineseVoices": "Giọng tiếng Trung",
+  "vietnameseVoices": "Giọng tiếng Việt",
+  "deviceDefault": "Mặc định của máy",
+  "noVoicesFound": "Không tìm thấy giọng cho ngôn ngữ này. Vào Cài đặt > Hệ thống > Ngôn ngữ > Chuyển văn bản thành giọng nói để tải thêm giọng (vd. Google Speech Services)."
+}

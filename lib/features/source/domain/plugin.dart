@@ -4,6 +4,8 @@
 /// JavaScript chạy trong WebView ngầm. Xem `plugins/README.md`.
 library;
 
+import '../../../l10n/l10n.dart';
+
 /// Phiên bản định dạng plugin mà app hiểu. Plugin có `api` lớn hơn sẽ bị từ chối.
 const int pluginApiVersion = 1;
 
@@ -28,10 +30,10 @@ final RegExp _fileRe = RegExp(r'^[A-Za-z0-9_-][A-Za-z0-9_.-]{0,99}\.js$');
 String _str(Map<String, dynamic> j, String key, {bool required = false}) {
   final v = j[key];
   if (v == null || (v is String && v.trim().isEmpty)) {
-    if (required) throw FormatException('plugin.json thiếu "$key".');
+    if (required) throw FormatException(tr.errPluginMissingKey(key));
     return '';
   }
-  if (v is! String) throw FormatException('"$key" phải là chuỗi.');
+  if (v is! String) throw FormatException(tr.errMustBeString(key));
   return v.trim();
 }
 
@@ -39,13 +41,13 @@ int _int(Map<String, dynamic> j, String key, int fallback) {
   final v = j[key];
   if (v == null) return fallback;
   if (v is num) return v.toInt();
-  throw FormatException('"$key" phải là số.');
+  throw FormatException(tr.errMustBeNumber(key));
 }
 
 String _httpUrl(String value, String key) {
   final uri = Uri.tryParse(value);
   if (uri == null || !(uri.isScheme('https') || uri.isScheme('http')) || uri.host.isEmpty) {
-    throw FormatException('"$key" không phải URL http(s): $value');
+    throw FormatException(tr.errNotHttpUrl(key, value));
   }
   return value;
 }
@@ -73,11 +75,11 @@ class PluginManifest {
   factory PluginManifest.fromJson(Map<String, dynamic> j) {
     final id = _str(j, 'id', required: true);
     if (!_idRe.hasMatch(id)) {
-      throw FormatException('id "$id" chỉ được gồm a-z, 0-9, "_" và "-".');
+      throw FormatException(tr.errBadPluginId(id));
     }
     final api = _int(j, 'api', 1);
     if (api > pluginApiVersion) {
-      throw FormatException('Plugin "$id" cần app mới hơn (api $api > $pluginApiVersion).');
+      throw FormatException(tr.errPluginNeedsNewerApp(id, api, pluginApiVersion));
     }
     final baseUrl = _httpUrl(_str(j, 'baseUrl', required: true), 'baseUrl').replaceFirst(RegExp(r'/+$'), '');
 
@@ -97,28 +99,28 @@ class PluginManifest {
         if (v is String) categories['$k'] = _httpUrl(v, 'categories.$k');
       });
     }
-    if (categories.isEmpty) categories['Trang chủ'] = '$baseUrl/';
+    if (categories.isEmpty) categories[tr.homePage] = '$baseUrl/';
 
     final scripts = <String, String>{};
     final scriptsRaw = j['scripts'];
-    if (scriptsRaw is! Map) throw const FormatException('plugin.json thiếu "scripts".');
+    if (scriptsRaw is! Map) throw FormatException(tr.errPluginMissingKey('scripts'));
     scriptsRaw.forEach((role, file) {
       if (!ScriptRole.all.contains(role)) return; // vai trò lạ: bỏ qua cho tương thích.
       if (file is! String || !_fileRe.hasMatch(file)) {
-        throw FormatException('Tên file script không hợp lệ: $role → $file');
+        throw FormatException(tr.errBadScriptFile(role, file));
       }
       scripts['$role'] = file;
     });
     for (final role in ScriptRole.required) {
-      if (!scripts.containsKey(role)) throw FormatException('Plugin "$id" thiếu script "$role".');
+      if (!scripts.containsKey(role)) throw FormatException(tr.errPluginMissingScript('"$id"', role));
     }
     if (scripts.containsKey(ScriptRole.search) != scripts.containsKey(ScriptRole.searchSubmit)) {
-      throw const FormatException('Script "search" và "searchSubmit" phải đi cùng nhau.');
+      throw FormatException(tr.errSearchPair);
     }
 
     final searchUrl = _str(j, 'searchUrl');
     if (searchUrl.isNotEmpty && !searchUrl.contains('{query}')) {
-      throw const FormatException('"searchUrl" phải chứa {query}.');
+      throw FormatException(tr.errSearchUrlQuery('{query}'));
     }
     final loginUrl = _str(j, 'loginUrl');
     final limits = j['limits'] is Map ? Map<String, dynamic>.from(j['limits'] as Map) : const <String, dynamic>{};

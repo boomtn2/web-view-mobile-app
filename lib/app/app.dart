@@ -18,6 +18,8 @@ import '../features/translate/data/codex_host_translator.dart';
 import '../features/tts/data/listen_store.dart';
 import '../features/tts/presentation/tts_audio_handler.dart';
 import '../features/tts/presentation/tts_player.dart';
+import '../l10n/l10n.dart';
+import 'locale_cubit.dart';
 import 'router.dart';
 
 /// Các đối tượng dùng chung, tạo một lần lúc khởi động (xem `main.dart`).
@@ -32,6 +34,7 @@ class AppDependencies {
     required this.settingsRepository,
     required this.settings,
     required this.listen,
+    this.locale,
   });
 
   final WebViewEngine engine;
@@ -47,6 +50,9 @@ class AppDependencies {
 
   /// Lịch sử nghe và cài đặt giọng đọc.
   final ListenStore listen;
+
+  /// Ngôn ngữ giao diện đã lưu; null = theo máy.
+  final Locale? locale;
 }
 
 class App extends StatefulWidget {
@@ -103,10 +109,25 @@ class _AppState extends State<App> {
           BlocProvider(create: (_) => DownloadCubit(d.chapters, d.library)),
           BlocProvider(create: (_) => ReaderSettingsCubit(d.settingsRepository, d.settings)),
           BlocProvider(create: (_) => ExploreCubit()),
+          BlocProvider(create: (_) => LocaleCubit(d.locale)),
           // Nghe truyện: một trình phát cho cả app, chạy cả khi ở nền.
           BlocProvider(lazy: false, create: (context) => _createPlayer(context, d)),
         ],
-        child: MaterialApp.router(title: 'Truyện', theme: buildPaperTheme(), routerConfig: _router),
+        child: BlocBuilder<LocaleCubit, Locale?>(
+          builder: (context, locale) => MaterialApp.router(
+            onGenerateTitle: (context) => context.l10n.appTitle,
+            theme: buildPaperTheme(),
+            routerConfig: _router,
+            locale: L10n.resolve(locale),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+            // Cho code không có BuildContext (cubit, exception…) dùng `tr`.
+            builder: (context, child) {
+              L10n.current = context.l10n;
+              return child!;
+            },
+          ),
+        ),
       ),
     );
   }

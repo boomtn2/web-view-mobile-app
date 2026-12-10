@@ -8,6 +8,7 @@ import '../../../core/widgets/empty_view.dart';
 import '../../../core/widgets/paper/paper.dart';
 import '../data/listen_store.dart';
 import 'tts_player.dart';
+import '../../../l10n/l10n.dart';
 
 /// Lịch sử nghe: mới nhất trước; bấm ▶ để nghe tiếp chỗ dở, chạm để mở trình đọc.
 class ListenHistoryView extends StatelessWidget {
@@ -22,10 +23,7 @@ class ListenHistoryView extends StatelessWidget {
       builder: (context, snap) {
         final entries = snap.data ?? const [];
         if (entries.isEmpty) {
-          return const EmptyView(
-            icon: Icons.headphones_outlined,
-            text: 'Chưa nghe truyện nào.\nMở một chương, chạm giữa màn hình rồi bấm biểu tượng tai nghe.',
-          );
+          return EmptyView(icon: Icons.headphones_outlined, text: context.l10n.noListenHistory);
         }
         return ListView.builder(
           padding: const EdgeInsets.symmetric(vertical: 8),
@@ -52,7 +50,9 @@ class _ListenTile extends StatelessWidget {
       (TtsPlayer p) => p.state.active && p.state.chapterUrl == e.chapterUrl ? p.state.status : null,
     );
     final playing = current == TtsStatus.playing || current == TtsStatus.loading;
-    final position = e.paragraph < 0 ? 'đầu chương' : 'đoạn ${e.paragraph + 1}/${e.totalParagraphs}';
+    final position = e.paragraph < 0
+        ? context.l10n.chapterStart
+        : context.l10n.paragraphPositionLower(e.paragraph + 1, e.totalParagraphs);
     return Dismissible(
       key: ValueKey(e.key),
       direction: DismissDirection.endToStart,
@@ -68,7 +68,7 @@ class _ListenTile extends StatelessWidget {
         seed: seed,
         child: ListTile(
           leading: PaperIconButton(
-            tooltip: playing ? 'Tạm dừng' : 'Nghe tiếp',
+            tooltip: playing ? context.l10n.pause : context.l10n.continueListen,
             selected: true,
             icon: playing ? Icons.pause : Icons.play_arrow,
             onPressed: () {
@@ -81,7 +81,7 @@ class _ListenTile extends StatelessWidget {
           ),
           title: Text(e.bookTitle.isEmpty ? e.chapterTitle : e.bookTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: Text(
-            '${e.chapterTitle}\n$position${e.translated ? ' · bản dịch' : ''} · ${timeAgo(e.updatedAt)}',
+            '${e.chapterTitle}\n$position${e.translated ? ' · ${context.l10n.translatedLower}' : ''} · ${timeAgo(e.updatedAt)}',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),

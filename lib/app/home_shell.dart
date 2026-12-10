@@ -7,6 +7,7 @@ import '../features/library/presentation/download_cubit.dart';
 import '../features/tts/presentation/tts_player.dart';
 import '../features/tts/presentation/tts_widgets.dart';
 import 'routes.dart';
+import '../l10n/l10n.dart';
 
 /// Khung chính với thanh điều hướng giấy: Tủ sách · Lịch sử · Tải về · Khám phá.
 class HomeShell extends StatelessWidget {
@@ -32,19 +33,19 @@ class HomeShell extends StatelessWidget {
             // Bấm lại tab đang mở thì về màn hình đầu của tab.
             onSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
             items: [
-              const PaperNavItem(
+              PaperNavItem(
                 icon: Icons.collections_bookmark_outlined,
                 selectedIcon: Icons.collections_bookmark,
-                label: 'Tủ sách',
+                label: context.l10n.navShelf,
               ),
-              const PaperNavItem(icon: Icons.history, label: 'Lịch sử'),
+              PaperNavItem(icon: Icons.history, label: context.l10n.navHistory),
               PaperNavItem(
                 icon: Icons.download_outlined,
                 selectedIcon: Icons.download,
-                label: 'Tải về',
+                label: context.l10n.navDownloads,
                 badge: downloading,
               ),
-              const PaperNavItem(icon: Icons.explore_outlined, selectedIcon: Icons.explore, label: 'Khám phá'),
+              PaperNavItem(icon: Icons.explore_outlined, selectedIcon: Icons.explore, label: context.l10n.navExplore),
             ],
           ),
         ],

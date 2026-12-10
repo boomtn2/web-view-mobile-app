@@ -5,6 +5,7 @@ import '../../../core/widgets/paper/paper.dart';
 import '../../../app/routes.dart';
 import '../../../core/widgets/book_cover.dart';
 import '../../source/domain/book.dart';
+import '../../../l10n/l10n.dart';
 
 /// Một dòng truyện trong danh sách; chạm để mở chi tiết.
 class BookTile extends StatelessWidget {
@@ -19,7 +20,7 @@ class BookTile extends StatelessWidget {
       [
         book.tag,
         book.status,
-        if (book.views.isNotEmpty) '${book.views} lượt xem',
+        if (book.views.isNotEmpty) context.l10n.viewsCount(book.views),
       ].where((s) => s.isNotEmpty).join(' · '),
     ].where((s) => s.isNotEmpty).join('\n');
     return PaperFrame(

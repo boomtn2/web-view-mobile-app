@@ -10,6 +10,7 @@ import '../domain/library_book.dart';
 import 'book_navigation.dart';
 import 'download_cubit.dart';
 import 'library_cubit.dart';
+import '../../../l10n/l10n.dart';
 
 /// Hàng tải và các truyện đã tải về máy.
 class DownloadsPage extends StatelessWidget {
@@ -23,21 +24,18 @@ class DownloadsPage extends StatelessWidget {
     return Scaffold(
       appBar: PaperAppBar(
         seal: '存',
-        title: const Text('Tải về'),
+        title: Text(context.l10n.navDownloads),
         actions: [
           if (tasks.any((t) => t.status == DownloadStatus.done))
-            TextButton(onPressed: downloads.clearFinished, child: const Text('Dọn xong')),
+            TextButton(onPressed: downloads.clearFinished, child: Text(context.l10n.clearFinished)),
         ],
       ),
       body: tasks.isEmpty && books.isEmpty
-          ? const EmptyView(
-              icon: Icons.download_for_offline_outlined,
-              text: 'Chưa tải truyện nào.\nMở một truyện và bấm biểu tượng tải về để đọc offline.',
-            )
+          ? EmptyView(icon: Icons.download_for_offline_outlined, text: context.l10n.noDownloads)
           : CustomScrollView(
               slivers: [
                 if (tasks.isNotEmpty) ...[
-                  const SliverToBoxAdapter(child: _SectionTitle('Hàng tải')),
+                  SliverToBoxAdapter(child: _SectionTitle(context.l10n.downloadQueue)),
                   SliverList.builder(
                     itemCount: tasks.length,
                     itemBuilder: (_, i) => _TaskTile(task: tasks[tasks.length - 1 - i]),
@@ -45,7 +43,7 @@ class DownloadsPage extends StatelessWidget {
                   const SliverToBoxAdapter(child: InkRule(indent: 16)),
                 ],
                 if (books.isNotEmpty) ...[
-                  const SliverToBoxAdapter(child: _SectionTitle('Đã tải về máy')),
+                  SliverToBoxAdapter(child: _SectionTitle(context.l10n.downloadedOnDevice)),
                   SliverList.builder(
                     itemCount: books.length,
                     itemBuilder: (_, i) => _DownloadedTile(book: books[i]),
@@ -67,7 +65,7 @@ class _DownloadedTile extends StatelessWidget {
     final b = book;
     final info = [
       if (b.lastChapterTitle != null) b.lastChapterTitle!,
-      '${b.downloaded.length} chương offline',
+      context.l10n.offlineChapters(b.downloaded.length),
     ].join(' · ');
     return PaperFrame(
       seed: b.url.hashCode & 0xff,
@@ -77,10 +75,10 @@ class _DownloadedTile extends StatelessWidget {
         subtitle: Text(info, maxLines: 2, overflow: TextOverflow.ellipsis),
         onTap: () => context.continueReading(b),
         trailing: IconButton(
-          tooltip: 'Xoá bản tải',
+          tooltip: context.l10n.deleteDownload,
           icon: const Icon(Icons.delete_outline),
           onPressed: () async {
-            final ok = await confirm(context, title: 'Xoá ${b.downloaded.length} chương đã tải của "${b.title}"?');
+            final ok = await confirm(context, title: context.l10n.confirmDeleteDownloads(b.downloaded.length, b.title));
             if (ok && context.mounted) await context.read<DownloadCubit>().deleteBook(b.url);
           },
         ),
@@ -99,11 +97,11 @@ class _TaskTile extends StatelessWidget {
     final cubit = context.read<DownloadCubit>();
     final t = task;
     final status = switch (t.status) {
-      DownloadStatus.queued => 'Đang chờ',
-      DownloadStatus.running => 'Đang tải',
-      DownloadStatus.paused => 'Tạm dừng',
-      DownloadStatus.done => 'Xong',
-      DownloadStatus.error => t.error ?? 'Lỗi',
+      DownloadStatus.queued => context.l10n.statusQueued,
+      DownloadStatus.running => context.l10n.statusRunning,
+      DownloadStatus.paused => context.l10n.statusPaused,
+      DownloadStatus.done => context.l10n.done,
+      DownloadStatus.error => t.error ?? context.l10n.error,
     };
     return PaperFrame(
       seed: t.id.hashCode & 0xff,
@@ -116,7 +114,7 @@ class _TaskTile extends StatelessWidget {
             LinearProgressIndicator(value: t.fraction),
             const SizedBox(height: 4),
             Text(
-              '$status · ${t.position}/${t.total}${t.failed > 0 ? ' · lỗi ${t.failed}' : ''}',
+              '$status · ${t.position}/${t.total}${t.failed > 0 ? ' · ${context.l10n.failedCount(t.failed)}' : ''}',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -126,11 +124,19 @@ class _TaskTile extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (t.isActive)
-              IconButton(tooltip: 'Tạm dừng', icon: const Icon(Icons.pause), onPressed: () => cubit.pause(t.id)),
+              IconButton(
+                tooltip: context.l10n.pause,
+                icon: const Icon(Icons.pause),
+                onPressed: () => cubit.pause(t.id),
+              ),
             if (t.status == DownloadStatus.paused || t.status == DownloadStatus.error)
-              IconButton(tooltip: 'Tiếp tục', icon: const Icon(Icons.play_arrow), onPressed: () => cubit.resume(t.id)),
+              IconButton(
+                tooltip: context.l10n.resume,
+                icon: const Icon(Icons.play_arrow),
+                onPressed: () => cubit.resume(t.id),
+              ),
             IconButton(
-              tooltip: t.status == DownloadStatus.done ? 'Ẩn' : 'Huỷ',
+              tooltip: t.status == DownloadStatus.done ? context.l10n.hide : context.l10n.cancel,
               icon: const Icon(Icons.close),
               onPressed: () => cubit.cancel(t.id),
             ),

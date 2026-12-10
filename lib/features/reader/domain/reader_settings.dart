@@ -5,21 +5,14 @@ import '../../translate/data/translator.dart';
 export '../../translate/data/translator.dart' show TranslateEngine;
 
 /// Cách chuyển trang khi đọc.
-enum ReaderMode {
-  scroll('Cuộn dọc'),
-  slide('Trượt ngang'),
-  flip('Lật trang');
+/// Tên hiển thị: `AppLocalizations.readerModeName(mode.name)`.
+enum ReaderMode { scroll, slide, flip }
 
-  const ReaderMode(this.label);
-  final String label;
-}
-
-/// Màu nền và chữ.
+/// Màu nền và chữ. Tên hiển thị: `AppLocalizations.readerThemeName(id)`.
 class ReaderTheme {
-  const ReaderTheme(this.id, this.name, this.background, this.text, {this.dark = false});
+  const ReaderTheme(this.id, this.background, this.text, {this.dark = false});
 
   final String id;
-  final String name;
   final Color background;
   final Color text;
   final bool dark;
@@ -27,30 +20,26 @@ class ReaderTheme {
   Color get secondaryText => text.withValues(alpha: 0.6);
 
   static const all = [
-    ReaderTheme('light', 'Sáng', Color(0xFFFFFFFF), Color(0xFF222222)),
-    ReaderTheme('paper', 'Giấy', Color(0xFFF4ECD8), Color(0xFF3B2F22)),
-    ReaderTheme('green', 'Xanh dịu', Color(0xFFCFE6D0), Color(0xFF1E3322)),
-    ReaderTheme('gray', 'Xám', Color(0xFFE3E3E3), Color(0xFF2A2A2A)),
-    ReaderTheme('dark', 'Tối', Color(0xFF1E1F22), Color(0xFFCBCBCB), dark: true),
-    ReaderTheme('black', 'Đen', Color(0xFF000000), Color(0xFF9E9E9E), dark: true),
+    ReaderTheme('light', Color(0xFFFFFFFF), Color(0xFF222222)),
+    ReaderTheme('paper', Color(0xFFF4ECD8), Color(0xFF3B2F22)),
+    ReaderTheme('green', Color(0xFFCFE6D0), Color(0xFF1E3322)),
+    ReaderTheme('gray', Color(0xFFE3E3E3), Color(0xFF2A2A2A)),
+    ReaderTheme('dark', Color(0xFF1E1F22), Color(0xFFCBCBCB), dark: true),
+    ReaderTheme('black', Color(0xFF000000), Color(0xFF9E9E9E), dark: true),
   ];
 
   static ReaderTheme byId(String? id) => all.firstWhere((t) => t.id == id, orElse: () => all[1]);
 }
 
 /// Phông chữ có sẵn trên máy (không đóng gói thêm phông).
+/// Tên hiển thị: `AppLocalizations.readerFontName(id)`.
 class ReaderFont {
-  const ReaderFont(this.id, this.name, this.family);
+  const ReaderFont(this.id, this.family);
 
   final String id;
-  final String name;
   final String? family;
 
-  static const all = [
-    ReaderFont('default', 'Mặc định', null),
-    ReaderFont('serif', 'Có chân', 'serif'),
-    ReaderFont('mono', 'Đơn cách', 'monospace'),
-  ];
+  static const all = [ReaderFont('default', null), ReaderFont('serif', 'serif'), ReaderFont('mono', 'monospace')];
 
   static ReaderFont byId(String? id) => all.firstWhere((f) => f.id == id, orElse: () => all.first);
 }
@@ -59,8 +48,8 @@ class ReaderFont {
 class ReaderSettings {
   const ReaderSettings({
     this.mode = ReaderMode.slide,
-    this.theme = const ReaderTheme('paper', 'Giấy', Color(0xFFF4ECD8), Color(0xFF3B2F22)),
-    this.font = const ReaderFont('default', 'Mặc định', null),
+    this.theme = const ReaderTheme('paper', Color(0xFFF4ECD8), Color(0xFF3B2F22)),
+    this.font = const ReaderFont('default', null),
     this.fontSize = 19,
     this.lineHeight = 1.7,
     this.paragraphSpacing = 10,

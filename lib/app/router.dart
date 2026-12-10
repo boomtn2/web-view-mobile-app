@@ -30,6 +30,7 @@ import '../features/translate/data/translator.dart';
 import '../features/translate/presentation/translate_cubit.dart';
 import 'home_shell.dart';
 import 'routes.dart';
+import '../l10n/l10n.dart';
 
 GoRouter createRouter() => GoRouter(
   initialLocation: Routes.shelf,
@@ -150,6 +151,6 @@ Widget _withSource(BuildContext context, String? id, Widget Function(NovelSource
   if (source != null) return builder(source);
   return Scaffold(
     appBar: const PaperAppBar(title: Text('')),
-    body: const EmptyView(icon: Icons.extension_off_outlined, text: 'Nguồn truyện này không còn được cài.'),
+    body: EmptyView(icon: Icons.extension_off_outlined, text: context.l10n.sourceNotInstalled),
   );
 }

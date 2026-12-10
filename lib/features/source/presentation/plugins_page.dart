@@ -7,6 +7,7 @@ import '../../../core/widgets/dialogs.dart';
 import '../domain/plugin.dart';
 import '../domain/plugin_repository.dart';
 import 'plugins_cubit.dart';
+import '../../../l10n/l10n.dart';
 
 /// Quản lý plugin: plugin đã cài, các kho, cài/cập nhật/gỡ, thêm kho,
 /// cài thẳng từ URL plugin.json.
@@ -31,36 +32,40 @@ class _PluginsPageState extends State<PluginsPage> {
       await task();
       if (mounted && done != null) showToast(context, done);
     } catch (e) {
-      if (mounted) showToast(context, 'Lỗi: $e');
+      if (mounted) showToast(context, context.l10n.errorWithDetail(e));
     }
   }
 
   Future<void> _addRepo() async {
-    final url = await askText(context, title: 'Thêm kho plugin', hint: 'https://…/index.json');
-    if (url != null) await _run(() => _cubit.addRepo(url), done: 'Đã thêm kho.');
+    final l = context.l10n;
+    final url = await askText(context, title: l.addRepo, hint: 'https://…/index.json');
+    if (url != null) await _run(() => _cubit.addRepo(url), done: l.repoAdded);
   }
 
   Future<void> _installFromUrl() async {
-    final url = await askText(context, title: 'Cài plugin từ URL', hint: 'https://…/plugin.json');
+    final url = await askText(context, title: context.l10n.installFromUrl, hint: 'https://…/plugin.json');
     if (url == null) return;
     await _run(() async {
       final m = await _cubit.install(url);
-      if (mounted) showToast(context, 'Đã cài ${m.name} (v${m.version}).');
+      if (mounted) showToast(context, context.l10n.installedPluginVersion(m.name, m.version));
     });
   }
 
   Future<void> _uninstall(PluginManifest m) async {
+    final l = context.l10n;
     final ok = await confirm(
       context,
-      title: 'Gỡ ${m.name}?',
-      message: 'Có thể cài lại từ kho bất cứ lúc nào.',
-      action: 'Gỡ',
+      title: l.uninstallConfirm(m.name),
+      message: l.uninstallMessage,
+      action: l.uninstall,
     );
-    if (ok) await _run(() => _cubit.uninstall(m.id), done: 'Đã gỡ ${m.name}.');
+    if (ok) await _run(() => _cubit.uninstall(m.id), done: l.uninstalled(m.name));
   }
 
-  void _install(RepoEntry e, {required bool update}) =>
-      _run(() => _cubit.install(e.url, id: e.id), done: update ? 'Đã cập nhật ${e.name}.' : 'Đã cài ${e.name}.');
+  void _install(RepoEntry e, {required bool update}) => _run(
+    () => _cubit.install(e.url, id: e.id),
+    done: update ? context.l10n.updatedPlugin(e.name) : context.l10n.installedPlugin(e.name),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -68,18 +73,18 @@ class _PluginsPageState extends State<PluginsPage> {
       builder: (context, state) => Scaffold(
         appBar: PaperAppBar(
           seal: '源',
-          title: const Text('Quản lý plugin'),
+          title: Text(context.l10n.managePlugins),
           actions: [
             IconButton(
-              tooltip: 'Tải lại các kho',
+              tooltip: context.l10n.reloadRepos,
               icon: const Icon(Icons.refresh),
               onPressed: state.refreshing ? null : _cubit.refreshRepos,
             ),
             PopupMenuButton<String>(
               onSelected: (v) => v == 'repo' ? _addRepo() : _installFromUrl(),
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'repo', child: Text('Thêm kho plugin')),
-                PopupMenuItem(value: 'url', child: Text('Cài từ URL plugin.json')),
+              itemBuilder: (_) => [
+                PopupMenuItem(value: 'repo', child: Text(context.l10n.addRepo)),
+                PopupMenuItem(value: 'url', child: Text(context.l10n.installFromPluginJson)),
               ],
             ),
           ],
@@ -89,9 +94,8 @@ class _PluginsPageState extends State<PluginsPage> {
         ),
         body: ListView(
           children: [
-            const _Header('Đã cài'),
-            if (state.plugins.isEmpty)
-              const ListTile(title: Text('Chưa cài plugin nào. Chọn một plugin trong kho bên dưới.')),
+            _Header(context.l10n.installed),
+            if (state.plugins.isEmpty) ListTile(title: Text(context.l10n.noPluginsInstalled)),
             for (final p in state.plugins) _installedTile(state, p.manifest),
             const Divider(),
             for (final url in state.repos) ..._repoSection(state, url),
@@ -121,11 +125,15 @@ class _PluginsPageState extends State<PluginsPage> {
           children: [
             if (canUpdate)
               IconButton(
-                tooltip: 'Cập nhật lên v${latest.version}',
+                tooltip: context.l10n.updateTo(latest.version),
                 icon: const Icon(Icons.system_update),
                 onPressed: () => _install(latest, update: true),
               ),
-            IconButton(tooltip: 'Gỡ', icon: const Icon(Icons.delete_outline), onPressed: () => _uninstall(m)),
+            IconButton(
+              tooltip: context.l10n.uninstall,
+              icon: const Icon(Icons.delete_outline),
+              onPressed: () => _uninstall(m),
+            ),
           ],
         ),
       ),
@@ -137,18 +145,22 @@ class _PluginsPageState extends State<PluginsPage> {
     final isBuiltin = url == PluginRepository.builtinRepo;
     return [
       _Header(
-        data is RepoIndex ? data.name : (isBuiltin ? 'Kho có sẵn' : url),
-        subtitle: isBuiltin ? 'Đi kèm app' : url,
+        data is RepoIndex ? data.name : (isBuiltin ? context.l10n.builtinRepo : url),
+        subtitle: isBuiltin ? context.l10n.bundledWithApp : url,
         trailing: isBuiltin
             ? null
-            : IconButton(tooltip: 'Xoá kho', icon: const Icon(Icons.close), onPressed: () => _cubit.removeRepo(url)),
+            : IconButton(
+                tooltip: context.l10n.removeRepo,
+                icon: const Icon(Icons.close),
+                onPressed: () => _cubit.removeRepo(url),
+              ),
       ),
       if (data == null)
-        const ListTile(title: Text('Đang tải…'))
+        ListTile(title: Text(context.l10n.loading))
       else if (data is! RepoIndex)
-        ListTile(leading: const Icon(Icons.error_outline), title: Text('Không tải được kho: $data'))
+        ListTile(leading: const Icon(Icons.error_outline), title: Text(context.l10n.repoLoadFailed('$data')))
       else if (data.entries.isEmpty)
-        const ListTile(title: Text('Kho trống.'))
+        ListTile(title: Text(context.l10n.repoEmpty))
       else
         for (final e in data.entries) _repoTile(state, e),
       const Divider(),
@@ -159,9 +171,9 @@ class _PluginsPageState extends State<PluginsPage> {
     final installed = state.pluginById(e.id);
     final Widget action;
     if (installed == null) {
-      action = FilledButton.tonal(onPressed: () => _install(e, update: false), child: const Text('Cài'));
+      action = FilledButton.tonal(onPressed: () => _install(e, update: false), child: Text(context.l10n.install));
     } else if (e.version > installed.manifest.version) {
-      action = FilledButton.tonal(onPressed: () => _install(e, update: true), child: const Text('Cập nhật'));
+      action = FilledButton.tonal(onPressed: () => _install(e, update: true), child: Text(context.l10n.update));
     } else {
       action = const Icon(Icons.check);
     }

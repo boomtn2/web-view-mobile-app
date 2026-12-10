@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/codex_host_translator.dart';
 import '../data/translator.dart';
+import '../../../l10n/l10n.dart';
 
 /// Hộp thoại nhập địa chỉ + token Codex Host. Trả về `true` khi đã lưu.
 Future<bool?> showCodexHostDialog(BuildContext context) =>
@@ -73,10 +74,10 @@ class _CodexHostDialogState extends State<_CodexHostDialog> {
               controller: _url,
               keyboardType: TextInputType.url,
               autocorrect: false,
-              decoration: const InputDecoration(
-                labelText: 'Địa chỉ',
+              decoration: InputDecoration(
+                labelText: context.l10n.address,
                 hintText: 'https://xxx.trycloudflare.com',
-                helperText: 'Dán nguyên link host in ra (kèm ?token=…) cũng được. Máy ảo: http://10.0.2.2:8787',
+                helperText: context.l10n.codexAddressHelper,
                 helperMaxLines: 2,
               ),
             ),
@@ -86,10 +87,10 @@ class _CodexHostDialogState extends State<_CodexHostDialog> {
               autocorrect: false,
               obscureText: _hideToken,
               decoration: InputDecoration(
-                labelText: 'Token (nếu có)',
-                helperText: 'Để trống nếu link ở trên đã có ?token=…',
+                labelText: context.l10n.tokenOptional,
+                helperText: context.l10n.tokenHelper,
                 suffixIcon: IconButton(
-                  tooltip: _hideToken ? 'Hiện token' : 'Ẩn token',
+                  tooltip: _hideToken ? context.l10n.showToken : context.l10n.hideToken,
                   icon: Icon(_hideToken ? Icons.visibility : Icons.visibility_off),
                   onPressed: () => setState(() => _hideToken = !_hideToken),
                 ),
@@ -97,11 +98,11 @@ class _CodexHostDialogState extends State<_CodexHostDialog> {
             ),
             const SizedBox(height: 16),
             if (_testing)
-              const Row(
+              Row(
                 children: [
-                  SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
-                  SizedBox(width: 12),
-                  Text('Đang kiểm tra…'),
+                  const SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+                  const SizedBox(width: 12),
+                  Text(context.l10n.checking),
                 ],
               )
             else if (_result != null)
@@ -126,9 +127,9 @@ class _CodexHostDialogState extends State<_CodexHostDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: _testing ? null : _test, child: const Text('Kiểm tra')),
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Huỷ')),
-        FilledButton(onPressed: _save, child: const Text('Lưu')),
+        TextButton(onPressed: _testing ? null : _test, child: Text(context.l10n.test)),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l10n.cancel)),
+        FilledButton(onPressed: _save, child: Text(context.l10n.save)),
       ],
     );
   }

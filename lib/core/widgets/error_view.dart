@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/routes.dart';
 import '../error/exceptions.dart';
 import 'paper/paper.dart';
+import '../../l10n/l10n.dart';
 
 /// Mở trình duyệt; trả về true nếu người dùng bấm "Xong".
 Future<bool> openBrowser(BuildContext context, {required String url, required String title, String? hint}) async =>
@@ -21,17 +22,12 @@ class ErrorView extends StatelessWidget {
   Widget build(BuildContext context) {
     final e = error;
     final (IconData icon, String? label, String? url, String? hint) = switch (e) {
-      LoginRequiredException() => (
-        Icons.lock_outline,
-        'Đăng nhập',
-        e.url,
-        'Đăng nhập trên trang, xong thì bấm "Xong".',
-      ),
+      LoginRequiredException() => (Icons.lock_outline, context.l10n.signIn, e.url, context.l10n.signInHint),
       ChallengeRequiredException() => (
         Icons.verified_user_outlined,
-        'Xác minh trình duyệt',
+        context.l10n.verifyBrowser,
         e.url,
-        'Làm theo hướng dẫn trên trang (nếu có) đến khi thấy nội dung, rồi bấm "Xong".',
+        context.l10n.verifyBrowserHint,
       ),
       _ => (Icons.error_outline, null, null, null),
     };
@@ -60,7 +56,7 @@ class ErrorView extends StatelessWidget {
                 },
               ),
             const SizedBox(height: 12),
-            PaperButton.plain(icon: const Icon(Icons.refresh), label: const Text('Thử lại'), onPressed: onRetry),
+            PaperButton.plain(icon: const Icon(Icons.refresh), label: Text(context.l10n.retry), onPressed: onRetry),
           ],
         ),
       ),

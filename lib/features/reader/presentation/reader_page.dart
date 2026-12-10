@@ -24,6 +24,7 @@ import 'widgets/page_views.dart';
 import 'widgets/paginator.dart';
 import 'widgets/reader_style.dart';
 import 'widgets/settings_sheet.dart';
+import '../../../l10n/l10n.dart';
 
 /// Đọc truyện: cuộn dọc, trượt ngang hoặc lật trang; toàn màn hình, chạm
 /// giữa để hiện menu, chạm hai bên để sang trang. Có dịch (Codex Host / ChatGPT).
@@ -158,7 +159,7 @@ class _ReaderPageState extends State<ReaderPage> {
     if (chapter == null) return;
     final translate = _translate.state;
     if (translate.streaming) {
-      showToast(context, 'Đang dịch chương này, đợi dịch xong rồi nghe nhé.');
+      showToast(context, context.l10n.translatingWaitToListen);
       return;
     }
     final t = _tts.state;
@@ -231,7 +232,7 @@ class _ReaderPageState extends State<ReaderPage> {
     final language = _reader.source.language;
     final result = await askText(
       context,
-      title: 'Yêu cầu dịch',
+      title: context.l10n.translatePrompt,
       initial: TranslatePrompts.forLanguage(language),
       maxLines: 10,
     );
@@ -251,15 +252,15 @@ class _ReaderPageState extends State<ReaderPage> {
     final picked = await showDialog<TranslateEngine>(
       context: context,
       builder: (c) => SimpleDialog(
-        title: const Text('Máy dịch'),
+        title: Text(context.l10n.translateEngine),
         children: [
           for (final e in TranslateEngine.values)
             ListTile(
               leading: Icon(e == current ? Icons.radio_button_checked : Icons.radio_button_unchecked),
               title: Text(e.label),
               subtitle: Text(switch (e) {
-                TranslateEngine.codex => 'Qua Codex Host chạy trên máy tính',
-                TranslateEngine.chatgpt => 'Điều khiển chatgpt.com trong app (cần đăng nhập)',
+                TranslateEngine.codex => context.l10n.engineCodexDesc,
+                TranslateEngine.chatgpt => context.l10n.engineChatgptDesc,
               }),
               onTap: () => Navigator.pop(c, e),
             ),
@@ -464,7 +465,9 @@ class _ReaderPageState extends State<ReaderPage> {
           geometry: geometry,
           theme: s.theme,
           footerLeft: chapter.title,
-          footerRight: streaming ? '${i + 1}/${pages.length}+ · đang dịch' : '${i + 1}/${pages.length}',
+          footerRight: streaming
+              ? '${i + 1}/${pages.length}+ · ${context.l10n.translatingShort}'
+              : '${i + 1}/${pages.length}',
           highlightParagraph: ttsParagraph,
         );
         void changed(int i) {
@@ -493,8 +496,10 @@ class _ReaderPageState extends State<ReaderPage> {
                 onPageChanged: changed,
                 onPastEnd: onPastEnd,
                 onBeforeStart: onBeforeStart,
-                edgeBuilder: (_, atEnd) =>
-                    ChapterEdgePage(theme: s.theme, label: atEnd ? 'Đang mở chương sau…' : 'Đang mở chương trước…'),
+                edgeBuilder: (_, atEnd) => ChapterEdgePage(
+                  theme: s.theme,
+                  label: atEnd ? context.l10n.openingNextChapter : context.l10n.openingPrevChapter,
+                ),
               );
         return GestureDetector(
           behavior: HitTestBehavior.translucent,
@@ -530,7 +535,7 @@ class _ReaderPageState extends State<ReaderPage> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        reader.bookTitle.isEmpty ? 'Đọc truyện' : reader.bookTitle,
+                        reader.bookTitle.isEmpty ? context.l10n.readerTitle : reader.bookTitle,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: textTheme.titleMedium,
@@ -541,7 +546,7 @@ class _ReaderPageState extends State<ReaderPage> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Nghe truyện',
+                  tooltip: context.l10n.listen,
                   icon: const Icon(Icons.headphones_outlined),
                   onPressed: () {
                     _setMenu(false);
@@ -549,7 +554,9 @@ class _ReaderPageState extends State<ReaderPage> {
                   },
                 ),
                 IconButton(
-                  tooltip: translate.enabled ? 'Tắt dịch' : 'Dịch bằng ${s.translateEngine.label}',
+                  tooltip: translate.enabled
+                      ? context.l10n.translateOff
+                      : context.l10n.translateWith(s.translateEngine.label),
                   isSelected: translate.enabled,
                   icon: const Icon(Icons.translate),
                   selectedIcon: const Icon(Icons.g_translate),
@@ -576,15 +583,18 @@ class _ReaderPageState extends State<ReaderPage> {
                     }
                   },
                   itemBuilder: (_) => [
-                    const PopupMenuItem(value: 'reload', child: Text('Tải lại chương')),
-                    const PopupMenuItem(value: 'web', child: Text('Mở trang web')),
-                    if (bookUrl != null) const PopupMenuItem(value: 'book', child: Text('Thông tin truyện')),
-                    const PopupMenuItem(value: 'prompt', child: Text('Sửa yêu cầu dịch')),
-                    PopupMenuItem(value: 'engine', child: Text('Máy dịch: ${s.translateEngine.label}')),
+                    PopupMenuItem(value: 'reload', child: Text(context.l10n.reloadChapter)),
+                    PopupMenuItem(value: 'web', child: Text(context.l10n.openWebsite)),
+                    if (bookUrl != null) PopupMenuItem(value: 'book', child: Text(context.l10n.bookInfo)),
+                    PopupMenuItem(value: 'prompt', child: Text(context.l10n.editTranslatePrompt)),
+                    PopupMenuItem(
+                      value: 'engine',
+                      child: Text(context.l10n.translateEngineValue(s.translateEngine.label)),
+                    ),
                     if (s.translateEngine == TranslateEngine.codex)
-                      const PopupMenuItem(value: 'codex', child: Text('Cài đặt Codex Host')),
+                      PopupMenuItem(value: 'codex', child: Text(context.l10n.codexSettings)),
                     if (s.translateEngine == TranslateEngine.chatgpt)
-                      const PopupMenuItem(value: 'panel', child: Text('Mở ChatGPT (đăng nhập)')),
+                      PopupMenuItem(value: 'panel', child: Text(context.l10n.openChatgptLogin)),
                   ],
                 ),
               ],
@@ -606,7 +616,7 @@ class _ReaderPageState extends State<ReaderPage> {
                   Row(
                     children: [
                       PaperIconButton(
-                        tooltip: 'Chương trước',
+                        tooltip: context.l10n.previousChapter,
                         icon: Icons.skip_previous,
                         onPressed: chapter?.prevUrl == null ? null : () => _reader.goTo(chapter!.prevUrl),
                       ),
@@ -616,7 +626,7 @@ class _ReaderPageState extends State<ReaderPage> {
                                 value: _page.clamp(0, _pages.length - 1).toDouble(),
                                 max: (_pages.length - 1).toDouble(),
                                 divisions: _pages.length - 1,
-                                label: 'Trang ${_page + 1}/${_pages.length}',
+                                label: context.l10n.pageOf(_page + 1, _pages.length),
                                 onChanged: (v) => setState(() => _page = v.round()),
                                 onChangeEnd: _seek,
                               )
@@ -631,7 +641,7 @@ class _ReaderPageState extends State<ReaderPage> {
                             : const SizedBox.shrink(),
                       ),
                       PaperIconButton(
-                        tooltip: 'Chương sau',
+                        tooltip: context.l10n.nextChapter,
                         seed: 9,
                         icon: Icons.skip_next,
                         onPressed: chapter?.nextUrl == null ? null : () => _reader.goTo(chapter!.nextUrl),
@@ -641,21 +651,30 @@ class _ReaderPageState extends State<ReaderPage> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceAround,
                     children: [
-                      PaperTile(icon: Icons.list, label: 'Mục lục', onPressed: bookUrl == null ? null : _openToc),
+                      PaperTile(
+                        icon: Icons.list,
+                        label: context.l10n.tableOfContents,
+                        onPressed: bookUrl == null ? null : _openToc,
+                      ),
                       PaperTile(
                         seed: 13,
                         icon: Icons.text_fields,
-                        label: 'Giao diện',
+                        label: context.l10n.appearance,
                         onPressed: () {
                           _setMenu(false);
                           showReaderSettingsSheet(context);
                         },
                       ),
-                      PaperTile(seed: 12, icon: s.mode.icon, label: s.mode.label, onPressed: _settings.nextMode),
+                      PaperTile(
+                        seed: 12,
+                        icon: s.mode.icon,
+                        label: context.l10n.readerModeName(s.mode.name),
+                        onPressed: _settings.nextMode,
+                      ),
                       PaperTile(
                         seed: 14,
                         icon: s.theme.dark ? Icons.light_mode : Icons.dark_mode,
-                        label: s.theme.dark ? 'Ban ngày' : 'Ban đêm',
+                        label: s.theme.dark ? context.l10n.dayMode : context.l10n.nightMode,
                         onPressed: _settings.toggleNight,
                       ),
                     ],
@@ -685,7 +704,7 @@ class _TocDrawer extends StatelessWidget {
     if (reader.tocLoading) {
       body = const Center(child: CircularProgressIndicator());
     } else if (toc == null || toc.index.chapters.isEmpty) {
-      body = const Center(child: Text('Chưa có mục lục.'));
+      body = Center(child: Text(context.l10n.noToc));
     } else {
       final chapters = toc.index.chapters;
       final current = chapters.indexWhere((c) => c.url == reader.url);
@@ -728,7 +747,7 @@ class _TocDrawer extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               child: Text(
-                reader.bookTitle.isEmpty ? 'Mục lục' : reader.bookTitle,
+                reader.bookTitle.isEmpty ? context.l10n.tableOfContents : reader.bookTitle,
                 style: Theme.of(context).textTheme.titleMedium,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
@@ -764,34 +783,37 @@ class _TranslateBar extends StatelessWidget {
     final List<Widget> actions;
     if (state.translated != null) {
       status = Text(
-        state.showOriginal ? 'Đang xem bản gốc' : 'Đã dịch bằng ${engine.label}',
+        state.showOriginal ? context.l10n.viewingOriginal : context.l10n.translatedWith(engine.label),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       );
       actions = [
-        TextButton(onPressed: cubit.toggleOriginal, child: Text(state.showOriginal ? 'Xem bản dịch' : 'Xem bản gốc')),
-        TextButton(onPressed: () => retranslate(force: true), child: const Text('Dịch lại')),
+        TextButton(
+          onPressed: cubit.toggleOriginal,
+          child: Text(state.showOriginal ? context.l10n.showTranslation : context.l10n.showOriginal),
+        ),
+        TextButton(onPressed: () => retranslate(force: true), child: Text(context.l10n.retranslate)),
       ];
     } else if (state.error != null) {
       status = Text(state.error.toString(), style: TextStyle(color: theme.colorScheme.error));
       actions = [
         codex
-            ? TextButton(onPressed: onCodexSettings, child: const Text('Cài đặt'))
-            : TextButton(onPressed: () => cubit.setPanelOpen(true), child: const Text('Mở ChatGPT')),
-        TextButton(onPressed: retranslate, child: const Text('Dịch lại')),
+            ? TextButton(onPressed: onCodexSettings, child: Text(context.l10n.settings))
+            : TextButton(onPressed: () => cubit.setPanelOpen(true), child: Text(context.l10n.openChatgpt)),
+        TextButton(onPressed: retranslate, child: Text(context.l10n.retranslate)),
       ];
     } else {
       final p = state.progress;
       status = Text(
         switch (p) {
-          null => codex ? 'Đang gửi tới Codex…' : 'Đang mở ChatGPT…',
-          _ when p.totalParts > 1 => 'Đang dịch phần ${p.part}/${p.totalParts}…',
-          _ => 'Đang dịch…',
+          null => codex ? context.l10n.sendingToCodex : context.l10n.openingChatgpt,
+          _ when p.totalParts > 1 => context.l10n.translatingPart(p.part, p.totalParts),
+          _ => context.l10n.translating,
         },
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       );
-      actions = [TextButton(onPressed: cubit.cancel, child: const Text('Huỷ'))];
+      actions = [TextButton(onPressed: cubit.cancel, child: Text(context.l10n.cancel))];
     }
 
     return Material(

@@ -6,6 +6,7 @@ import '../../../core/widgets/paper/paper.dart';
 import '../../../core/widgets/error_view.dart';
 import 'book_tile.dart';
 import 'search_cubit.dart';
+import '../../../l10n/l10n.dart';
 
 /// Tìm truyện trên một nguồn.
 class SearchPage extends StatefulWidget {
@@ -50,8 +51,8 @@ class _SearchPageState extends State<SearchPage> {
           if (state.error != null) {
             return ErrorView(error: state.error!, onRetry: context.read<SearchCubit>().search);
           }
-          if (results == null) return Center(child: Text('Tìm trên ${source.name}.'));
-          if (results.isEmpty) return const Center(child: Text('Không tìm thấy truyện nào.'));
+          if (results == null) return Center(child: Text(context.l10n.searchOn(source.name)));
+          if (results.isEmpty) return Center(child: Text(context.l10n.noSearchResults));
           return ListView.builder(
             itemCount: results.length,
             itemBuilder: (_, i) => BookTile(key: ValueKey(results[i].url), book: results[i]),

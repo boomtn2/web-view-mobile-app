@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/l10n.dart';
+
 void showToast(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
@@ -7,15 +9,15 @@ void showToast(BuildContext context, String message) {
 }
 
 /// Hộp xác nhận; trả về true nếu người dùng bấm [action].
-Future<bool> confirm(BuildContext context, {required String title, String? message, String action = 'Xoá'}) async {
+Future<bool> confirm(BuildContext context, {required String title, String? message, String? action}) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
       title: Text(title),
       content: message == null ? null : Text(message),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Huỷ')),
-        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(action)),
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(context.l10n.cancel)),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(action ?? context.l10n.delete)),
       ],
     ),
   );
@@ -45,8 +47,8 @@ Future<String?> askText(
         onSubmitted: maxLines == 1 ? (v) => Navigator.pop(c, v) : null,
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c), child: const Text('Huỷ')),
-        FilledButton(onPressed: () => Navigator.pop(c, ctrl.text), child: const Text('OK')),
+        TextButton(onPressed: () => Navigator.pop(c), child: Text(context.l10n.cancel)),
+        FilledButton(onPressed: () => Navigator.pop(c, ctrl.text), child: Text(context.l10n.ok)),
       ],
     ),
   );

@@ -7,6 +7,7 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import '../error/exceptions.dart';
 import 'ad_block.dart';
 import 'web_error.dart';
+import '../../l10n/l10n.dart';
 
 /// Hàm JavaScript dùng chung cho script của mọi nguồn.
 /// Ghép với script của nguồn: `jsCommon + r'''...'''`.
@@ -128,12 +129,7 @@ class WebViewEngine {
 
     final code = _mainFrameStatus;
     if (code >= 400) {
-      throw SourceException(
-        code == 403
-            ? 'Trang đang tạm chặn truy cập (HTTP 403), thường do tải quá '
-                  'nhiều trang trong thời gian ngắn. Đợi một lúc rồi thử lại.'
-            : WebLoadError.http(code).summary,
-      );
+      throw SourceException(code == 403 ? tr.errHttp403 : WebLoadError.http(code).summary);
     }
     _currentUrl = requestedUrl;
   }
@@ -152,16 +148,16 @@ class WebViewEngine {
     final controller = await _ensureStarted();
     final result = await controller.callAsyncJavaScript(functionBody: functionBody, arguments: arguments);
     if (result == null) {
-      throw const SourceException('WebView không trả về kết quả.');
+      throw SourceException(tr.errWebViewNoResult);
     }
     if (result.error != null) {
-      throw SourceException('Lỗi JavaScript: ${result.error}');
+      throw SourceException(tr.errJavaScript('${result.error}'));
     }
     // Script có thể trả về chuỗi JSON hoặc trả thẳng một object.
     final value = result.value;
     final decoded = value is String ? jsonDecode(value) : value;
     if (decoded is! Map) {
-      throw const SourceException('Dữ liệu trả về không hợp lệ.');
+      throw SourceException(tr.errInvalidData);
     }
     return Map<String, dynamic>.from(decoded);
   }

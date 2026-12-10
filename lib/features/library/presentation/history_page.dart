@@ -11,6 +11,7 @@ import '../../tts/presentation/listen_history_view.dart';
 import '../domain/library_book.dart';
 import 'book_navigation.dart';
 import 'library_cubit.dart';
+import '../../../l10n/l10n.dart';
 
 /// Lịch sử đọc và lịch sử nghe (hai tab): mới nhất lên đầu, vuốt để xoá.
 class HistoryPage extends StatelessWidget {
@@ -23,30 +24,30 @@ class HistoryPage extends StatelessWidget {
         final books = state.history;
         final cubit = context.read<LibraryCubit>();
         final readList = books.isEmpty
-            ? const EmptyView(icon: Icons.history, text: 'Chưa đọc truyện nào.')
+            ? EmptyView(icon: Icons.history, text: context.l10n.noHistory)
             : _readList(context, books, cubit);
         return DefaultTabController(
           length: 2,
           child: Scaffold(
             appBar: PaperAppBar(
               seal: '阅',
-              title: const Text('Lịch sử'),
-              bottom: const TabBar(
+              title: Text(context.l10n.navHistory),
+              bottom: TabBar(
                 tabs: [
-                  Tab(icon: Icon(Icons.chrome_reader_mode_outlined, size: 20), text: 'Đọc'),
-                  Tab(icon: Icon(Icons.headphones_outlined, size: 20), text: 'Nghe'),
+                  Tab(icon: const Icon(Icons.chrome_reader_mode_outlined, size: 20), text: context.l10n.tabRead),
+                  Tab(icon: const Icon(Icons.headphones_outlined, size: 20), text: context.l10n.tabListen),
                 ],
               ),
               actions: [
                 if (books.isNotEmpty)
                   IconButton(
-                    tooltip: 'Xoá toàn bộ lịch sử',
+                    tooltip: context.l10n.clearHistory,
                     icon: const Icon(Icons.delete_sweep_outlined),
                     onPressed: () async {
                       final ok = await confirm(
                         context,
-                        title: 'Xoá toàn bộ lịch sử đọc?',
-                        message: 'Tủ sách và chương đã tải vẫn được giữ.',
+                        title: context.l10n.clearHistoryConfirm,
+                        message: context.l10n.clearHistoryMessage,
                       );
                       if (ok) cubit.clearHistory();
                     },
@@ -84,13 +85,13 @@ class HistoryPage extends StatelessWidget {
               title: Text(b.title, maxLines: 1, overflow: TextOverflow.ellipsis),
               subtitle: Text(
                 '${b.lastChapterTitle ?? ''}\n${timeAgo(b.lastReadAt)}'
-                '${b.inShelf ? ' · Trong tủ sách' : ''}',
+                '${b.inShelf ? ' · ${context.l10n.inShelf}' : ''}',
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
               ),
               isThreeLine: true,
               trailing: IconButton(
-                tooltip: 'Thông tin truyện',
+                tooltip: context.l10n.bookInfo,
                 icon: const Icon(Icons.info_outline),
                 onPressed: () => context.openBook(b),
               ),

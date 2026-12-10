@@ -4,6 +4,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:flutter/foundation.dart';
 
 import 'tts_player.dart';
+import '../../../l10n/l10n.dart';
 
 /// Cầu nối [TtsPlayer] ↔ hệ thống: dịch vụ chạy nền (foreground service),
 /// thông báo có nút điều khiển, màn hình khoá, nút tai nghe / bluetooth.
@@ -23,10 +24,10 @@ class TtsAudioHandler extends BaseAudioHandler {
     try {
       await AudioService.init(
         builder: () => TtsAudioHandler(player),
-        config: const AudioServiceConfig(
+        config: AudioServiceConfig(
           androidNotificationChannelId: 'truyen.tts',
-          androidNotificationChannelName: 'Nghe truyện',
-          androidNotificationChannelDescription: 'Điều khiển giọng đọc truyện',
+          androidNotificationChannelName: tr.listen,
+          androidNotificationChannelDescription: tr.ttsChannelDescription,
           androidNotificationIcon: 'drawable/ic_stat_tts',
           androidNotificationOngoing: false,
           androidStopForegroundOnPause: true,
@@ -52,7 +53,7 @@ class TtsAudioHandler extends BaseAudioHandler {
           id: ch.url,
           title: ch.title,
           album: s.bookTitle.isNotEmpty ? s.bookTitle : ch.bookTitle,
-          artist: s.translated ? 'Bản dịch' : 'Giọng đọc trên máy',
+          artist: s.translated ? tr.translatedVersion : tr.deviceVoice,
         ),
       );
     }

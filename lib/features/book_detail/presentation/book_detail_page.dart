@@ -15,6 +15,7 @@ import '../../source/domain/book.dart';
 import 'book_detail_cubit.dart';
 import '../../tts/data/listen_store.dart';
 import '../../tts/presentation/tts_player.dart';
+import '../../../l10n/l10n.dart';
 
 /// Thông tin truyện và mục lục. Thêm vào tủ sách, đọc tiếp, tải về máy.
 class BookDetailPage extends StatelessWidget {
@@ -36,17 +37,17 @@ class BookDetailPage extends StatelessWidget {
         actions: [
           if (book != null) ...[
             IconButton(
-              tooltip: inShelf ? 'Bỏ khỏi tủ sách' : 'Thêm vào tủ sách',
+              tooltip: inShelf ? context.l10n.removeFromShelf : context.l10n.addToShelf,
               isSelected: inShelf,
               icon: const Icon(Icons.bookmark_add_outlined),
               selectedIcon: const Icon(Icons.bookmark_added),
               onPressed: () {
                 context.read<LibraryCubit>().setInShelf(book, !inShelf);
-                showToast(context, inShelf ? 'Đã bỏ khỏi tủ sách.' : 'Đã thêm vào tủ sách.');
+                showToast(context, inShelf ? context.l10n.removedFromShelf : context.l10n.addedToShelf);
               },
             ),
             IconButton(
-              tooltip: 'Tải về đọc offline',
+              tooltip: context.l10n.downloadOffline,
               icon: const Icon(Icons.download_for_offline_outlined),
               onPressed: () => _showDownloadSheet(context, book, saved),
             ),
@@ -77,25 +78,25 @@ class BookDetailPage extends StatelessWidget {
           children: [
             ListTile(
               leading: const Icon(Icons.download),
-              title: const Text('Tải tất cả chương'),
+              title: Text(context.l10n.downloadAllChapters),
               onTap: () => Navigator.pop(context, 'all'),
             ),
             if (saved?.lastChapterUrl != null) ...[
               ListTile(
                 leading: const Icon(Icons.fast_forward),
-                title: const Text('Tải từ chương đang đọc đến hết'),
+                title: Text(context.l10n.downloadFromCurrent),
                 onTap: () => Navigator.pop(context, 'rest'),
               ),
               ListTile(
                 leading: const Icon(Icons.filter_5),
-                title: const Text('Tải 50 chương tiếp theo'),
+                title: Text(context.l10n.downloadNext50),
                 onTap: () => Navigator.pop(context, 'next50'),
               ),
             ],
             if (downloaded > 0)
               ListTile(
                 leading: const Icon(Icons.delete_outline),
-                title: Text('Xoá $downloaded chương đã tải'),
+                title: Text(context.l10n.deleteDownloadedChapters(downloaded)),
                 onTap: () => Navigator.pop(context, 'delete'),
               ),
           ],
@@ -105,11 +106,11 @@ class BookDetailPage extends StatelessWidget {
     if (choice == null || !context.mounted) return;
     if (choice == 'delete') {
       await downloads.deleteBook(book.url);
-      if (context.mounted) showToast(context, 'Đã xoá các chương đã tải.');
+      if (context.mounted) showToast(context, context.l10n.deletedDownloads);
       return;
     }
 
-    showToast(context, 'Đang lấy mục lục…');
+    showToast(context, context.l10n.fetchingToc);
     try {
       var chapters = await cubit.allChapters();
       final last = saved?.lastChapterUrl;
@@ -118,10 +119,10 @@ class BookDetailPage extends StatelessWidget {
       if (choice == 'next50') chapters = chapters.skip(from).take(50).toList();
       final n = downloads.enqueue(bookUrl: book.url, bookTitle: book.title, chapters: chapters);
       if (context.mounted) {
-        showToast(context, n == 0 ? 'Các chương này đã có trên máy.' : 'Đã thêm $n chương vào hàng tải.');
+        showToast(context, n == 0 ? context.l10n.chaptersAlreadyDownloaded : context.l10n.chaptersQueued(n));
       }
     } catch (e) {
-      if (context.mounted) showToast(context, 'Không lấy được mục lục: $e');
+      if (context.mounted) showToast(context, context.l10n.tocFetchFailed(e));
     }
   }
 }
@@ -199,8 +200,8 @@ class _Body extends StatelessWidget {
           children: [
             if (state.offline)
               MaterialBanner(
-                content: const Text('Không kết nối được trang. Đang xem bản lưu sẵn.'),
-                actions: [TextButton(onPressed: cubit.load, child: const Text('Thử lại'))],
+                content: Text(context.l10n.offlineCopyBanner),
+                actions: [TextButton(onPressed: cubit.load, child: Text(context.l10n.retry))],
               ),
             Padding(
               padding: const EdgeInsets.all(16),
@@ -216,17 +217,17 @@ class _Body extends StatelessWidget {
                         Text(book.title, style: theme.textTheme.titleLarge),
                         const SizedBox(height: 8),
                         for (final (label, value) in [
-                          ('Hán Việt', book.hanViet),
-                          ('Tác giả', book.author),
-                          ('Tình trạng', book.status),
-                          ('Mới nhất', book.latest),
-                          ('Cập nhật', book.updatedAt),
+                          (context.l10n.fieldHanViet, book.hanViet),
+                          (context.l10n.fieldAuthor, book.author),
+                          (context.l10n.fieldStatus, book.status),
+                          (context.l10n.fieldLatest, book.latest),
+                          (context.l10n.fieldUpdated, book.updatedAt),
                         ])
                           if (value.isNotEmpty)
                             Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('$label: $value')),
                         if ((saved?.downloaded.length ?? 0) > 0)
                           Text(
-                            'Đã tải: ${saved!.downloaded.length} chương',
+                            context.l10n.downloadedCount(saved!.downloaded.length),
                             style: TextStyle(color: theme.colorScheme.primary),
                           ),
                       ],
@@ -244,7 +245,7 @@ class _Body extends StatelessWidget {
                       child: PaperButton(
                         icon: const Icon(Icons.play_arrow),
                         label: Text(
-                          'Đọc tiếp: ${saved!.lastChapterTitle ?? ''}',
+                          context.l10n.continueReading(saved!.lastChapterTitle ?? ''),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -253,13 +254,13 @@ class _Body extends StatelessWidget {
                     ),
                     if (first != null) ...[
                       const SizedBox(width: 8),
-                      PaperButton.plain(onPressed: () => _read(context, first), label: const Text('Từ đầu')),
+                      PaperButton.plain(onPressed: () => _read(context, first), label: Text(context.l10n.fromStart)),
                     ],
                   ] else if (first != null)
                     Expanded(
                       child: PaperButton(
                         icon: const Icon(Icons.chrome_reader_mode),
-                        label: const Text('Đọc từ đầu'),
+                        label: Text(context.l10n.readFromStart),
                         onPressed: () => _read(context, first),
                       ),
                     ),
@@ -271,7 +272,11 @@ class _Body extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                 child: PaperButton.plain(
                   icon: const Icon(Icons.headphones),
-                  label: Text('Nghe tiếp: ${listen.chapterTitle}', maxLines: 1, overflow: TextOverflow.ellipsis),
+                  label: Text(
+                    context.l10n.continueListening(listen.chapterTitle),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   onPressed: () => context.read<TtsPlayer>().resume(listen),
                 ),
               ),
@@ -281,7 +286,7 @@ class _Body extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Đang tải ${task.position}/${task.total} chương'),
+                    Text(context.l10n.downloadingProgress(task.position, task.total)),
                     const SizedBox(height: 4),
                     LinearProgressIndicator(value: task.fraction),
                   ],
@@ -291,7 +296,7 @@ class _Body extends StatelessWidget {
             const Divider(),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Text('Mục lục', style: theme.textTheme.titleMedium),
+              child: Text(context.l10n.tableOfContents, style: theme.textTheme.titleMedium),
             ),
             if (pages.length > 1)
               SizedBox(
@@ -309,7 +314,7 @@ class _Body extends StatelessWidget {
                           onSelected: state.loadingIndex
                               ? null
                               : (_) => cubit.loadIndexPage(p).catchError((Object e) {
-                                  if (context.mounted) showToast(context, 'Không tải được mục lục: $e');
+                                  if (context.mounted) showToast(context, context.l10n.tocLoadFailed(e));
                                 }),
                         ),
                       ),
@@ -322,9 +327,9 @@ class _Body extends StatelessWidget {
                 child: Center(child: CircularProgressIndicator()),
               )
             else if (chapters.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: Text('Chưa lấy được danh sách chương.')),
+              Padding(
+                padding: const EdgeInsets.all(24),
+                child: Center(child: Text(context.l10n.noChapterList)),
               ),
           ],
         ),

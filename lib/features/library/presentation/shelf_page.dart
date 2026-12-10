@@ -1,6 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/locale_cubit.dart';
+
 import '../../../core/widgets/paper/paper.dart';
 
 import '../../../core/widgets/book_cover.dart';
@@ -9,6 +11,7 @@ import '../domain/library_book.dart';
 import 'book_navigation.dart';
 import 'download_cubit.dart';
 import 'library_cubit.dart';
+import '../../../l10n/l10n.dart';
 
 /// Tủ sách: lưới bìa truyện, chạm để đọc tiếp, giữ để xem thêm.
 class ShelfPage extends StatelessWidget {
@@ -25,18 +28,18 @@ class ShelfPage extends StatelessWidget {
             ListTile(title: Text(b.title, style: Theme.of(context).textTheme.titleMedium)),
             ListTile(
               leading: const Icon(Icons.info_outline),
-              title: const Text('Thông tin & mục lục'),
+              title: Text(context.l10n.infoAndToc),
               onTap: () => Navigator.pop(context, 'detail'),
             ),
             ListTile(
               leading: const Icon(Icons.bookmark_remove_outlined),
-              title: const Text('Bỏ khỏi tủ sách'),
+              title: Text(context.l10n.removeFromShelf),
               onTap: () => Navigator.pop(context, 'remove'),
             ),
             if (b.downloaded.isNotEmpty)
               ListTile(
                 leading: const Icon(Icons.delete_outline),
-                title: Text('Xoá ${b.downloaded.length} chương đã tải'),
+                title: Text(context.l10n.deleteDownloadedChapters(b.downloaded.length)),
                 onTap: () => Navigator.pop(context, 'delete'),
               ),
           ],
@@ -57,15 +60,22 @@ class ShelfPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: const PaperAppBar(seal: '藏', title: Text('Tủ sách')),
+      appBar: PaperAppBar(
+        seal: '藏',
+        title: Text(context.l10n.navShelf),
+        actions: [
+          IconButton(
+            tooltip: context.l10n.language,
+            icon: const Icon(Icons.translate),
+            onPressed: () => showLanguagePicker(context),
+          ),
+        ],
+      ),
       body: BlocBuilder<LibraryCubit, LibraryState>(
         builder: (context, state) {
           final books = state.shelf;
           if (books.isEmpty) {
-            return const EmptyView(
-              icon: Icons.collections_bookmark_outlined,
-              text: 'Tủ sách trống.\nMở một truyện và bấm biểu tượng dấu trang để thêm vào đây.',
-            );
+            return EmptyView(icon: Icons.collections_bookmark_outlined, text: context.l10n.emptyShelf);
           }
           return GridView.builder(
             padding: const EdgeInsets.all(12),
@@ -127,7 +137,7 @@ class _ShelfItem extends StatelessWidget {
             style: theme.textTheme.bodyMedium?.copyWith(color: Paper.ink, fontWeight: FontWeight.w600, height: 1.2),
           ),
           Text(
-            book.lastChapterTitle ?? 'Chưa đọc',
+            book.lastChapterTitle ?? context.l10n.notRead,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline),

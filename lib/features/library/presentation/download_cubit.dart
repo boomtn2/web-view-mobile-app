@@ -6,6 +6,7 @@ import '../../../core/error/exceptions.dart';
 import '../../source/domain/book.dart';
 import '../domain/chapter_repository.dart';
 import '../domain/library_repository.dart';
+import '../../../l10n/l10n.dart';
 
 enum DownloadStatus { queued, running, paused, done, error }
 
@@ -154,7 +155,7 @@ class DownloadCubit extends Cubit<DownloadState> {
       } on LoginRequiredException catch (e) {
         return _stop(id, e.message);
       } on ChallengeRequiredException catch (e) {
-        return _stop(id, '${e.message} Mở một chương để xác minh rồi tải tiếp.');
+        return _stop(id, tr.downloadNeedsVerify(e.message));
       } catch (_) {
         failed++;
       }

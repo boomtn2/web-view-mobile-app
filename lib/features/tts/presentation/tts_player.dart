@@ -10,6 +10,7 @@ import '../../translate/data/translator.dart';
 import '../data/listen_store.dart';
 import '../data/tts_engine.dart';
 import '../domain/tts_text.dart';
+import '../../../l10n/l10n.dart';
 
 enum TtsStatus { idle, loading, playing, paused, error }
 
@@ -180,7 +181,7 @@ class TtsPlayer extends Cubit<TtsState> {
         status: TtsStatus.loading,
         bookUrl: e.bookUrl.isEmpty ? null : e.bookUrl,
         bookTitle: e.bookTitle,
-        message: 'Đang mở ${e.chapterTitle}…',
+        message: tr.openingChapter(e.chapterTitle),
       ),
     );
     try {
@@ -191,7 +192,7 @@ class TtsPlayer extends Cubit<TtsState> {
       final ok = await _setChapter(prepared, bookUrl: e.bookUrl.isEmpty ? null : e.bookUrl, bookTitle: e.bookTitle);
       if (ok) await _speakFrom(_chunkOfParagraph(e.paragraph));
     } catch (err) {
-      if (gen == _gen && !isClosed) _fail('Không mở được chương: $err');
+      if (gen == _gen && !isClosed) _fail(tr.errOpenChapter(err));
     }
   }
 
@@ -317,7 +318,7 @@ class TtsPlayer extends Cubit<TtsState> {
       final ok = await _engine.enqueue(state.chunks[_queued].text);
       if (gen != _gen || isClosed) return;
       if (!ok) {
-        _fail('Máy đọc không phản hồi. Thử bấm phát lại, hoặc kiểm tra giọng đọc trong Cài đặt.');
+        _fail(tr.ttsNoResponse);
         return;
       }
       if (_queued == state.index) _armWatchdog(gen);
@@ -335,7 +336,7 @@ class TtsPlayer extends Cubit<TtsState> {
     if (isClosed || !state.playing) return;
     debugPrint('TTS error: $msg');
     if (++_errors >= 3) {
-      _fail('Máy đọc gặp lỗi liên tục ($msg). Thử đổi giọng đọc.');
+      _fail(tr.ttsRepeatedErrors(msg));
       return;
     }
     _advance(); // bỏ qua mẩu lỗi
@@ -365,7 +366,7 @@ class TtsPlayer extends Cubit<TtsState> {
     _watchdog = Timer(Duration(milliseconds: ms), () {
       if (gen != _gen || !state.playing || isClosed) return;
       if (++_stalls >= 3) {
-        _fail('Máy đọc bị treo. Bấm phát để thử lại.');
+        _fail(tr.ttsStuck);
       } else {
         unawaited(_speakFrom(state.index));
       }
@@ -382,7 +383,7 @@ class TtsPlayer extends Cubit<TtsState> {
 
   // --- Chương ----------------------------------------------------------------
 
-  static const _endMessage = 'Đã nghe hết chương.';
+  static String get _endMessage => tr.ttsChapterEnded;
 
   Future<void> _chapterEnded({bool force = false}) async {
     final ch = state.chapter;
@@ -395,7 +396,7 @@ class TtsPlayer extends Cubit<TtsState> {
         state.copyWith(
           status: TtsStatus.paused,
           index: state.chunks.length - 1,
-          message: ch.nextUrl == null ? 'Đã nghe hết truyện.' : _endMessage,
+          message: ch.nextUrl == null ? tr.ttsBookEnded : _endMessage,
         ),
       );
       _record();
@@ -403,14 +404,14 @@ class TtsPlayer extends Cubit<TtsState> {
     }
     final gen = ++_gen;
     await _engine.stop();
-    emit(state.copyWith(status: TtsStatus.loading, message: 'Đang mở chương sau…'));
+    emit(state.copyWith(status: TtsStatus.loading, message: tr.openingNextChapter));
     try {
       final prepared = await _takeNext(ch.nextUrl!);
       if (gen != _gen || isClosed) return;
       final ok = await _setChapter(prepared, bookUrl: state.bookUrl, bookTitle: state.bookTitle);
       if (ok && gen == _gen) await _speakFrom(0);
     } catch (e) {
-      if (gen == _gen && !isClosed) _fail('Không mở được chương sau: $e');
+      if (gen == _gen && !isClosed) _fail(tr.errOpenNextChapter(e));
     }
   }
 
@@ -438,13 +439,13 @@ class TtsPlayer extends Cubit<TtsState> {
     final cached = t.translator.cached(url);
     if (cached != null && cached.isNotEmpty) return _Prepared(chapter, cached, true, null);
     if (!t.background) {
-      return _Prepared(chapter, chapter.paragraphs, false, 'Chương này chưa được dịch, đang đọc bản gốc.');
+      return _Prepared(chapter, chapter.paragraphs, false, tr.ttsNotTranslated);
     }
     try {
       final out = await t.translator.translateChapter(url, chapter.paragraphs, language: _sourceLanguage);
       if (out.isNotEmpty) return _Prepared(chapter, out, true, null);
     } catch (e) {
-      return _Prepared(chapter, chapter.paragraphs, false, 'Không dịch được ($e), đang đọc bản gốc.');
+      return _Prepared(chapter, chapter.paragraphs, false, tr.ttsTranslateFailed(e));
     }
     return _Prepared(chapter, chapter.paragraphs, false, null);
   }
@@ -452,7 +453,7 @@ class TtsPlayer extends Cubit<TtsState> {
   Future<bool> _setChapter(_Prepared p, {String? bookUrl, required String bookTitle}) async {
     final chunks = chunkChapter(p.chapter.title, p.paragraphs);
     if (chunks.isEmpty) {
-      _fail('Chương không có chữ để đọc.');
+      _fail(tr.ttsNoText);
       return false;
     }
     if (_nextUrl != p.chapter.nextUrl) {

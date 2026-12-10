@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../domain/reader_settings.dart';
 import 'paginator.dart';
 import 'reader_style.dart';
+import '../../../../l10n/l10n.dart';
 
 /// Lề trang và chiều cao dòng trạng thái dưới trang.
 class PageGeometry {
@@ -612,7 +613,7 @@ class ScrollReaderViewState extends State<ScrollReaderView> {
                                 child: CircularProgressIndicator(strokeWidth: 2, color: theme.secondaryText),
                               ),
                               const SizedBox(width: 12),
-                              Text('Đang dịch tiếp…', style: TextStyle(color: theme.secondaryText)),
+                              Text(context.l10n.translatingMore, style: TextStyle(color: theme.secondaryText)),
                             ],
                           ),
                         )
@@ -623,7 +624,7 @@ class ScrollReaderViewState extends State<ScrollReaderView> {
                               child: OutlinedButton.icon(
                                 style: buttonStyle,
                                 icon: const Icon(Icons.chevron_left),
-                                label: const Text('Chương trước'),
+                                label: Text(context.l10n.previousChapter),
                                 onPressed: widget.onPrevChapter,
                               ),
                             ),
@@ -632,7 +633,7 @@ class ScrollReaderViewState extends State<ScrollReaderView> {
                               child: FilledButton.icon(
                                 iconAlignment: IconAlignment.end,
                                 icon: const Icon(Icons.chevron_right),
-                                label: const Text('Chương sau'),
+                                label: Text(context.l10n.nextChapter),
                                 onPressed: widget.onNextChapter,
                               ),
                             ),
@@ -650,7 +651,7 @@ class ScrollReaderViewState extends State<ScrollReaderView> {
             bottom: widget.padding.bottom > 8 ? widget.padding.bottom - 20 : 4,
             child: IgnorePointer(
               child: Text(
-                widget.streaming ? 'đang dịch…' : '${(_fraction * 100).round()}%',
+                widget.streaming ? context.l10n.translatingLower : '${(_fraction * 100).round()}%',
                 style: TextStyle(fontSize: 12, color: theme.secondaryText),
               ),
             ),

@@ -6,6 +6,7 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
 import 'chatgpt_scripts.dart';
 import 'translator.dart';
+import '../../../l10n/l10n.dart';
 
 export 'translator.dart' show TranslationProgress, TranslateException;
 
@@ -62,7 +63,7 @@ class ChatGptTranslator implements ChapterTranslator {
     attached.value = false;
     final load = _pageLoad;
     if (load != null && !load.isCompleted) {
-      load.completeError(const ChatGptException('Đã đóng ChatGPT.'));
+      load.completeError(ChatGptException(tr.errChatgptClosed));
     }
   }
 
@@ -133,7 +134,7 @@ class ChatGptTranslator implements ChapterTranslator {
   InAppWebViewController _requireController() {
     final c = _controller;
     if (c == null) {
-      throw const ChatGptException('Chưa mở ChatGPT.');
+      throw ChatGptException(tr.errChatgptNotOpen);
     }
     return c;
   }
@@ -150,10 +151,7 @@ class ChatGptTranslator implements ChapterTranslator {
       if (s['ready'] == true) return;
       await Future<void>.delayed(const Duration(seconds: 1));
     }
-    throw const ChatGptException(
-      'Không thấy ô chat của ChatGPT. Hãy mở khung ChatGPT để đăng nhập '
-      'hoặc vượt qua bước xác minh, rồi dịch lại.',
-    );
+    throw ChatGptException(tr.errChatgptNoInput);
   }
 
   /// Gửi [message] và chờ ChatGPT trả lời xong.
@@ -161,7 +159,7 @@ class ChatGptTranslator implements ChapterTranslator {
     final before = (await _state())['assistantCount'] as int? ?? 0;
     final sent = await _eval(sendScript, {'text': message});
     if (sent['ok'] != true) {
-      throw ChatGptException(sent['error']?.toString() ?? 'Không gửi được tin nhắn.');
+      throw ChatGptException(sent['error']?.toString() ?? tr.errSendFailed);
     }
 
     final end = DateTime.now().add(_partTimeout);
@@ -188,12 +186,12 @@ class ChatGptTranslator implements ChapterTranslator {
       }
     }
     if (last.isNotEmpty) return last;
-    throw const ChatGptException('ChatGPT không trả lời (hết thời gian chờ).');
+    throw ChatGptException(tr.errChatgptTimeout);
   }
 
   void _checkCancelled(bool Function()? isCancelled) {
     if (isCancelled?.call() ?? false) {
-      throw const ChatGptException('Đã huỷ dịch.');
+      throw ChatGptException(tr.translationCancelled);
     }
   }
 
@@ -202,7 +200,7 @@ class ChatGptTranslator implements ChapterTranslator {
   Future<Map<String, dynamic>> _eval(String body, [Map<String, dynamic> args = const {}]) async {
     final result = await _requireController().callAsyncJavaScript(functionBody: body, arguments: args);
     if (result == null || result.error != null) {
-      throw ChatGptException('Lỗi JavaScript trên ChatGPT: ${result?.error}');
+      throw ChatGptException(tr.errChatgptJs('${result?.error}'));
     }
     final v = result.value;
     if (v is! String) return const {};
