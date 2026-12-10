@@ -1,0 +1,26 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "WikiCV - Máy ảo Android",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "deviceId": "Medium_Phone_API_37.0"
+    },
+    {
+      "name": "WikiCV - Thiết bị đang chọn",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart"
+    },
+    {
+      "name": "WikiCV - Máy ảo Android (release)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "deviceId": "Medium_Phone_API_37.0",
+      "flutterMode": "release"
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/widgets/paper/paper.dart';
+
+import '../../../core/widgets/error_view.dart';
+import 'book_tile.dart';
+import 'search_cubit.dart';
+
+/// Tìm truyện trên một nguồn.
+class SearchPage extends StatefulWidget {
+  const SearchPage({super.key});
+
+  @override
+  State<SearchPage> createState() => _SearchPageState();
+}
+
+class _SearchPageState extends State<SearchPage> {
+  final _query = TextEditingController();
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  void _search() {
+    FocusScope.of(context).unfocus();
+    context.read<SearchCubit>().search(_query.text);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final source = context.read<SearchCubit>().source;
+    return Scaffold(
+      appBar: PaperAppBar(
+        title: TextField(
+          controller: _query,
+          autofocus: true,
+          textInputAction: TextInputAction.search,
+          decoration: InputDecoration(hintText: source.searchHint, border: InputBorder.none),
+          onSubmitted: (_) => _search(),
+        ),
+        actions: [IconButton(icon: const Icon(Icons.search), onPressed: _search)],
+      ),
+      body: BlocBuilder<SearchCubit, SearchState>(
+        builder: (context, state) {
+          final results = state.results;
+          if (state.loading) return const Center(child: CircularProgressIndicator());
+          if (state.error != null) {
+            return ErrorView(error: state.error!, onRetry: context.read<SearchCubit>().search);
+          }
+          if (results == null) return Center(child: Text('Tìm trên ${source.name}.'));
+          if (results.isEmpty) return const Center(child: Text('Không tìm thấy truyện nào.'));
+          return ListView.builder(
+            itemCount: results.length,
+            itemBuilder: (_, i) => BookTile(key: ValueKey(results[i].url), book: results[i]),
+          );
+        },
+      ),
+    );
+  }
+}

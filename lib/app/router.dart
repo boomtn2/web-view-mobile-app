@@ -1,0 +1,155 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../core/widgets/paper/paper.dart';
+
+import '../core/widgets/empty_view.dart';
+import '../features/book_detail/presentation/book_detail_cubit.dart';
+import '../features/book_detail/presentation/book_detail_page.dart';
+import '../features/browser/browser_page.dart';
+import '../features/explore/presentation/book_list_view.dart';
+import '../features/explore/presentation/explore_page.dart';
+import '../features/explore/presentation/search_cubit.dart';
+import '../features/explore/presentation/search_page.dart';
+import '../features/library/domain/chapter_repository.dart';
+import '../features/library/domain/library_repository.dart';
+import '../features/library/presentation/downloads_page.dart';
+import '../features/library/presentation/history_page.dart';
+import '../features/library/presentation/shelf_page.dart';
+import '../features/reader/presentation/reader_cubit.dart';
+import '../features/reader/presentation/reader_page.dart';
+import '../features/reader/presentation/reader_settings_cubit.dart';
+import '../features/source/domain/novel_source.dart';
+import '../features/source/domain/plugin_repository.dart';
+import '../features/source/presentation/plugins_cubit.dart';
+import '../features/source/presentation/plugins_page.dart';
+import '../features/translate/data/chatgpt_translator.dart';
+import '../features/translate/data/codex_host_translator.dart';
+import '../features/translate/data/translator.dart';
+import '../features/translate/presentation/translate_cubit.dart';
+import 'home_shell.dart';
+import 'routes.dart';
+
+GoRouter createRouter() => GoRouter(
+  initialLocation: Routes.shelf,
+  routes: [
+    // Bốn tab có thanh điều hướng; mỗi tab giữ ngăn xếp màn hình riêng.
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, shell) => HomeShell(shell: shell),
+      branches: [
+        StatefulShellBranch(
+          routes: [GoRoute(path: Routes.shelf, builder: (_, _) => const ShelfPage())],
+        ),
+        StatefulShellBranch(
+          routes: [GoRoute(path: Routes.history, builder: (_, _) => const HistoryPage())],
+        ),
+        StatefulShellBranch(
+          routes: [GoRoute(path: Routes.downloads, builder: (_, _) => const DownloadsPage())],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: Routes.explore,
+              builder: (_, _) => const ExplorePage(),
+              routes: [
+                GoRoute(
+                  path: 'list',
+                  builder: (context, state) {
+                    final q = state.uri.queryParameters;
+                    return _withSource(
+                      context,
+                      q['source'],
+                      (source) => Scaffold(
+                        appBar: PaperAppBar(title: Text(q['title'] ?? '')),
+                        body: BookListView(source: source, url: q['url']!),
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    ),
+
+    // Các màn hình dưới đây phủ lên cả thanh điều hướng.
+    GoRoute(
+      path: '/book',
+      builder: (context, state) {
+        final q = state.uri.queryParameters;
+        final url = q['url']!;
+        return BlocProvider(
+          create: (context) => BookDetailCubit(
+            url,
+            context.read<PluginRepository>().sourceForUrl(url),
+            context.read<LibraryRepository>(),
+          )..load(),
+          child: BookDetailPage(title: q['title'] ?? ''),
+        );
+      },
+    ),
+    GoRoute(
+      path: '/read',
+      builder: (context, state) {
+        final q = state.uri.queryParameters;
+        return MultiBlocProvider(
+          providers: [
+            BlocProvider(
+              create: (context) => ReaderCubit(
+                chapterUrl: q['url']!,
+                bookUrl: q['book'],
+                bookTitle: q['title'],
+                chapters: context.read<ChapterRepository>(),
+                library: context.read<LibraryRepository>(),
+                plugins: context.read<PluginRepository>(),
+              )..load(progress: double.tryParse(q['p'] ?? '') ?? 0),
+            ),
+            BlocProvider(
+              create: (context) {
+                final settings = context.read<ReaderSettingsCubit>();
+                final gpt = context.read<ChatGptTranslator>();
+                final codex = context.read<CodexHostTranslator>();
+                return TranslateCubit(
+                  () => switch (settings.state.translateEngine) {
+                    TranslateEngine.codex => codex,
+                    TranslateEngine.chatgpt => gpt,
+                  },
+                  enabled: settings.state.translate,
+                );
+              },
+            ),
+          ],
+          child: const ReaderPage(),
+        );
+      },
+    ),
+    GoRoute(
+      path: '/search',
+      builder: (context, state) => _withSource(
+        context,
+        state.uri.queryParameters['source'],
+        (source) => BlocProvider(create: (_) => SearchCubit(source), child: const SearchPage()),
+      ),
+    ),
+    GoRoute(path: Routes.plugins, builder: (_, _) => const PluginsPage()),
+    GoRoute(
+      path: '/browser',
+      builder: (context, state) {
+        final q = state.uri.queryParameters;
+        return BrowserPage(url: q['url']!, title: q['title'] ?? '', hint: q['hint']);
+      },
+    ),
+  ],
+);
+
+/// Dựng màn hình cần nguồn [id]; nguồn đã bị gỡ thì báo.
+Widget _withSource(BuildContext context, String? id, Widget Function(NovelSource source) builder) {
+  final source = id == null ? null : context.read<PluginsCubit>().state.sourceById(id);
+  if (source != null) return builder(source);
+  return Scaffold(
+    appBar: const PaperAppBar(title: Text('')),
+    body: const EmptyView(icon: Icons.extension_off_outlined, text: 'Nguồn truyện này không còn được cài.'),
+  );
+}

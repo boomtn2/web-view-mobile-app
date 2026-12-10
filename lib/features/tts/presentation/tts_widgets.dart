@@ -1,0 +1,356 @@
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/widgets/paper/paper.dart';
+import '../data/tts_engine.dart';
+import 'tts_player.dart';
+
+const _speeds = [0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5];
+
+/// 1.0 → "1x", 1.25 → "1.25x", 1.5 → "1.5x".
+String _speedLabel(double s) {
+  var t = s.toStringAsFixed(2);
+  if (t.contains('.')) t = t.replaceFirst(RegExp(r'0+$'), '').replaceFirst(RegExp(r'\.$'), '');
+  return '${t}x';
+}
+
+/// Thanh điều khiển nghe truyện.
+///
+/// - [compact] = false (trong trình đọc): tiêu đề, tiến độ, lùi/phát/tới đoạn, tốc độ, cài đặt.
+/// - [compact] = true (trên thanh điều hướng): một dòng, chạm để mở trình đọc.
+class TtsPlayerBar extends StatelessWidget {
+  const TtsPlayerBar({super.key, this.compact = false, this.onOpen});
+
+  final bool compact;
+  final VoidCallback? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final player = context.read<TtsPlayer>();
+    return BlocBuilder<TtsPlayer, TtsState>(
+      buildWhen: (a, b) =>
+          a.status != b.status ||
+          a.paragraph != b.paragraph ||
+          a.message != b.message ||
+          a.chapter != b.chapter ||
+          a.prefs.speed != b.prefs.speed,
+      builder: (context, s) {
+        if (!s.active) return const SizedBox.shrink();
+        final textTheme = Theme.of(context).textTheme;
+        final title = s.chapter?.title ?? '';
+        final total = s.paragraphs.length;
+        final position = s.paragraph < 0 ? 'Tiêu đề' : 'Đoạn ${s.paragraph + 1}/$total';
+        final sub =
+            s.message ??
+            [
+              if (compact && s.bookTitle.isNotEmpty) s.bookTitle,
+              position,
+              if (!compact) _speedLabel(s.prefs.speed),
+              if (s.translated) 'bản dịch',
+            ].join(' · ');
+        final isError = s.status == TtsStatus.error;
+
+        final info = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: textTheme.titleSmall),
+            Text(
+              sub,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: textTheme.bodySmall?.copyWith(color: isError ? Paper.cinnabarDeep : null),
+            ),
+          ],
+        );
+        final playButton = _PlayButton(status: s.status, onPressed: player.toggle, size: compact ? 40 : 52);
+        final close = IconButton(
+          tooltip: 'Tắt nghe',
+          visualDensity: VisualDensity.compact,
+          icon: const Icon(Icons.close),
+          onPressed: player.stop,
+        );
+        final progress = LinearProgressIndicator(
+          value: s.status == TtsStatus.loading ? null : s.fraction.clamp(0.0, 1.0),
+          minHeight: 2,
+          color: Paper.cinnabar,
+          backgroundColor: Paper.edge.withValues(alpha: 0.4),
+        );
+
+        if (compact) {
+          return PaperSurface(
+            seed: 21,
+            radius: 6,
+            child: InkWell(
+              onTap: onOpen,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  progress,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.headphones, size: 20, color: Paper.cinnabarDeep),
+                        const SizedBox(width: 10),
+                        Expanded(child: info),
+                        playButton,
+                        close,
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+
+        return PaperSurface(
+          seed: 22,
+          radius: 6,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.headphones, size: 20, color: Paper.cinnabarDeep),
+                    const SizedBox(width: 10),
+                    Expanded(child: info),
+                    close,
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Padding(padding: const EdgeInsets.only(right: 8), child: progress),
+                const SizedBox(height: 6),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    TextButton(
+                      onPressed: () {
+                        final i = _speeds.indexWhere((x) => x > s.prefs.speed + 0.01);
+                        player.setSpeed(_speeds[i < 0 ? 0 : i]);
+                      },
+                      child: Text(_speedLabel(s.prefs.speed)),
+                    ),
+                    PaperIconButton(
+                      tooltip: 'Đoạn trước',
+                      icon: Icons.skip_previous,
+                      onPressed: player.previousParagraph,
+                    ),
+                    playButton,
+                    PaperIconButton(
+                      tooltip: 'Đoạn sau',
+                      seed: 9,
+                      icon: Icons.skip_next,
+                      onPressed: player.nextParagraph,
+                    ),
+                    IconButton(
+                      tooltip: 'Giọng đọc',
+                      icon: const Icon(Icons.record_voice_over_outlined),
+                      onPressed: () => showTtsSettingsSheet(context),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _PlayButton extends StatelessWidget {
+  const _PlayButton({required this.status, required this.onPressed, required this.size});
+
+  final TtsStatus status;
+  final VoidCallback onPressed;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final playing = status == TtsStatus.playing;
+    if (status == TtsStatus.loading) {
+      return SizedBox.square(
+        dimension: size,
+        child: InkResponse(
+          onTap: onPressed,
+          child: Padding(
+            padding: EdgeInsets.all(size * 0.28),
+            child: const CircularProgressIndicator(strokeWidth: 2.5, color: Paper.cinnabar),
+          ),
+        ),
+      );
+    }
+    return PaperIconButton(
+      tooltip: playing ? 'Tạm dừng' : 'Phát',
+      size: size,
+      seed: 5,
+      selected: true,
+      icon: playing ? Icons.pause : Icons.play_arrow,
+      onPressed: onPressed,
+    );
+  }
+}
+
+/// Nhấn giữ một đoạn trong trình đọc: nghe từ đoạn đó hoặc sao chép.
+Future<void> showParagraphActions(BuildContext context, {required String text, required VoidCallback onListen}) {
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (c) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(text, maxLines: 4, overflow: TextOverflow.ellipsis, style: Theme.of(c).textTheme.bodyMedium),
+            const SizedBox(height: 16),
+            PaperButton(
+              icon: const Icon(Icons.headphones),
+              label: const Text('Nghe từ đoạn này'),
+              onPressed: () {
+                Navigator.pop(c);
+                onListen();
+              },
+            ),
+            const SizedBox(height: 8),
+            PaperButton.plain(
+              icon: const Icon(Icons.copy),
+              label: const Text('Sao chép đoạn'),
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: text));
+                Navigator.pop(c);
+              },
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Cài đặt giọng đọc: tốc độ, cao độ, chọn giọng, tự nghe chương sau.
+Future<void> showTtsSettingsSheet(BuildContext context) {
+  final player = context.read<TtsPlayer>();
+  return showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    isScrollControlled: true,
+    builder: (_) => BlocProvider.value(value: player, child: const _TtsSettings()),
+  );
+}
+
+class _TtsSettings extends StatefulWidget {
+  const _TtsSettings();
+
+  @override
+  State<_TtsSettings> createState() => _TtsSettingsState();
+}
+
+class _TtsSettingsState extends State<_TtsSettings> {
+  late final TtsPlayer _player = context.read<TtsPlayer>();
+  late final String _language = _player.state.paragraphs.isEmpty ? 'vi' : _player.speechLanguage;
+  late final Future<List<TtsVoice>> _voices = _player.engine.voices(_language).catchError((_) => <TtsVoice>[]);
+  double? _speed;
+  double? _pitch;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<TtsPlayer>().state;
+    final textTheme = Theme.of(context).textTheme;
+    final speed = _speed ?? s.prefs.speed;
+    final pitch = _pitch ?? s.prefs.pitch;
+    final selected = s.prefs.voices[_language]?['name'];
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8),
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          children: [
+            Text('Giọng đọc', style: textTheme.titleMedium),
+            const SizedBox(height: 8),
+            Text('Tốc độ: ${_speedLabel(speed)}'),
+            Slider(
+              value: speed,
+              min: 0.5,
+              max: 3.0,
+              divisions: 25,
+              label: _speedLabel(speed),
+              onChanged: (v) => setState(() => _speed = v),
+              onChangeEnd: (v) {
+                _speed = null;
+                _player.setSpeed(v);
+              },
+            ),
+            Text('Cao độ: ${pitch.toStringAsFixed(2)}'),
+            Slider(
+              value: pitch,
+              min: 0.5,
+              max: 2.0,
+              divisions: 15,
+              onChanged: (v) => setState(() => _pitch = v),
+              onChangeEnd: (v) {
+                _pitch = null;
+                _player.setPitch(v);
+              },
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Tự nghe chương sau'),
+              subtitle: const Text('Hết chương thì mở chương kế tiếp và đọc tiếp'),
+              value: s.prefs.autoNext,
+              onChanged: _player.setAutoNext,
+            ),
+            const Divider(),
+            Text(_language == 'zh' ? 'Giọng tiếng Trung' : 'Giọng tiếng Việt', style: textTheme.titleSmall),
+            FutureBuilder<List<TtsVoice>>(
+              future: _voices,
+              builder: (context, snap) {
+                if (!snap.hasData) {
+                  return const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                final voices = snap.data!;
+                return Column(
+                  children: [
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(selected == null ? Icons.radio_button_checked : Icons.radio_button_unchecked),
+                      title: const Text('Mặc định của máy'),
+                      onTap: () => _player.setVoice(_language, null),
+                    ),
+                    for (final v in voices)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        dense: true,
+                        leading: Icon(v.name == selected ? Icons.radio_button_checked : Icons.radio_button_unchecked),
+                        title: Text(v.label),
+                        subtitle: Text(v.locale),
+                        onTap: () => _player.setVoice(_language, v),
+                      ),
+                    if (voices.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: Text(
+                          'Không tìm thấy giọng cho ngôn ngữ này. Vào Cài đặt > Hệ thống > Ngôn ngữ > '
+                          'Chuyển văn bản thành giọng nói để tải thêm giọng (vd. Google Speech Services).',
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

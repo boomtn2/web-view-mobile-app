@@ -1,0 +1,22 @@
+{
+  "id": "novel543",
+  "name": "Novel543 (tiếng Trung)",
+  "version": 1,
+  "api": 1,
+  "description": "Truyện tiếng Trung phồn thể. Có Cloudflare kiểm tra trình duyệt.",
+  "language": "zh",
+  "baseUrl": "https://www.novel543.com",
+  "hosts": ["novel543.com"],
+  "searchHint": "Tên truyện (chữ Hán)",
+  "categories": { "Trang chủ": "https://www.novel543.com/" },
+  "scripts": {
+    "lib": "lib.js",
+    "bookList": "book_list.js",
+    "search": "search.js",
+    "searchSubmit": "search_submit.js",
+    "bookDetail": "book_detail.js",
+    "toc": "toc.js",
+    "chapter": "chapter.js"
+  },
+  "limits": { "chapterPages": 10, "tocPages": 50 }
+}

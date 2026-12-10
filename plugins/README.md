@@ -1,0 +1,99 @@
+# Plugin nguồn truyện
+
+Mỗi trang web truyện là một **plugin**. Plugin không chứa code Dart, chỉ gồm
+`plugin.json` (thông tin trang) và vài file `.js`. App mở trang trong WebView
+ngầm rồi chạy các script này để đọc dữ liệu, nên thêm trang mới không cần
+build lại app.
+
+## Kho plugin
+
+Kho là một thư mục đặt trên web (ví dụ GitHub, dùng link `raw`):
+
+```
+index.json
+wikicv/plugin.json, lib.js, book_list.js, ...
+novel543/plugin.json, ...
+```
+
+`index.json`:
+
+```json
+{
+  "name": "Tên kho",
+  "plugins": [
+    { "id": "wikicv", "name": "WikiCV", "version": 1, "language": "vi",
+      "description": "…", "url": "wikicv/plugin.json" }
+  ]
+}
+```
+
+`url` có thể là đường dẫn tương đối (so với `index.json`) hoặc URL đầy đủ.
+`version` phải khớp với `plugin.json`; tăng nó lên thì app hiện nút **Cập nhật**.
+
+Trong app: **Quản lý plugin → ⋮ → Thêm kho plugin**, dán link `index.json`.
+Có thể cài một plugin lẻ bằng **Cài từ URL plugin.json**.
+
+Thư mục này cũng được đóng vào app (assets) làm "kho có sẵn"; các plugin
+trong đó được cài tự động ở lần chạy đầu tiên.
+
+## plugin.json
+
+| Trường | Bắt buộc | Ý nghĩa |
+|---|---|---|
+| `id` | ✓ | a-z, 0-9, `_`, `-`. Duy nhất. |
+| `name` | ✓ | Tên hiển thị. |
+| `baseUrl` | ✓ | Trang chủ, ví dụ `https://wikicv.org`. |
+| `version` | | Số nguyên, mặc định 1. |
+| `api` | | Phiên bản định dạng; hiện là 1. App từ chối plugin có `api` mới hơn. |
+| `language` | | `vi` (convert) hoặc `zh` (tiếng Trung): chọn kiểu dịch ChatGPT. |
+| `hosts` | | Tên miền thuộc nguồn (tên miền con tự tính). Mặc định lấy từ `baseUrl`. |
+| `categories` | | `{ "Tên tab": "URL" }`, theo thứ tự. Mặc định chỉ có trang chủ. |
+| `loginUrl` | | Trang đăng nhập (nếu có tài khoản). |
+| `searchUrl` | | URL tìm kiếm có `{query}`. Không có thì dùng script `search`. |
+| `searchHint` | | Gợi ý trong ô tìm kiếm. |
+| `limits` | | `{ "chapterPages": 10, "tocPages": 50 }`: giới hạn số trang đi qua. |
+| `scripts` | ✓ | `{ "vai trò": "tên file.js" }`, xem dưới. |
+
+## Script
+
+Mỗi file là **thân của một hàm async** chạy trong trang đang mở; trả về
+`JSON.stringify({...})` (hoặc trả thẳng object). Trước mỗi script, app ghép
+sẵn các hàm `abs(href)`, `txt(el)`, `sleep(ms)`, `waitFor(fn, ms)`, `meta(name)`
+và nội dung `lib` của plugin. Tên file chỉ gồm chữ, số, `_ - .` và đuôi `.js`.
+
+| Vai trò | Bắt buộc | Chạy ở trang | Trả về |
+|---|---|---|---|
+| `lib` | | (ghép vào mọi script) | Hàm/hằng dùng chung. |
+| `bookList` | ✓ | danh sách / kết quả tìm | `{ sections: [{ title, viewAllUrl, books: [BookSummary] }], nextPageUrl, loginRequired }` |
+| `search` | | `baseUrl/` · tham số `query` | `{ ok, url }`: có `url` thì app mở nó; `url` rỗng thì app chạy `searchSubmit`. |
+| `searchSubmit` | đi cùng `search` | `baseUrl/` · `query` | Gửi form (trang sẽ chuyển). |
+| `bookDetail` | ✓ | trang truyện | `{ url, title, coverUrl, author, status, hanViet, updatedAt, latest, description, firstChapterUrl, index: { chapters, pages }, tocUrl, loginRequired }` |
+| `toc` | | `tocUrl` (nếu `bookDetail` trả) | `{ chapters: [ChapterRef], nextPageUrl }`; app đi hết các trang. |
+| `tocPage` | | trang truyện · `start`, `size` | `{ chapters, pages }` khi mục lục chia trang kiểu `index.pages`. |
+| `chapter` | ✓ | trang chương | Xem dưới. |
+
+`BookSummary`: `{ url, title, author, coverUrl, status, tag, views }`.
+`ChapterRef`: `{ title, url, volume }`. `pages`: `[{ start, size, active }]`.
+
+`chapter` trả về:
+
+```js
+{
+  title, bookTitle, paragraphs: ['…'], nextUrl, prevUrl, bookUrl, loginRequired,
+  // Chương chia nhiều trang (không bắt buộc):
+  nextPageUrl,          // trang tiếp theo của chương này: app mở và nối nội dung
+  nextPageSameChapter,  // true nếu chắc chắn nextPageUrl cùng chương
+  chapterKey,           // khoá so sánh; trang sau khác khoá => đó là chương sau
+  chapterUrl,           // URL đầu chương của trang hiện tại
+}
+```
+
+`loginRequired: true` khiến app hiện nút đăng nhập (mở `loginUrl`). Trang có
+Cloudflare được app tự chờ; không qua được thì app mở trình duyệt cho người
+dùng xác minh.
+
+## Thử plugin
+
+1. Đặt thư mục kho lên web (hoặc chạy `npx http-server plugins` trong mạng LAN).
+2. Trong app: **Cài từ URL plugin.json**.
+3. Sửa script, tăng `version`, bấm **Cập nhật**.

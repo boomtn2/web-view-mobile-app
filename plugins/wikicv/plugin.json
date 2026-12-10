@@ -1,0 +1,25 @@
+{
+  "id": "wikicv",
+  "name": "WikiCV",
+  "version": 1,
+  "api": 1,
+  "description": "Truyện convert Hán Việt. Tìm kiếm cần đăng nhập.",
+  "language": "vi",
+  "baseUrl": "https://wikicv.org",
+  "hosts": ["wikicv.org"],
+  "loginUrl": "https://wikicv.org/",
+  "searchUrl": "https://wikicv.org/tim-kiem?q={query}",
+  "categories": {
+    "Trang chủ": "https://wikicv.org/",
+    "Truyện nam": "https://wikicv.org/truyen-nam",
+    "Nữ tần": "https://wikicv.org/nu-tan",
+    "Đam mỹ": "https://wikicv.org/dam-my"
+  },
+  "scripts": {
+    "lib": "lib.js",
+    "bookList": "book_list.js",
+    "bookDetail": "book_detail.js",
+    "tocPage": "toc_page.js",
+    "chapter": "chapter.js"
+  }
+}

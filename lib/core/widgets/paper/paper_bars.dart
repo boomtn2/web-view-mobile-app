@@ -1,0 +1,231 @@
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../theme/paper_palette.dart';
+import 'ornaments.dart';
+import 'paper_surface.dart';
+
+/// Thanh tiêu đề giấy: triện son (tuỳ chọn) trước tiêu đề, dải hồi văn ở đáy.
+class PaperAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const PaperAppBar({super.key, required this.title, this.seal, this.actions, this.leading, this.bottom});
+
+  final Widget title;
+
+  /// Một (hoặc hai) chữ Hán in trong triện son, ví dụ '藏'.
+  final String? seal;
+  final List<Widget>? actions;
+  final Widget? leading;
+  final PreferredSizeWidget? bottom;
+
+  static const _band = 11.0;
+
+  @override
+  Size get preferredSize => Size.fromHeight(kToolbarHeight + _band + (bottom?.preferredSize.height ?? 0));
+
+  @override
+  Widget build(BuildContext context) {
+    final seal = this.seal;
+    final bottom = this.bottom;
+    return AppBar(
+      leading: leading,
+      actions: [...?actions, const SizedBox(width: 4)],
+      flexibleSpace: const PaperBackground(color: Paper.page),
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (seal != null) ...[SealStamp(seal, size: 28), const SizedBox(width: 12)],
+          Flexible(child: title),
+        ],
+      ),
+      bottom: PreferredSize(
+        preferredSize: Size.fromHeight(_band + (bottom?.preferredSize.height ?? 0)),
+        child: Column(
+          children: [
+            ?bottom,
+            const Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 2), child: FretBand(height: 9)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+@immutable
+class PaperNavItem {
+  const PaperNavItem({required this.icon, required this.label, this.selectedIcon, this.badge = false});
+
+  final IconData icon;
+  final IconData? selectedIcon;
+  final String label;
+
+  /// Chấm son nhỏ trên biểu tượng (có việc đang chạy...).
+  final bool badge;
+}
+
+/// Thanh điều hướng giấy: mục được chọn có một thẻ son bật dựng lên quanh
+/// bản lề ở đáy (vượt đà rồi lặng); khi bỏ chọn thẻ gập nằm xuống.
+class PaperNavBar extends StatelessWidget {
+  const PaperNavBar({super.key, required this.items, required this.selectedIndex, required this.onSelected});
+
+  final List<PaperNavItem> items;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) => PaperBackground(
+    color: Paper.page,
+    child: DecoratedBox(
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: Color(0xD94A2618))),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Padding(padding: EdgeInsets.fromLTRB(8, 3, 8, 0), child: FretBand(height: 8)),
+            SizedBox(
+              height: 64,
+              child: Row(
+                children: [
+                  for (var i = 0; i < items.length; i++)
+                    Expanded(
+                      child: _NavItem(
+                        item: items[i],
+                        selected: i == selectedIndex,
+                        seed: 21 + i,
+                        onTap: () => onSelected(i),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _NavItem extends StatefulWidget {
+  const _NavItem({required this.item, required this.selected, required this.seed, required this.onTap});
+
+  final PaperNavItem item;
+  final bool selected;
+  final int seed;
+  final VoidCallback onTap;
+
+  @override
+  State<_NavItem> createState() => _NavItemState();
+}
+
+class _NavItemState extends State<_NavItem> with SingleTickerProviderStateMixin {
+  late final _hinge = AnimationController(
+    vsync: this,
+    value: widget.selected ? 1 : 0,
+    duration: const Duration(milliseconds: 650),
+    reverseDuration: const Duration(milliseconds: 260),
+  );
+  late final _angle = CurvedAnimation(parent: _hinge, curve: paperSpring, reverseCurve: Curves.easeInCubic);
+
+  @override
+  void didUpdateWidget(_NavItem old) {
+    super.didUpdateWidget(old);
+    if (widget.selected != old.selected) widget.selected ? _hinge.forward() : _hinge.reverse();
+  }
+
+  @override
+  void dispose() {
+    _angle.dispose();
+    _hinge.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
+    final selected = widget.selected;
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: item.label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: widget.onTap,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: 58,
+              height: 34,
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.center,
+                children: [
+                  AnimatedBuilder(
+                    animation: _angle,
+                    builder: (context, _) {
+                      final v = _angle.value;
+                      if (v <= 0.001 && !selected) return const SizedBox.shrink();
+                      // Nằm phẳng (90°) → dựng đứng (0°), bản lề ở cạnh đáy.
+                      final m = Matrix4.identity()
+                        ..setEntry(3, 2, 0.004)
+                        ..rotateX((1 - v) * math.pi / 2);
+                      return Transform(
+                        alignment: Alignment.bottomCenter,
+                        transform: m,
+                        child: CustomPaint(
+                          size: const Size(58, 34),
+                          painter: PaperSurfacePainter(
+                            style: PaperStyle.cinnabar,
+                            lift: 0.5 * v.clamp(0, 1),
+                            seed: widget.seed,
+                            radius: 5,
+                            thickness: 2,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  Icon(
+                    selected ? (item.selectedIcon ?? item.icon) : item.icon,
+                    color: selected ? Paper.core : Paper.inkSoft,
+                    size: 22,
+                  ),
+                  if (item.badge)
+                    Positioned(
+                      right: 12,
+                      top: 4,
+                      child: Container(
+                        width: 9,
+                        height: 9,
+                        decoration: BoxDecoration(
+                          color: selected ? Paper.gold : Paper.cinnabar,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Paper.cut, width: 1),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              item.label,
+              maxLines: 1,
+              style: TextStyle(
+                fontFamily: Paper.serif,
+                fontSize: 12,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected ? Paper.cinnabarDeep : Paper.inkSoft,
+                letterSpacing: 0.4,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

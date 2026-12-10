@@ -1,0 +1,7 @@
+{
+  "name": "Kho plugin có sẵn",
+  "plugins": [
+    { "id": "wikicv", "name": "WikiCV", "version": 1, "language": "vi", "url": "wikicv/plugin.json" },
+    { "id": "novel543", "name": "Novel543 (tiếng Trung)", "version": 1, "language": "zh", "url": "novel543/plugin.json" }
+  ]
+}

@@ -1,0 +1,190 @@
+import '../../../core/error/exceptions.dart';
+import '../../../core/webview/webview_engine.dart';
+import '../domain/book.dart';
+import '../domain/novel_source.dart';
+import '../domain/plugin.dart';
+
+/// Nguồn truyện chạy theo một plugin: mở trang trong WebView ngầm rồi chạy
+/// script của plugin để đọc dữ liệu. Mọi trang web dùng chung luồng xử lý này;
+/// khác biệt giữa các trang nằm hết trong script.
+class PluginSource extends NovelSource {
+  PluginSource(this.plugin, this._engine);
+
+  final LoadedPlugin plugin;
+  final WebViewEngine _engine;
+
+  PluginManifest get _m => plugin.manifest;
+
+  @override
+  String get id => _m.id;
+  @override
+  String get name => _m.name;
+  @override
+  String get baseUrl => _m.baseUrl;
+  @override
+  String get language => _m.language;
+  @override
+  Map<String, String> get categories => _m.categories;
+  @override
+  String? get loginUrl => _m.loginUrl;
+  @override
+  String get searchHint => _m.searchHint ?? super.searchHint;
+  @override
+  bool ownsHost(String host) => _m.ownsHost(host);
+
+  bool _has(String role) => plugin.scripts.containsKey(role);
+
+  /// Chạy script [role] trên trang đang mở. Script nhận sẵn [jsCommon] và `lib`.
+  Future<Map<String, dynamic>> _run(String role, [Map<String, dynamic> args = const {}]) {
+    final code = plugin.scripts[role];
+    if (code == null) throw SourceException('Plugin $name thiếu script "$role".');
+    final lib = plugin.scripts[ScriptRole.lib] ?? '';
+    return _engine.eval('$jsCommon\n$lib\n$code', args);
+  }
+
+  Never _login(String fallbackUrl) => throw LoginRequiredException(loginUrl ?? fallbackUrl);
+
+  Future<BookListPage> _readBookList(String url) async {
+    final json = await _run(ScriptRole.bookList);
+    final page = BookListPage.fromJson(json);
+    if (page.isEmpty && json['loginRequired'] == true) _login(url);
+    return page;
+  }
+
+  @override
+  Future<BookListPage> fetchBookList(String url) => _engine.serial(() async {
+    await _engine.open(url, force: true);
+    return _readBookList(url);
+  });
+
+  @override
+  Future<BookListPage> search(String query) {
+    final q = query.trim();
+    final template = _m.searchUrl;
+    if (template != null) {
+      return fetchBookList(template.replaceAll('{query}', Uri.encodeQueryComponent(q)));
+    }
+    if (!_has(ScriptRole.search)) {
+      return Future.error(SourceException('$name không hỗ trợ tìm kiếm.'));
+    }
+    return _engine.serial(() async {
+      await _engine.open('$baseUrl/', force: true);
+      final form = await _run(ScriptRole.search, {'query': q});
+      if (form['ok'] != true) {
+        throw SourceException('Không tìm thấy ô tìm kiếm trên $name.');
+      }
+      final url = form['url'] as String?;
+      if (url != null && url.isNotEmpty) {
+        await _engine.open(url, force: true);
+      } else {
+        await _engine.runAndWaitForNavigation(
+          '$jsCommon\n${plugin.scripts[ScriptRole.lib] ?? ''}\n${plugin.scripts[ScriptRole.searchSubmit]}',
+          {'query': q},
+        );
+      }
+      return _readBookList(baseUrl);
+    });
+  }
+
+  @override
+  Future<BookDetail> fetchBook(String bookUrl) => _engine.serial(() async {
+    await _engine.open(bookUrl, force: true);
+    final json = await _run(ScriptRole.bookDetail);
+    if (json['loginRequired'] == true) _login(bookUrl);
+    var detail = BookDetail.fromJson(json);
+
+    // Mục lục nằm ở trang riêng (có thể chia nhiều trang).
+    final tocUrl = json['tocUrl'] as String?;
+    if (tocUrl != null && tocUrl.isNotEmpty && _has(ScriptRole.toc)) {
+      final chapters = await _loadToc(tocUrl);
+      if (chapters.isNotEmpty) {
+        detail = detail.copyWith(
+          index: ChapterIndex(chapters: chapters, pages: const []),
+        );
+      }
+    }
+    final chapters = detail.index.chapters;
+    if (detail.firstChapterUrl == null && chapters.isNotEmpty) {
+      detail = detail.copyWith(firstChapterUrl: chapters.first.url);
+    }
+    return detail;
+  });
+
+  Future<List<ChapterRef>> _loadToc(String tocUrl) async {
+    final chapters = <ChapterRef>[];
+    final seen = <String>{};
+    String? url = tocUrl;
+    for (var i = 0; url != null && i < _m.maxTocPages && seen.add(url); i++) {
+      await _engine.open(url, force: true);
+      final json = await _run(ScriptRole.toc);
+      chapters.addAll(ChapterIndex.fromJson(json).chapters);
+      final next = json['nextPageUrl'] as String?;
+      url = next == null || next.isEmpty ? null : next;
+    }
+    final unique = <String>{};
+    return [
+      for (final c in chapters)
+        if (unique.add(c.url)) c,
+    ];
+  }
+
+  @override
+  Future<ChapterIndex> fetchChapterIndex(String bookUrl, IndexPage page) {
+    if (!_has(ScriptRole.tocPage)) return super.fetchChapterIndex(bookUrl, page);
+    return _engine.serial(() async {
+      await _engine.open(bookUrl);
+      return ChapterIndex.fromJson(await _run(ScriptRole.tocPage, {'start': page.start, 'size': page.size}));
+    });
+  }
+
+  /// Chương dài có thể chia nhiều trang: script trả `nextPageUrl` thì đi tiếp
+  /// và nối nội dung. Nếu script trả `chapterKey` mà trang sau khác key (và
+  /// không có `nextPageSameChapter`), trang đó thực ra là chương sau.
+  @override
+  Future<ChapterContent> fetchChapter(String chapterUrl) => _engine.serial(() async {
+    await _engine.open(chapterUrl, force: true);
+    final first = await _run(ScriptRole.chapter);
+    final key = first['chapterKey'] as String?;
+    final paragraphs = _paragraphs(first);
+    final visited = <String>{chapterUrl};
+    var page = first;
+    var next = _url(first['nextUrl']);
+
+    for (var i = 1; i < _m.maxChapterPages; i++) {
+      final candidate = _url(page['nextPageUrl']);
+      if (candidate == null || !visited.add(candidate)) break;
+      final sure = page['nextPageSameChapter'] == true;
+      await _engine.open(candidate, force: true);
+      final more = await _run(ScriptRole.chapter);
+      final moreKey = more['chapterKey'] as String?;
+      if (!sure && key != null && moreKey != null && moreKey != key) {
+        next = _url(more['chapterUrl']) ?? candidate;
+        break;
+      }
+      paragraphs.addAll(_paragraphs(more));
+      page = more;
+      next = _url(more['nextUrl']);
+    }
+
+    if (paragraphs.isEmpty) {
+      if (first['loginRequired'] == true) _login(chapterUrl);
+      throw const SourceException('Không đọc được nội dung chương.');
+    }
+    return ChapterContent(
+      url: chapterUrl,
+      bookTitle: first['bookTitle'] as String? ?? '',
+      title: first['title'] as String? ?? '',
+      paragraphs: paragraphs,
+      nextUrl: next,
+      prevUrl: _url(first['prevUrl']),
+      bookUrl: _url(first['bookUrl']),
+    );
+  });
+}
+
+List<String> _paragraphs(Map<String, dynamic> json) => [
+  for (final p in json['paragraphs'] as List? ?? const [])
+    if ('$p'.trim().isNotEmpty) '$p',
+];
+
+String? _url(Object? v) => v is String && v.isNotEmpty ? v : null;
