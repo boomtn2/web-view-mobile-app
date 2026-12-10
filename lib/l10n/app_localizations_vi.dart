@@ -1280,4 +1280,11 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get sherpaBundled => 'Có sẵn trong app';
+
+  @override
+  String get sherpaTestVoicesTitle => 'Giọng NGHI-TTS (chỉ bản debug)';
+
+  @override
+  String get sherpaTestVoicesHint =>
+      'Giọng tinh chỉnh từ giọng người nổi tiếng, chưa rõ giấy phép. Chỉ để thử, không có trong bản phát hành. Mỗi giọng khoảng 61 MB.';
 }

@@ -82,6 +82,9 @@ class _DiskAssets extends CachingAssetBundle {
   }
 }
 
+/// Cho phép HttpClient thật (TestWidgetsFlutterBinding thay bằng client giả).
+class _RealHttp extends HttpOverrides {}
+
 /// Danh sách giọng giả: [installedIds] coi như đã tải.
 class _FakeVoices extends SherpaVoiceManager {
   _FakeVoices(this.installedIds);
@@ -316,6 +319,50 @@ void main() {
     final extra = sherpaVietnameseVoices.firstWhere((v) => !v.bundled);
     expect(again.isInstalled(extra.id), isFalse);
     expect(await again.prepare(extra.id), isNull);
+  });
+
+  test('giọng tải thêm dạng file rời (NGHI-TTS): tải mô hình + tokens, lỗi thì dọn sạch', () async {
+    final root = Directory.systemTemp.createTempSync('sherpa_root');
+    addTearDown(() => root.deleteSync(recursive: true));
+    AppStorage.overrideRoot(root);
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((req) {
+      switch (req.uri.path) {
+        case '/voice.onnx':
+          req.response.add(List.filled(4096, 7));
+        case '/tokens.txt':
+          req.response.write('_ 0\n^ 1\n');
+        default:
+          req.response.statusCode = 404;
+      }
+      req.response.close();
+    });
+    final base = 'http://127.0.0.1:${server.port}';
+    const good = 'test-voice';
+    // Môi trường test chặn HttpClient (luôn trả 400): dùng client thật cho server cục bộ.
+    final m = SherpaVoiceManager(httpClient: () => HttpOverrides.runWithHttpOverrides(HttpClient.new, _RealHttp()));
+    await m.install(
+      SherpaVoice(id: good, name: 'Thử', sizeMb: 1, modelUrl: '$base/voice.onnx', tokensUrl: '$base/tokens.txt'),
+    );
+    expect(m.error(good), isNull);
+    expect(m.isInstalled(good), isTrue);
+    final files = (await m.prepare(good))!;
+    expect(File(files.model).lengthSync(), 4096);
+    expect(File(files.tokens).readAsStringSync(), contains('^ 1'));
+
+    const bad = 'test-missing';
+    await m.install(
+      SherpaVoice(id: bad, name: 'Hỏng', sizeMb: 1, modelUrl: '$base/none.onnx', tokensUrl: '$base/tokens.txt'),
+    );
+    expect(m.error(bad), contains('404'));
+    expect(m.isInstalled(bad), isFalse);
+    expect(Directory('${root.path}/sherpa_tts/$bad').existsSync(), isFalse);
+    expect(File('${root.path}/sherpa_tts/$bad.part').existsSync(), isFalse);
+
+    // Danh mục: 27 giọng NGHI-TTS, chỉ có ở bản debug (test chạy ở chế độ debug).
+    expect(nghiTtsVoices, hasLength(27));
+    expect(sherpaVoiceById('nghitts-ngocngan3701')?.name, 'Ngọc Ngạn');
   });
 
   test('giải nén gói giọng: chỉ lấy mô hình, tokens; ghi voice.json', () async {

@@ -348,5 +348,7 @@
   "voiceAutoSubtitle": "Device voice if available, otherwise a downloaded AI voice",
   "ttsSherpaVoiceMissing": "The selected AI voice isn't downloaded, using the default voice.",
   "ttsSherpaLoadFailed": "Couldn't load the AI voice: {error}",
-  "sherpaBundled": "Built into the app"
+  "sherpaBundled": "Built into the app",
+  "sherpaTestVoicesTitle": "NGHI-TTS voices (debug build only)",
+  "sherpaTestVoicesHint": "Fine-tuned from celebrity voices, license unclear. For testing only, not included in release builds. About 61 MB each."
 }

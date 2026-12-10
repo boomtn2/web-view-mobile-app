@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -399,6 +400,13 @@ class _SherpaVoices extends StatelessWidget {
           const SizedBox(height: 4),
           Text(l10n.sherpaVoicesHint, style: textTheme.bodySmall),
           for (final v in sherpaVietnameseVoices) _tile(context, v),
+          if (kDebugMode) ...[
+            const SizedBox(height: 12),
+            Text(l10n.sherpaTestVoicesTitle, style: textTheme.titleSmall),
+            const SizedBox(height: 4),
+            Text(l10n.sherpaTestVoicesHint, style: textTheme.bodySmall),
+            for (final v in nghiTtsVoices) _tile(context, v),
+          ],
         ],
       ),
     );

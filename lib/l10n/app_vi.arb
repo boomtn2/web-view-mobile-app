@@ -947,5 +947,7 @@
       }
     }
   },
-  "sherpaBundled": "Có sẵn trong app"
+  "sherpaBundled": "Có sẵn trong app",
+  "sherpaTestVoicesTitle": "Giọng NGHI-TTS (chỉ bản debug)",
+  "sherpaTestVoicesHint": "Giọng tinh chỉnh từ giọng người nổi tiếng, chưa rõ giấy phép. Chỉ để thử, không có trong bản phát hành. Mỗi giọng khoảng 61 MB."
 }

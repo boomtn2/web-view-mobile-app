@@ -11,7 +11,8 @@ import 'package:piper_phonemize/piper_phonemize.dart' show extractEspeakNgData;
 import '../../../../core/storage/app_storage.dart';
 
 /// Một giọng tiếng Việt của sherpa-onnx (mô hình Piper/VITS): có sẵn trong app
-/// ([bundled], nằm ở `assets/tts/<id>/`) hoặc tải về máy.
+/// ([bundled], nằm ở `assets/tts/<id>/`) hoặc tải về máy — gói `.tar.bz2` của
+/// sherpa-onnx, hoặc hai file rời [modelUrl] + [tokensUrl].
 class SherpaVoice {
   const SherpaVoice({
     required this.id,
@@ -19,14 +20,18 @@ class SherpaVoice {
     required this.sizeMb,
     this.recommended = false,
     this.bundled = false,
+    this.modelUrl,
+    this.tokensUrl,
   });
 
-  /// Tên gói trên trang phát hành tts-models của sherpa-onnx.
+  /// Tên gói trên trang phát hành tts-models của sherpa-onnx (hoặc id tự đặt cho giọng file rời).
   final String id;
   final String name;
   final int sizeMb;
   final bool recommended;
   final bool bundled;
+  final String? modelUrl;
+  final String? tokensUrl;
 
   String get assetDir => 'assets/tts/$id';
 
@@ -48,8 +53,55 @@ const sherpaVietnameseVoices = [
   SherpaVoice(id: 'vits-piper-vi_VN-vais1000-medium', name: 'VAIS1000 HQ', sizeMb: 64),
 ];
 
+/// Giọng NGHI-TTS (Piper tinh chỉnh từ giọng người nổi tiếng, bản chép trên Hugging Face).
+/// Chưa rõ giấy phép và quyền giọng nói: chỉ hiện ở bản debug để thử.
+const _nghiBase = 'https://huggingface.co/doof-ferb/nghitts-copy/resolve/main/sherpa-onnx';
+const _nghiVoices = {
+  'adam1': 'Adam',
+  'banmai': 'Ban Mai',
+  'calmwoman3688': 'Calm Woman',
+  'chieuthanh': 'Chiếu Thành',
+  'deepman3909': 'Deep Man',
+  'duyoryx3175': 'Duy Oryx',
+  'kinhphat': 'Kinh Phát',
+  'lacphi': 'Lạc Phi',
+  'maiphuong': 'Mai Phương',
+  'manhdung': 'Mạnh Dũng',
+  'minhkhang': 'Minh Khang',
+  'minhquang': 'Minh Quang',
+  'minhthu': 'Minh Thu',
+  'mytam2794': 'Mỹ Tâm',
+  'mytam2': 'Mỹ Tâm 2',
+  'ngochuyen': 'Ngọc Huyền',
+  'ngochuyennew': 'Ngọc Huyền (mới)',
+  'ngocngan3701': 'Ngọc Ngạn',
+  'phuongtrang': 'Phương Trang',
+  'taian2': 'Tài An 2',
+  'taian4': 'Tài An 4',
+  'thanhphuong2': 'Thanh Phương',
+  'thientam': 'Thiện Tâm',
+  'tranthanh3870': 'Trấn Thành',
+  'vietthao3886': 'Việt Thảo',
+  'vunga': 'Vũ Nga',
+  'yannew': 'Yan',
+};
+
+final nghiTtsVoices = [
+  for (final e in _nghiVoices.entries)
+    SherpaVoice(
+      id: 'nghitts-${e.key}',
+      name: e.value,
+      sizeMb: 61,
+      modelUrl: '$_nghiBase/${e.key}.onnx',
+      tokensUrl: '$_nghiBase/tokens.txt',
+    ),
+];
+
+/// Mọi giọng app biết: giọng chính, thêm giọng NGHI-TTS ở bản debug.
+final List<SherpaVoice> sherpaVoiceCatalog = [...sherpaVietnameseVoices, if (kDebugMode) ...nghiTtsVoices];
+
 SherpaVoice? sherpaVoiceById(String id) {
-  for (final v in sherpaVietnameseVoices) {
+  for (final v in sherpaVoiceCatalog) {
     if (v.id == id) return v;
   }
   return null;
@@ -104,9 +156,9 @@ class SherpaVoiceManager extends ChangeNotifier {
   Future<void>? _init;
   Future<String>? _espeak;
 
-  /// Giọng dùng được ngay (có sẵn trong app hoặc đã tải), theo thứ tự trong [sherpaVietnameseVoices].
+  /// Giọng dùng được ngay (có sẵn trong app hoặc đã tải), theo thứ tự trong [sherpaVoiceCatalog].
   List<SherpaVoice> get installed => [
-    for (final v in sherpaVietnameseVoices)
+    for (final v in sherpaVoiceCatalog)
       if (isInstalled(v.id)) v,
   ];
 
@@ -157,7 +209,7 @@ class SherpaVoiceManager extends ChangeNotifier {
   Future<void> _scan() async {
     try {
       final root = await _root();
-      for (final v in sherpaVietnameseVoices) {
+      for (final v in sherpaVoiceCatalog) {
         final dir = Directory(AppStorage.join(root.path, v.id));
         if (v.bundled) {
           final marker = File(AppStorage.join(dir.path, '.bundle'));
@@ -210,37 +262,29 @@ class SherpaVoiceManager extends ChangeNotifier {
     _downloads[v.id] = const SherpaDownload(progress: 0);
     notifyListeners();
     final root = await _root();
-    final part = File(AppStorage.join(root.path, '${v.id}.tar.bz2.part'));
+    final part = File(AppStorage.join(root.path, '${v.id}.part'));
     final dir = Directory(AppStorage.join(root.path, v.id));
     final client = _httpClient();
     try {
-      final res = await (await client.getUrl(Uri.parse(v.url))).close();
-      if (res.statusCode != 200) throw HttpException('HTTP ${res.statusCode}');
-      final total = res.contentLength;
-      final sink = part.openWrite();
-      var got = 0;
-      var last = DateTime.now();
-      try {
-        await for (final chunk in res) {
-          if (_cancel.contains(v.id)) throw const _Cancelled();
-          sink.add(chunk);
-          got += chunk.length;
-          final now = DateTime.now();
-          if (now.difference(last).inMilliseconds > 200) {
-            last = now;
-            _downloads[v.id] = SherpaDownload(progress: total > 0 ? got / total : null);
-            notifyListeners();
-          }
-        }
-      } finally {
-        await sink.close();
+      final modelUrl = v.modelUrl;
+      final tokensUrl = v.tokensUrl;
+      if (modelUrl != null && tokensUrl != null) {
+        // Giọng file rời: tải mô hình và tokens, tự ghi voice.json.
+        await _fetch(client, v.id, modelUrl, part);
+        if (await dir.exists()) await dir.delete(recursive: true);
+        await dir.create(recursive: true);
+        await _fetch(client, v.id, tokensUrl, File(AppStorage.join(dir.path, 'tokens.txt')), progress: false);
+        await part.rename(AppStorage.join(dir.path, 'model.onnx'));
+        await File(AppStorage.join(dir.path, 'voice.json'))
+            .writeAsString(jsonEncode({'model': 'model.onnx', 'tokens': 'tokens.txt', 'espeak': 'vi'}));
+      } else {
+        await _fetch(client, v.id, v.url, part);
+        _downloads[v.id] = const SherpaDownload(extracting: true);
+        notifyListeners();
+        final archive = part.path;
+        final out = dir.path;
+        await Isolate.run(() => extractSherpaVoice(archive, out));
       }
-      if (_cancel.contains(v.id)) throw const _Cancelled();
-      _downloads[v.id] = const SherpaDownload(extracting: true);
-      notifyListeners();
-      final archive = part.path;
-      final out = dir.path;
-      await Isolate.run(() => extractSherpaVoice(archive, out));
       final files = await _readManifest(dir);
       if (files == null) throw const FormatException('voice.json');
       _installed[v.id] = files;
@@ -257,6 +301,32 @@ class SherpaVoiceManager extends ChangeNotifier {
       _cancel.remove(v.id);
       notifyListeners();
     }
+  }
+
+  /// Tải [url] vào [out], báo tiến độ (nếu [progress]) cho giọng [id].
+  Future<void> _fetch(HttpClient client, String id, String url, File out, {bool progress = true}) async {
+    final res = await (await client.getUrl(Uri.parse(url))).close();
+    if (res.statusCode != 200) throw HttpException('HTTP ${res.statusCode}');
+    final total = res.contentLength;
+    final sink = out.openWrite();
+    var got = 0;
+    var last = DateTime.now();
+    try {
+      await for (final chunk in res) {
+        if (_cancel.contains(id)) throw const _Cancelled();
+        sink.add(chunk);
+        got += chunk.length;
+        final now = DateTime.now();
+        if (progress && now.difference(last).inMilliseconds > 200) {
+          last = now;
+          _downloads[id] = SherpaDownload(progress: total > 0 ? got / total : null);
+          notifyListeners();
+        }
+      }
+    } finally {
+      await sink.close();
+    }
+    if (_cancel.contains(id)) throw const _Cancelled();
   }
 
   void cancel(String id) {
