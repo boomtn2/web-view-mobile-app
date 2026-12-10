@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:webview/core/storage/app_storage.dart';
 import 'package:webview/features/tts/data/sherpa/sherpa_tts.dart';
 import 'package:webview/features/tts/data/sherpa/sherpa_voices.dart';
 import 'package:webview/features/tts/data/tts_engine.dart';
@@ -69,6 +70,18 @@ class _FakeSynth implements SherpaSynthesizer {
   void dispose() {}
 }
 
+/// Asset đọc thẳng từ thư mục dự án, đếm số lần đọc.
+class _DiskAssets extends CachingAssetBundle {
+  final loaded = <String>[];
+
+  @override
+  Future<ByteData> load(String key) async {
+    loaded.add(key);
+    final bytes = await File(key).readAsBytes();
+    return ByteData.sublistView(bytes);
+  }
+}
+
 /// Danh sách giọng giả: [installedIds] coi như đã tải.
 class _FakeVoices extends SherpaVoiceManager {
   _FakeVoices(this.installedIds);
@@ -87,7 +100,7 @@ class _FakeVoices extends SherpaVoiceManager {
   ];
 
   @override
-  SherpaModelFiles? files(String id) =>
+  Future<SherpaModelFiles?> prepare(String id) async =>
       isInstalled(id) ? SherpaModelFiles(model: '$id.onnx', tokens: 'tokens.txt', espeakVoice: 'vi') : null;
 
   @override
@@ -269,6 +282,40 @@ void main() {
       expect(engine.activeSherpaVoice, other);
       expect(synth.loaded, ['$other.onnx']);
     });
+  });
+
+  test('giọng có sẵn trong app: chép từ asset ra máy một lần, lần sau dùng luôn', () async {
+    final root = Directory.systemTemp.createTempSync('sherpa_root');
+    addTearDown(() => root.deleteSync(recursive: true));
+    AppStorage.overrideRoot(root);
+    final bundled = sherpaVietnameseVoices.where((v) => v.bundled).toList();
+    expect(bundled, hasLength(3));
+
+    final assets = _DiskAssets();
+    final m = SherpaVoiceManager(assets: assets);
+    await m.init();
+    expect(m.installed.map((v) => v.id), bundled.map((v) => v.id), reason: 'giọng có sẵn dùng được ngay');
+    for (final v in bundled) {
+      final files = await m.prepare(v.id);
+      expect(files, isNotNull, reason: v.id);
+      expect(File(files!.model).lengthSync(), greaterThan(5 << 20));
+      expect(File(files.tokens).existsSync(), isTrue);
+      expect(files.espeakVoice, 'vi');
+    }
+    final copies = assets.loaded.length;
+
+    // Mở lại app: không chép lại.
+    final again = SherpaVoiceManager(assets: assets);
+    final files = await again.prepare(bundled.first.id);
+    expect(files, isNotNull);
+    expect(assets.loaded.length, copies);
+
+    // Giọng có sẵn không xoá được; giọng tải thêm chưa tải thì chưa dùng được.
+    await again.remove(bundled.first.id);
+    expect(again.isInstalled(bundled.first.id), isTrue);
+    final extra = sherpaVietnameseVoices.firstWhere((v) => !v.bundled);
+    expect(again.isInstalled(extra.id), isFalse);
+    expect(await again.prepare(extra.id), isNull);
   });
 
   test('giải nén gói giọng: chỉ lấy mô hình, tokens; ghi voice.json', () async {

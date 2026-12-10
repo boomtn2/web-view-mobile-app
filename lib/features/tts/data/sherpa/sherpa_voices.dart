@@ -5,29 +5,47 @@ import 'dart:isolate';
 
 import 'package:archive/archive.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:piper_phonemize/piper_phonemize.dart' show extractEspeakNgData;
 
 import '../../../../core/storage/app_storage.dart';
 
-/// Một giọng tiếng Việt của sherpa-onnx (mô hình Piper/VITS) tải về máy.
+/// Một giọng tiếng Việt của sherpa-onnx (mô hình Piper/VITS): có sẵn trong app
+/// ([bundled], nằm ở `assets/tts/<id>/`) hoặc tải về máy.
 class SherpaVoice {
-  const SherpaVoice({required this.id, required this.name, required this.sizeMb, this.recommended = false});
+  const SherpaVoice({
+    required this.id,
+    required this.name,
+    required this.sizeMb,
+    this.recommended = false,
+    this.bundled = false,
+  });
 
   /// Tên gói trên trang phát hành tts-models của sherpa-onnx.
   final String id;
   final String name;
   final int sizeMb;
   final bool recommended;
+  final bool bundled;
+
+  String get assetDir => 'assets/tts/$id';
 
   String get url => 'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/$id.tar.bz2';
 }
 
-/// Giọng tiếng Việt tải được. Giọng đầu là giọng mặc định khi máy không có giọng Việt.
+/// Giọng tiếng Việt. Giọng đầu là giọng mặc định khi máy không có giọng Việt.
+/// Ba giọng int8 có sẵn trong app (khai báo asset trong pubspec.yaml); bản HQ tải thêm.
 const sherpaVietnameseVoices = [
-  SherpaVoice(id: 'vits-piper-vi_VN-vais1000-medium-int8', name: 'VAIS1000', sizeMb: 21, recommended: true),
+  SherpaVoice(
+    id: 'vits-piper-vi_VN-vais1000-medium-int8',
+    name: 'VAIS1000',
+    sizeMb: 19,
+    recommended: true,
+    bundled: true,
+  ),
+  SherpaVoice(id: 'vits-piper-vi_VN-25hours_single-low-int8', name: '25hours', sizeMb: 19, bundled: true),
+  SherpaVoice(id: 'vits-piper-vi_VN-vivos-x_low-int8', name: 'VIVOS', sizeMb: 10, bundled: true),
   SherpaVoice(id: 'vits-piper-vi_VN-vais1000-medium', name: 'VAIS1000 HQ', sizeMb: 64),
-  SherpaVoice(id: 'vits-piper-vi_VN-25hours_single-low', name: '25hours', sizeMb: 64),
-  SherpaVoice(id: 'vits-piper-vi_VN-vivos-x_low', name: 'VIVOS', sizeMb: 32),
 ];
 
 SherpaVoice? sherpaVoiceById(String id) {
@@ -61,15 +79,23 @@ class _Cancelled implements Exception {
   const _Cancelled();
 }
 
-/// Quản lý giọng sherpa-onnx trên máy: tải, giải nén, xoá.
+/// Quản lý giọng sherpa-onnx trên máy: giọng có sẵn trong app, tải, giải nén, xoá.
 ///
 /// Mỗi giọng nằm ở `<app support>/sherpa_tts/<id>/` với file `voice.json`
 /// ghi tên file mô hình. Chỉ giữ file mô hình và tokens: dữ liệu phiên âm
 /// espeak-ng lấy từ gói piper_phonemize (dùng chung cho mọi giọng).
+///
+/// Giọng có sẵn ([SherpaVoice.bundled]) được chép từ asset ra thư mục trên
+/// lần đầu dùng (sherpa-onnx cần đường dẫn file thật).
 class SherpaVoiceManager extends ChangeNotifier {
-  SherpaVoiceManager({HttpClient Function()? httpClient}) : _httpClient = httpClient ?? HttpClient.new;
+  SherpaVoiceManager({HttpClient Function()? httpClient, this._assets}) : _httpClient = httpClient ?? HttpClient.new;
+
+  /// Tăng khi đổi file giọng có sẵn trong app: chép lại bản mới.
+  static const bundleVersion = 1;
 
   final HttpClient Function() _httpClient;
+  final AssetBundle? _assets;
+  final _copying = <String, Future<SherpaModelFiles>>{};
 
   final _installed = <String, SherpaModelFiles>{};
   final _downloads = <String, SherpaDownload>{};
@@ -78,16 +104,51 @@ class SherpaVoiceManager extends ChangeNotifier {
   Future<void>? _init;
   Future<String>? _espeak;
 
-  /// Giọng đã cài, theo thứ tự trong [sherpaVietnameseVoices].
+  /// Giọng dùng được ngay (có sẵn trong app hoặc đã tải), theo thứ tự trong [sherpaVietnameseVoices].
   List<SherpaVoice> get installed => [
     for (final v in sherpaVietnameseVoices)
-      if (_installed.containsKey(v.id)) v,
+      if (isInstalled(v.id)) v,
   ];
 
-  bool isInstalled(String id) => _installed.containsKey(id);
+  bool isInstalled(String id) => (sherpaVoiceById(id)?.bundled ?? false) || _installed.containsKey(id);
   SherpaDownload? download(String id) => _downloads[id];
   String? error(String id) => _errors[id];
-  SherpaModelFiles? files(String id) => _installed[id];
+
+  /// File của giọng [id], chép từ asset nếu là giọng có sẵn chưa chép. Null nếu chưa tải.
+  Future<SherpaModelFiles?> prepare(String id) async {
+    await init();
+    final ready = _installed[id];
+    if (ready != null) return ready;
+    final v = sherpaVoiceById(id);
+    if (v == null || !v.bundled) return null;
+    try {
+      final files = await (_copying[id] ??= _copyBundled(v));
+      _installed[id] = files;
+      return files;
+    } finally {
+      _copying.remove(id);
+    }
+  }
+
+  Future<SherpaModelFiles> _copyBundled(SherpaVoice v) async {
+    final assets = _assets ?? rootBundle;
+    final dir = Directory(AppStorage.join((await _root()).path, v.id));
+    if (await dir.exists()) await dir.delete(recursive: true);
+    await dir.create(recursive: true);
+    final manifest = await assets.loadString('${v.assetDir}/voice.json', cache: false);
+    final j = jsonDecode(manifest) as Map;
+    for (final name in {'${j['model']}', '${j['tokens']}'}) {
+      final data = await assets.load('${v.assetDir}/$name');
+      await File(AppStorage.join(dir.path, name))
+          .writeAsBytes(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes), flush: true);
+    }
+    // Ghi sau cùng: thiếu 2 file này nghĩa là lần chép trước bị ngắt.
+    await File(AppStorage.join(dir.path, 'voice.json')).writeAsString(manifest);
+    await File(AppStorage.join(dir.path, '.bundle')).writeAsString('$bundleVersion');
+    final files = await _readManifest(dir);
+    if (files == null) throw const FormatException('voice.json');
+    return files;
+  }
 
   Future<void> init() => _init ??= _scan();
 
@@ -97,7 +158,12 @@ class SherpaVoiceManager extends ChangeNotifier {
     try {
       final root = await _root();
       for (final v in sherpaVietnameseVoices) {
-        final files = await _readManifest(Directory(AppStorage.join(root.path, v.id)));
+        final dir = Directory(AppStorage.join(root.path, v.id));
+        if (v.bundled) {
+          final marker = File(AppStorage.join(dir.path, '.bundle'));
+          if (!await marker.exists() || (await marker.readAsString()).trim() != '$bundleVersion') continue;
+        }
+        final files = await _readManifest(dir);
         if (files != null) _installed[v.id] = files;
       }
     } catch (e) {
@@ -138,7 +204,7 @@ class SherpaVoiceManager extends ChangeNotifier {
 
   /// Tải và cài giọng [v]. Lỗi được ghi vào [error].
   Future<void> install(SherpaVoice v) async {
-    if (_downloads.containsKey(v.id) || isInstalled(v.id)) return;
+    if (v.bundled || _downloads.containsKey(v.id) || isInstalled(v.id)) return;
     _errors.remove(v.id);
     _cancel.remove(v.id);
     _downloads[v.id] = const SherpaDownload(progress: 0);
@@ -197,7 +263,9 @@ class SherpaVoiceManager extends ChangeNotifier {
     if (_downloads.containsKey(id)) _cancel.add(id);
   }
 
+  /// Xoá giọng đã tải (giọng có sẵn trong app thì không xoá được).
   Future<void> remove(String id) async {
+    if (sherpaVoiceById(id)?.bundled ?? false) return;
     _installed.remove(id);
     notifyListeners();
     final root = await _root();

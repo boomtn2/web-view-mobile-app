@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 /// Thư mục dữ liệu của app và tiện ích đọc/ghi file JSON.
@@ -10,6 +11,10 @@ class AppStorage {
   static Directory? _root;
 
   static Future<Directory> root() async => _root ??= await getApplicationSupportDirectory();
+
+  /// Dùng thư mục khác thay cho thư mục của app (test).
+  @visibleForTesting
+  static void overrideRoot(Directory dir) => _root = dir;
 
   /// Thư mục con (tạo nếu chưa có).
   static Future<Directory> dir(String name) async {

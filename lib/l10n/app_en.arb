@@ -334,7 +334,7 @@
   "audioBook": "Audiobook",
   "speedLabel": "Speed",
   "sherpaVoicesTitle": "Offline AI voices",
-  "sherpaVoicesHint": "Download a Vietnamese voice to read without internet. If this device has no Vietnamese voice, the app uses a downloaded one.",
+  "sherpaVoicesHint": "Reads Vietnamese without internet. If this device has no Vietnamese voice, the app uses an AI voice.",
   "sherpaRecommended": "recommended",
   "sherpaSize": "{size} MB",
   "sherpaInstalled": "Downloaded · {size} MB",
@@ -347,5 +347,6 @@
   "sherpaDelete": "Delete voice",
   "voiceAutoSubtitle": "Device voice if available, otherwise a downloaded AI voice",
   "ttsSherpaVoiceMissing": "The selected AI voice isn't downloaded, using the default voice.",
-  "ttsSherpaLoadFailed": "Couldn't load the AI voice: {error}"
+  "ttsSherpaLoadFailed": "Couldn't load the AI voice: {error}",
+  "sherpaBundled": "Built into the app"
 }

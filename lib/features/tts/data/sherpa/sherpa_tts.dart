@@ -101,7 +101,7 @@ class SherpaTts {
   Future<void> use(String voiceId, {required double speed}) async {
     _speed = speed.clamp(0.3, 3.0);
     if (_voiceId == voiceId) return;
-    final files = voices.files(voiceId);
+    final files = await voices.prepare(voiceId);
     if (files == null) throw StateError('voice $voiceId not installed');
     final s = await _synthesizer();
     await s.load(files, espeakDir: await voices.espeakDataDir());

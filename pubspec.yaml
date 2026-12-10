@@ -80,6 +80,10 @@ flutter:
     - plugins/
     - plugins/wikicv/
     - plugins/novel543/
+    # Giọng đọc tiếng Việt sherpa-onnx (Piper int8) có sẵn trong app.
+    - assets/tts/vits-piper-vi_VN-vais1000-medium-int8/
+    - assets/tts/vits-piper-vi_VN-25hours_single-low-int8/
+    - assets/tts/vits-piper-vi_VN-vivos-x_low-int8/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

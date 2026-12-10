@@ -433,6 +433,9 @@ class _SherpaVoices extends StatelessWidget {
           ),
         ],
       );
+    } else if (v.bundled) {
+      subtitle = l10n.sherpaBundled;
+      trailing = const SizedBox.shrink();
     } else if (installed) {
       subtitle = l10n.sherpaInstalled(v.sizeMb);
       trailing = IconButton(

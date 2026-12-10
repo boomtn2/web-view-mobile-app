@@ -898,7 +898,7 @@
   "audioBook": "Truyện audio",
   "speedLabel": "Tốc độ",
   "sherpaVoicesTitle": "Giọng AI offline",
-  "sherpaVoicesHint": "Tải giọng tiếng Việt về máy để đọc không cần mạng. Khi máy không có giọng Việt, app tự dùng giọng đã tải.",
+  "sherpaVoicesHint": "Đọc tiếng Việt không cần mạng. Khi máy không có giọng Việt, app tự dùng giọng AI.",
   "sherpaRecommended": "khuyên dùng",
   "sherpaSize": "{size} MB",
   "@sherpaSize": {
@@ -946,5 +946,6 @@
         "type": "Object"
       }
     }
-  }
+  },
+  "sherpaBundled": "Có sẵn trong app"
 }
