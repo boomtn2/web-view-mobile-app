@@ -87,6 +87,9 @@ const _nghiVoices = {
 };
 
 final nghiTtsVoices = [
+  // Bản nén int8 có sẵn trong app (assets/tts/nghitts-*-int8) để thử ngay, không cần tải.
+  const SherpaVoice(id: 'nghitts-ngocngan3701-int8', name: 'Ngọc Ngạn · int8', sizeMb: 19, bundled: true),
+  const SherpaVoice(id: 'nghitts-banmai-int8', name: 'Ban Mai · int8', sizeMb: 19, bundled: true),
   for (final e in _nghiVoices.entries)
     SherpaVoice(
       id: 'nghitts-${e.key}',

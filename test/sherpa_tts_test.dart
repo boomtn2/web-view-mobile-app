@@ -291,8 +291,10 @@ void main() {
     final root = Directory.systemTemp.createTempSync('sherpa_root');
     addTearDown(() => root.deleteSync(recursive: true));
     AppStorage.overrideRoot(root);
-    final bundled = sherpaVietnameseVoices.where((v) => v.bundled).toList();
-    expect(bundled, hasLength(3));
+    // 3 giọng chính + 2 giọng NGHI-TTS (bản debug, test chạy ở chế độ debug).
+    expect(sherpaVietnameseVoices.where((v) => v.bundled), hasLength(3));
+    final bundled = sherpaVoiceCatalog.where((v) => v.bundled).toList();
+    expect(bundled, hasLength(5));
 
     final assets = _DiskAssets();
     final m = SherpaVoiceManager(assets: assets);
@@ -361,7 +363,8 @@ void main() {
     expect(File('${root.path}/sherpa_tts/$bad.part').existsSync(), isFalse);
 
     // Danh mục: 27 giọng NGHI-TTS, chỉ có ở bản debug (test chạy ở chế độ debug).
-    expect(nghiTtsVoices, hasLength(27));
+    expect(nghiTtsVoices, hasLength(29));
+    expect(nghiTtsVoices.where((v) => v.bundled), hasLength(2));
     expect(sherpaVoiceById('nghitts-ngocngan3701')?.name, 'Ngọc Ngạn');
   });
 
