@@ -761,7 +761,7 @@
   "voiceNeedsNetwork": "cần mạng",
   "errTtsStart": "Không khởi động được máy đọc. Kiểm tra \"Chuyển văn bản thành giọng nói\" trong Cài đặt.",
   "ttsNoChineseVoice": "Máy chưa có giọng tiếng Trung, đang dùng giọng mặc định.",
-  "ttsNoVietnameseVoice": "Máy chưa có giọng tiếng Việt. Vào Cài đặt > Chuyển văn bản thành giọng nói để tải giọng.",
+  "ttsNoVietnameseVoice": "Máy chưa có giọng tiếng Việt. Mở Giọng đọc để tải giọng AI offline, hoặc tải giọng trong Cài đặt > Chuyển văn bản thành giọng nói.",
   "noListenHistory": "Chưa nghe truyện nào.\nMở một chương, chạm giữa màn hình rồi bấm biểu tượng tai nghe.",
   "chapterStart": "đầu chương",
   "paragraphPositionLower": "đoạn {n}/{total}",
@@ -896,5 +896,55 @@
   "previousTrack": "Bài trước",
   "nextTrack": "Bài sau",
   "audioBook": "Truyện audio",
-  "speedLabel": "Tốc độ"
+  "speedLabel": "Tốc độ",
+  "sherpaVoicesTitle": "Giọng AI offline",
+  "sherpaVoicesHint": "Tải giọng tiếng Việt về máy để đọc không cần mạng. Khi máy không có giọng Việt, app tự dùng giọng đã tải.",
+  "sherpaRecommended": "khuyên dùng",
+  "sherpaSize": "{size} MB",
+  "@sherpaSize": {
+    "placeholders": {
+      "size": {
+        "type": "Object"
+      }
+    }
+  },
+  "sherpaInstalled": "Đã tải · {size} MB",
+  "@sherpaInstalled": {
+    "placeholders": {
+      "size": {
+        "type": "Object"
+      }
+    }
+  },
+  "sherpaDownloading": "Đang tải {percent}%",
+  "@sherpaDownloading": {
+    "placeholders": {
+      "percent": {
+        "type": "Object"
+      }
+    }
+  },
+  "sherpaDownloadingUnknown": "Đang tải…",
+  "sherpaExtracting": "Đang giải nén…",
+  "sherpaDownloadFailed": "Tải lỗi: {error}",
+  "@sherpaDownloadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  },
+  "sherpaDownload": "Tải giọng",
+  "sherpaCancel": "Huỷ tải",
+  "sherpaDelete": "Xoá giọng",
+  "voiceAutoSubtitle": "Giọng của máy nếu có, không thì giọng AI đã tải",
+  "ttsSherpaVoiceMissing": "Giọng AI đã chọn chưa được tải, đang dùng giọng mặc định.",
+  "ttsSherpaLoadFailed": "Không nạp được giọng AI: {error}",
+  "@ttsSherpaLoadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "Object"
+      }
+    }
+  }
 }

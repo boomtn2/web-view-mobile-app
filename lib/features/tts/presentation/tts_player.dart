@@ -553,6 +553,7 @@ class TtsPlayer extends Cubit<TtsState> {
       await s.cancel();
     }
     await _engine.stop();
+    await _engine.dispose();
     await _store.flush();
     return super.close();
   }

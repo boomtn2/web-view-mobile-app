@@ -46,6 +46,9 @@ dependencies:
   audio_service: ^0.18.19
   audio_session: ^0.2.4
   just_audio: ^0.10.6
+  sherpa_onnx: ^2.0.4
+  archive: ^4.7.1
+  piper_phonemize: ^1.6.1
 
 dev_dependencies:
   flutter_test:

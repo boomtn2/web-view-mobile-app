@@ -1,0 +1,244 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:isolate';
+
+import 'package:archive/archive.dart';
+import 'package:flutter/foundation.dart';
+import 'package:piper_phonemize/piper_phonemize.dart' show extractEspeakNgData;
+
+import '../../../../core/storage/app_storage.dart';
+
+/// Một giọng tiếng Việt của sherpa-onnx (mô hình Piper/VITS) tải về máy.
+class SherpaVoice {
+  const SherpaVoice({required this.id, required this.name, required this.sizeMb, this.recommended = false});
+
+  /// Tên gói trên trang phát hành tts-models của sherpa-onnx.
+  final String id;
+  final String name;
+  final int sizeMb;
+  final bool recommended;
+
+  String get url => 'https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/$id.tar.bz2';
+}
+
+/// Giọng tiếng Việt tải được. Giọng đầu là giọng mặc định khi máy không có giọng Việt.
+const sherpaVietnameseVoices = [
+  SherpaVoice(id: 'vits-piper-vi_VN-vais1000-medium-int8', name: 'VAIS1000', sizeMb: 21, recommended: true),
+  SherpaVoice(id: 'vits-piper-vi_VN-vais1000-medium', name: 'VAIS1000 HQ', sizeMb: 64),
+  SherpaVoice(id: 'vits-piper-vi_VN-25hours_single-low', name: '25hours', sizeMb: 64),
+  SherpaVoice(id: 'vits-piper-vi_VN-vivos-x_low', name: 'VIVOS', sizeMb: 32),
+];
+
+SherpaVoice? sherpaVoiceById(String id) {
+  for (final v in sherpaVietnameseVoices) {
+    if (v.id == id) return v;
+  }
+  return null;
+}
+
+/// Đường dẫn các file của một giọng đã cài.
+class SherpaModelFiles {
+  const SherpaModelFiles({required this.model, required this.tokens, required this.espeakVoice});
+
+  final String model;
+  final String tokens;
+
+  /// Giọng espeak-ng dùng để phiên âm ('vi').
+  final String espeakVoice;
+}
+
+/// Tình trạng tải một giọng.
+class SherpaDownload {
+  const SherpaDownload({this.progress, this.extracting = false});
+
+  /// 0..1, null = chưa biết dung lượng.
+  final double? progress;
+  final bool extracting;
+}
+
+class _Cancelled implements Exception {
+  const _Cancelled();
+}
+
+/// Quản lý giọng sherpa-onnx trên máy: tải, giải nén, xoá.
+///
+/// Mỗi giọng nằm ở `<app support>/sherpa_tts/<id>/` với file `voice.json`
+/// ghi tên file mô hình. Chỉ giữ file mô hình và tokens: dữ liệu phiên âm
+/// espeak-ng lấy từ gói piper_phonemize (dùng chung cho mọi giọng).
+class SherpaVoiceManager extends ChangeNotifier {
+  SherpaVoiceManager({HttpClient Function()? httpClient}) : _httpClient = httpClient ?? HttpClient.new;
+
+  final HttpClient Function() _httpClient;
+
+  final _installed = <String, SherpaModelFiles>{};
+  final _downloads = <String, SherpaDownload>{};
+  final _errors = <String, String>{};
+  final _cancel = <String>{};
+  Future<void>? _init;
+  Future<String>? _espeak;
+
+  /// Giọng đã cài, theo thứ tự trong [sherpaVietnameseVoices].
+  List<SherpaVoice> get installed => [
+    for (final v in sherpaVietnameseVoices)
+      if (_installed.containsKey(v.id)) v,
+  ];
+
+  bool isInstalled(String id) => _installed.containsKey(id);
+  SherpaDownload? download(String id) => _downloads[id];
+  String? error(String id) => _errors[id];
+  SherpaModelFiles? files(String id) => _installed[id];
+
+  Future<void> init() => _init ??= _scan();
+
+  Future<Directory> _root() => AppStorage.dir('sherpa_tts');
+
+  Future<void> _scan() async {
+    try {
+      final root = await _root();
+      for (final v in sherpaVietnameseVoices) {
+        final files = await _readManifest(Directory(AppStorage.join(root.path, v.id)));
+        if (files != null) _installed[v.id] = files;
+      }
+    } catch (e) {
+      debugPrint('Sherpa: $e');
+    }
+    notifyListeners();
+  }
+
+  static Future<SherpaModelFiles?> _readManifest(Directory dir) async {
+    final f = File(AppStorage.join(dir.path, 'voice.json'));
+    if (!await f.exists()) return null;
+    final j = jsonDecode(await f.readAsString());
+    if (j is! Map) return null;
+    final model = File(AppStorage.join(dir.path, '${j['model']}'));
+    final tokens = File(AppStorage.join(dir.path, '${j['tokens']}'));
+    if (!await model.exists() || !await tokens.exists()) return null;
+    return SherpaModelFiles(model: model.path, tokens: tokens.path, espeakVoice: '${j['espeak'] ?? 'vi'}');
+  }
+
+  /// Thư mục dữ liệu espeak-ng (giải nén từ asset lần đầu dùng).
+  Future<String> espeakDataDir() => _espeak ??= _extractEspeak().catchError((Object e) {
+    _espeak = null;
+    throw e;
+  });
+
+  Future<String> _extractEspeak() async {
+    var dir = await extractEspeakNgData();
+    if (!_espeakComplete(dir)) {
+      // Lần trước bị ngắt giữa chừng: giải nén lại.
+      await Directory(dir).delete(recursive: true);
+      dir = await extractEspeakNgData();
+    }
+    return dir;
+  }
+
+  static bool _espeakComplete(String dir) =>
+      ['phontab', 'phondata', 'phonindex', 'intonations', 'vi_dict'].every((f) => File('$dir/$f').existsSync());
+
+  /// Tải và cài giọng [v]. Lỗi được ghi vào [error].
+  Future<void> install(SherpaVoice v) async {
+    if (_downloads.containsKey(v.id) || isInstalled(v.id)) return;
+    _errors.remove(v.id);
+    _cancel.remove(v.id);
+    _downloads[v.id] = const SherpaDownload(progress: 0);
+    notifyListeners();
+    final root = await _root();
+    final part = File(AppStorage.join(root.path, '${v.id}.tar.bz2.part'));
+    final dir = Directory(AppStorage.join(root.path, v.id));
+    final client = _httpClient();
+    try {
+      final res = await (await client.getUrl(Uri.parse(v.url))).close();
+      if (res.statusCode != 200) throw HttpException('HTTP ${res.statusCode}');
+      final total = res.contentLength;
+      final sink = part.openWrite();
+      var got = 0;
+      var last = DateTime.now();
+      try {
+        await for (final chunk in res) {
+          if (_cancel.contains(v.id)) throw const _Cancelled();
+          sink.add(chunk);
+          got += chunk.length;
+          final now = DateTime.now();
+          if (now.difference(last).inMilliseconds > 200) {
+            last = now;
+            _downloads[v.id] = SherpaDownload(progress: total > 0 ? got / total : null);
+            notifyListeners();
+          }
+        }
+      } finally {
+        await sink.close();
+      }
+      if (_cancel.contains(v.id)) throw const _Cancelled();
+      _downloads[v.id] = const SherpaDownload(extracting: true);
+      notifyListeners();
+      final archive = part.path;
+      final out = dir.path;
+      await Isolate.run(() => extractSherpaVoice(archive, out));
+      final files = await _readManifest(dir);
+      if (files == null) throw const FormatException('voice.json');
+      _installed[v.id] = files;
+    } on _Cancelled {
+      await _deleteQuietly(dir);
+    } catch (e) {
+      debugPrint('Sherpa download ${v.id}: $e');
+      _errors[v.id] = '$e';
+      await _deleteQuietly(dir);
+    } finally {
+      client.close(force: true);
+      await _deleteQuietly(part);
+      _downloads.remove(v.id);
+      _cancel.remove(v.id);
+      notifyListeners();
+    }
+  }
+
+  void cancel(String id) {
+    if (_downloads.containsKey(id)) _cancel.add(id);
+  }
+
+  Future<void> remove(String id) async {
+    _installed.remove(id);
+    notifyListeners();
+    final root = await _root();
+    await _deleteQuietly(Directory(AppStorage.join(root.path, id)));
+  }
+
+  static Future<void> _deleteQuietly(FileSystemEntity e) async {
+    try {
+      if (await e.exists()) await e.delete(recursive: true);
+    } catch (_) {}
+  }
+}
+
+/// Giải nén gói giọng `.tar.bz2` của sherpa-onnx vào [outDir], chỉ lấy file
+/// mô hình (.onnx), tokens.txt và cấu hình; bỏ qua espeak-ng-data đi kèm.
+/// Ghi `voice.json` khi xong. Chạy trong isolate riêng (giải nén bzip2 nặng).
+Future<void> extractSherpaVoice(String archive, String outDir) async {
+  final out = Directory(outDir);
+  if (await out.exists()) await out.delete(recursive: true);
+  await out.create(recursive: true);
+  String? model;
+  String? tokens;
+  String? config;
+  final entries = File(archive).openRead().transform(bzip2Codec.decoder).transform(tarCodec.decoder);
+  await for (final e in entries) {
+    if (!e.isFile || e.name.contains('espeak-ng-data/')) continue;
+    final name = e.name.split('/').last;
+    final keep = name.endsWith('.onnx') || name == 'tokens.txt' || name.endsWith('.onnx.json') || name == 'MODEL_CARD';
+    if (!keep) continue;
+    await e.writeToFile('$outDir/$name');
+    if (name.endsWith('.onnx')) model = name;
+    if (name == 'tokens.txt') tokens = name;
+    if (name.endsWith('.onnx.json')) config = name;
+  }
+  if (model == null || tokens == null) throw const FormatException('Gói giọng thiếu file mô hình');
+  var espeak = 'vi';
+  if (config != null) {
+    try {
+      final j = jsonDecode(await File('$outDir/$config').readAsString());
+      if (j case {'espeak': {'voice': final String v}} when v.isNotEmpty) espeak = v;
+    } catch (_) {}
+  }
+  await File('$outDir/voice.json').writeAsString(jsonEncode({'model': model, 'tokens': tokens, 'espeak': espeak}));
+}

@@ -62,8 +62,7 @@ import 'app_localizations_vi.dart';
 /// be consistent with the languages listed in the AppLocalizations.supportedLocales
 /// property.
 abstract class AppLocalizations {
-  AppLocalizations(String locale)
-    : localeName = intl.Intl.canonicalizedLocale(locale.toString());
+  AppLocalizations(String locale) : localeName = intl.Intl.canonicalizedLocale(locale.toString());
 
   final String localeName;
 
@@ -71,8 +70,7 @@ abstract class AppLocalizations {
     return Localizations.of<AppLocalizations>(context, AppLocalizations)!;
   }
 
-  static const LocalizationsDelegate<AppLocalizations> delegate =
-      _AppLocalizationsDelegate();
+  static const LocalizationsDelegate<AppLocalizations> delegate = _AppLocalizationsDelegate();
 
   /// A list of this localizations delegate along with the default localizations
   /// delegates.
@@ -83,17 +81,13 @@ abstract class AppLocalizations {
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
   /// of delegates is preferred or required.
-  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
-      <LocalizationsDelegate<dynamic>>[
-        delegate,
-        ...GlobalMaterialLocalizations.delegates,
-      ];
+  static const List<LocalizationsDelegate<dynamic>> localizationsDelegates = <LocalizationsDelegate<dynamic>>[
+    delegate,
+    ...GlobalMaterialLocalizations.delegates,
+  ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[
-    Locale('en'),
-    Locale('vi'),
-  ];
+  static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('vi')];
 
   /// No description provided for @appTitle.
   ///
@@ -1796,7 +1790,7 @@ abstract class AppLocalizations {
   /// No description provided for @ttsNoVietnameseVoice.
   ///
   /// In vi, this message translates to:
-  /// **'Máy chưa có giọng tiếng Việt. Vào Cài đặt > Chuyển văn bản thành giọng nói để tải giọng.'**
+  /// **'Máy chưa có giọng tiếng Việt. Mở Giọng đọc để tải giọng AI offline, hoặc tải giọng trong Cài đặt > Chuyển văn bản thành giọng nói.'**
   String get ttsNoVietnameseVoice;
 
   /// No description provided for @noListenHistory.
@@ -2092,10 +2086,99 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Tốc độ'**
   String get speedLabel;
+
+  /// No description provided for @sherpaVoicesTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giọng AI offline'**
+  String get sherpaVoicesTitle;
+
+  /// No description provided for @sherpaVoicesHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải giọng tiếng Việt về máy để đọc không cần mạng. Khi máy không có giọng Việt, app tự dùng giọng đã tải.'**
+  String get sherpaVoicesHint;
+
+  /// No description provided for @sherpaRecommended.
+  ///
+  /// In vi, this message translates to:
+  /// **'khuyên dùng'**
+  String get sherpaRecommended;
+
+  /// No description provided for @sherpaSize.
+  ///
+  /// In vi, this message translates to:
+  /// **'{size} MB'**
+  String sherpaSize(Object size);
+
+  /// No description provided for @sherpaInstalled.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã tải · {size} MB'**
+  String sherpaInstalled(Object size);
+
+  /// No description provided for @sherpaDownloading.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tải {percent}%'**
+  String sherpaDownloading(Object percent);
+
+  /// No description provided for @sherpaDownloadingUnknown.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tải…'**
+  String get sherpaDownloadingUnknown;
+
+  /// No description provided for @sherpaExtracting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang giải nén…'**
+  String get sherpaExtracting;
+
+  /// No description provided for @sherpaDownloadFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải lỗi: {error}'**
+  String sherpaDownloadFailed(Object error);
+
+  /// No description provided for @sherpaDownload.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải giọng'**
+  String get sherpaDownload;
+
+  /// No description provided for @sherpaCancel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Huỷ tải'**
+  String get sherpaCancel;
+
+  /// No description provided for @sherpaDelete.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá giọng'**
+  String get sherpaDelete;
+
+  /// No description provided for @voiceAutoSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giọng của máy nếu có, không thì giọng AI đã tải'**
+  String get voiceAutoSubtitle;
+
+  /// No description provided for @ttsSherpaVoiceMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giọng AI đã chọn chưa được tải, đang dùng giọng mặc định.'**
+  String get ttsSherpaVoiceMissing;
+
+  /// No description provided for @ttsSherpaLoadFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không nạp được giọng AI: {error}'**
+  String ttsSherpaLoadFailed(Object error);
 }
 
-class _AppLocalizationsDelegate
-    extends LocalizationsDelegate<AppLocalizations> {
+class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
   const _AppLocalizationsDelegate();
 
   @override
@@ -2104,8 +2187,7 @@ class _AppLocalizationsDelegate
   }
 
   @override
-  bool isSupported(Locale locale) =>
-      <String>['en', 'vi'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['en', 'vi'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;

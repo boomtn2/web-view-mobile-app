@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/paper/paper.dart';
+import '../data/sherpa/sherpa_voices.dart';
 import '../data/tts_engine.dart';
 import 'tts_player.dart';
 import '../../../l10n/l10n.dart';
@@ -263,12 +264,20 @@ class _TtsSettingsState extends State<_TtsSettings> {
   double? _pitch;
 
   @override
+  void initState() {
+    super.initState();
+    _player.engine.sherpaVoices.init();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final s = context.watch<TtsPlayer>().state;
     final textTheme = Theme.of(context).textTheme;
     final speed = _speed ?? s.prefs.speed;
     final pitch = _pitch ?? s.prefs.pitch;
-    final selected = s.prefs.voices[_language]?['name'];
+    final selectedVoice = s.prefs.voices[_language];
+    final selected = selectedVoice?['name'];
+    final selectedSherpa = selectedVoice?['engine'] == TtsVoice.sherpaEngine ? selected : null;
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8),
@@ -331,6 +340,7 @@ class _TtsSettingsState extends State<_TtsSettings> {
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(selected == null ? Icons.radio_button_checked : Icons.radio_button_unchecked),
                       title: Text(context.l10n.deviceDefault),
+                      subtitle: _language == 'vi' ? Text(context.l10n.voiceAutoSubtitle) : null,
                       onTap: () => _player.setVoice(_language, null),
                     ),
                     for (final v in voices)
@@ -351,9 +361,119 @@ class _TtsSettingsState extends State<_TtsSettings> {
                 );
               },
             ),
+            if (_language == 'vi') ...[
+              const Divider(),
+              _SherpaVoices(
+                manager: _player.engine.sherpaVoices,
+                selected: selectedSherpa,
+                onSelect: (id) => _player.setVoice('vi', id == null ? null : TtsVoice(id, 'vi-VN', sherpa: true)),
+              ),
+            ],
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Giọng sherpa-onnx tiếng Việt: tải, chọn, xoá.
+class _SherpaVoices extends StatelessWidget {
+  const _SherpaVoices({required this.manager, required this.selected, required this.onSelect});
+
+  final SherpaVoiceManager manager;
+
+  /// Giọng sherpa đang được chọn hẳn (null = không).
+  final String? selected;
+  final ValueChanged<String?> onSelect;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final textTheme = Theme.of(context).textTheme;
+    return ListenableBuilder(
+      listenable: manager,
+      builder: (context, _) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.sherpaVoicesTitle, style: textTheme.titleSmall),
+          const SizedBox(height: 4),
+          Text(l10n.sherpaVoicesHint, style: textTheme.bodySmall),
+          for (final v in sherpaVietnameseVoices) _tile(context, v),
+        ],
+      ),
+    );
+  }
+
+  Widget _tile(BuildContext context, SherpaVoice v) {
+    final l10n = context.l10n;
+    final installed = manager.isInstalled(v.id);
+    final download = manager.download(v.id);
+    final error = manager.error(v.id);
+    final title = v.recommended ? '${v.name} · ${l10n.sherpaRecommended}' : v.name;
+    final String subtitle;
+    final Widget trailing;
+    if (download != null) {
+      final p = download.progress;
+      subtitle = download.extracting
+          ? l10n.sherpaExtracting
+          : p == null
+          ? l10n.sherpaDownloadingUnknown
+          : l10n.sherpaDownloading((p * 100).round());
+      trailing = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox.square(
+            dimension: 20,
+            child: CircularProgressIndicator(strokeWidth: 2.5, value: download.extracting ? null : p),
+          ),
+          IconButton(
+            tooltip: l10n.sherpaCancel,
+            icon: const Icon(Icons.close),
+            onPressed: download.extracting ? null : () => manager.cancel(v.id),
+          ),
+        ],
+      );
+    } else if (installed) {
+      subtitle = l10n.sherpaInstalled(v.sizeMb);
+      trailing = IconButton(
+        tooltip: l10n.sherpaDelete,
+        icon: const Icon(Icons.delete_outline),
+        onPressed: () async {
+          if (selected == v.id) onSelect(null);
+          await manager.remove(v.id);
+        },
+      );
+    } else {
+      subtitle = error != null ? l10n.sherpaDownloadFailed(error) : l10n.sherpaSize(v.sizeMb);
+      trailing = IconButton(
+        tooltip: l10n.sherpaDownload,
+        icon: const Icon(Icons.download_outlined),
+        onPressed: () => manager.install(v),
+      );
+    }
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      leading: Icon(
+        !installed
+            ? Icons.cloud_download_outlined
+            : selected == v.id
+            ? Icons.radio_button_checked
+            : Icons.radio_button_unchecked,
+      ),
+      title: Text(title),
+      subtitle: Text(
+        subtitle,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: error != null && !installed && download == null ? const TextStyle(color: Paper.cinnabarDeep) : null,
+      ),
+      trailing: trailing,
+      onTap: installed
+          ? () => onSelect(v.id)
+          : download == null
+          ? () => manager.install(v)
+          : null,
     );
   }
 }

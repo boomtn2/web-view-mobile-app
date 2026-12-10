@@ -1,0 +1,285 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:just_audio/just_audio.dart';
+import 'package:webview/features/tts/data/sherpa/sherpa_tts.dart';
+import 'package:webview/features/tts/data/sherpa/sherpa_voices.dart';
+import 'package:webview/features/tts/data/tts_engine.dart';
+import 'package:webview/l10n/l10n.dart';
+
+/// Trình phát giả: ghi lại file được mở; test gọi [complete] khi "phát xong".
+class _FakePlayer extends Fake implements AudioPlayer {
+  final _state = StreamController<ProcessingState>.broadcast();
+  final opened = <String>[];
+  int plays = 0;
+
+  void complete() => _state.add(ProcessingState.completed);
+
+  @override
+  Stream<ProcessingState> get processingStateStream => _state.stream;
+
+  @override
+  Future<Duration?> setFilePath(String filePath, {Duration? initialPosition, bool preload = true, dynamic tag}) async {
+    opened.add(filePath);
+    _state.add(ProcessingState.ready);
+    return const Duration(seconds: 2);
+  }
+
+  @override
+  Future<void> play() async => plays++;
+
+  @override
+  Future<void> stop() async => _state.add(ProcessingState.idle);
+
+  @override
+  Future<void> dispose() async {}
+}
+
+/// Tổng hợp giả: ghi tên file theo nội dung để test biết mẩu nào đang phát.
+class _FakeSynth implements SherpaSynthesizer {
+  final texts = <String>[];
+  final speeds = <double>[];
+  final loaded = <String>[];
+  final failing = <String>{};
+  final silent = <String>{};
+  Completer<void>? gate;
+
+  @override
+  Future<void> load(SherpaModelFiles files, {required String espeakDir}) async => loaded.add(files.model);
+
+  @override
+  Future<double> synth(String text, {required double speed, required String outPath}) async {
+    texts.add(text);
+    speeds.add(speed);
+    await gate?.future;
+    if (failing.contains(text)) throw const FormatException('hỏng');
+    if (silent.contains(text)) return 0;
+    _paths[outPath] = text;
+    return 1.5;
+  }
+
+  final _paths = <String, String>{};
+
+  /// Nội dung của file đã tổng hợp.
+  String textOf(String path) => _paths[path] ?? '?';
+
+  @override
+  void dispose() {}
+}
+
+/// Danh sách giọng giả: [installedIds] coi như đã tải.
+class _FakeVoices extends SherpaVoiceManager {
+  _FakeVoices(this.installedIds);
+  final Set<String> installedIds;
+
+  @override
+  Future<void> init() async {}
+
+  @override
+  bool isInstalled(String id) => installedIds.contains(id);
+
+  @override
+  List<SherpaVoice> get installed => [
+    for (final v in sherpaVietnameseVoices)
+      if (installedIds.contains(v.id)) v,
+  ];
+
+  @override
+  SherpaModelFiles? files(String id) =>
+      isInstalled(id) ? SherpaModelFiles(model: '$id.onnx', tokens: 'tokens.txt', espeakVoice: 'vi') : null;
+
+  @override
+  Future<String> espeakDataDir() async => 'espeak';
+}
+
+Future<void> _settle() async {
+  for (var i = 0; i < 20; i++) {
+    await Future<void>.delayed(Duration.zero);
+  }
+}
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final voiceId = sherpaVietnameseVoices.first.id;
+
+  late _FakePlayer player;
+  late _FakeSynth synth;
+  late SherpaTts tts;
+  late int done;
+  late List<String> errors;
+
+  setUp(() {
+    player = _FakePlayer();
+    synth = _FakeSynth();
+    done = 0;
+    errors = [];
+    tts =
+        SherpaTts(
+            voices: _FakeVoices({voiceId}),
+            synthesizer: () async => synth,
+            player: () => player,
+            tempDir: () async => Directory.systemTemp,
+          )
+          ..onDone = (() => done++)
+          ..onError = errors.add;
+  });
+
+  List<String> played() => player.opened.map(synth.textOf).toList();
+
+  test('đọc lần lượt từng mẩu, mẩu sau tổng hợp sẵn khi mẩu trước đang phát', () async {
+    await tts.use(voiceId, speed: 1.25);
+    expect(synth.loaded, ['$voiceId.onnx']);
+    expect(await tts.enqueue('một'), isTrue);
+    await tts.enqueue('hai');
+    await _settle();
+    expect(synth.texts, ['một', 'hai']);
+    expect(synth.speeds, [1.25, 1.25]);
+    expect(played(), ['một']);
+
+    player.complete();
+    await _settle();
+    expect(done, 1);
+    expect(played(), ['một', 'hai']);
+
+    player.complete();
+    await _settle();
+    expect(done, 2);
+
+    // Nạp lại cùng giọng thì không nạp lại mô hình.
+    await tts.use(voiceId, speed: 1);
+    expect(synth.loaded, hasLength(1));
+  });
+
+  test('dừng thì bỏ hàng đợi cũ, kể cả mẩu đang tổng hợp dở', () async {
+    await tts.use(voiceId, speed: 1);
+    synth.gate = Completer<void>();
+    await tts.enqueue('cũ 1');
+    await tts.enqueue('cũ 2');
+    await _settle();
+    expect(synth.texts, ['cũ 1'], reason: 'mỗi lần chỉ tổng hợp một mẩu');
+
+    await tts.stop();
+    await tts.enqueue('mới');
+    synth.gate!.complete();
+    synth.gate = null;
+    await _settle();
+    expect(synth.texts, ['cũ 1', 'mới']);
+    expect(played(), ['mới']);
+    expect(done, 0);
+  });
+
+  test('mẩu không có chữ đọc được thì báo xong ngay; mẩu lỗi thì báo lỗi rồi đọc tiếp', () async {
+    await tts.use(voiceId, speed: 1);
+    synth.silent.add('...');
+    synth.failing.add('hỏng');
+    await tts.enqueue('...');
+    await tts.enqueue('hỏng');
+    await tts.enqueue('tốt');
+    await _settle();
+    expect(done, 1);
+    expect(errors, hasLength(1));
+    expect(played(), ['tốt']);
+  });
+
+  test('chưa chọn giọng thì từ chối đọc', () async {
+    expect(await tts.enqueue('x'), isFalse);
+  });
+
+  group('TtsEngine chọn giọng', () {
+    // Máy đọc giả của hệ thống: không có giọng tiếng Việt.
+    const channel = MethodChannel('flutter_tts');
+    final systemCalls = <String>[];
+    var systemHasVietnamese = false;
+    setUp(() {
+      systemCalls.clear();
+      systemHasVietnamese = false;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+        systemCalls.add(call.method);
+        return call.method == 'isLanguageAvailable' ? systemHasVietnamese : 1;
+      });
+    });
+    tearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null),
+    );
+
+    test('máy không có giọng Việt: tự dùng giọng sherpa đã tải', () async {
+      final engine = TtsEngine(
+        sherpa: SherpaTts(
+          voices: _FakeVoices({voiceId}),
+          synthesizer: () async => synth,
+          player: () => player,
+          tempDir: () async => Directory.systemTemp,
+        ),
+      );
+      final warning = await engine.configure(language: 'vi', speed: 1.5);
+      expect(warning, isNull);
+      expect(engine.activeSherpaVoice, voiceId);
+      expect(await engine.enqueue('xin chào'), isTrue);
+      await _settle();
+      expect(synth.texts, ['xin chào']);
+      expect(synth.speeds, [1.5]);
+    });
+
+    test('máy có giọng Việt: dùng giọng của máy dù đã tải giọng sherpa', () async {
+      systemHasVietnamese = true;
+      final engine = TtsEngine(
+        sherpa: SherpaTts(
+          voices: _FakeVoices({voiceId}),
+          synthesizer: () async => synth,
+          player: () => player,
+          tempDir: () async => Directory.systemTemp,
+        ),
+      );
+      expect(await engine.configure(language: 'vi'), isNull);
+      expect(engine.activeSherpaVoice, isNull);
+      await engine.enqueue('xin chào');
+      expect(systemCalls, containsAll(['setLanguage', 'speak']));
+      expect(synth.texts, isEmpty);
+    });
+
+    test('máy không có giọng Việt và chưa tải giọng nào: báo cho người dùng', () async {
+      final engine = TtsEngine(sherpaVoices: _FakeVoices({}));
+      final warning = await engine.configure(language: 'vi');
+      expect(warning, L10n.current.ttsNoVietnameseVoice);
+      expect(engine.activeSherpaVoice, isNull);
+      expect(await engine.enqueue('xin chào'), isTrue);
+      expect(systemCalls, contains('speak'));
+    });
+
+    test('chọn giọng sherpa chưa tải: dùng giọng mặc định và báo', () async {
+      final other = sherpaVietnameseVoices[1].id;
+      final engine = TtsEngine(sherpaVoices: _FakeVoices({}));
+      final warning = await engine.configure(language: 'vi', voice: TtsVoice(other, 'vi-VN', sherpa: true).toMap());
+      expect(warning, L10n.current.ttsSherpaVoiceMissing);
+    });
+
+    test('chọn hẳn giọng sherpa', () async {
+      final other = sherpaVietnameseVoices[2].id;
+      final engine = TtsEngine(
+        sherpa: SherpaTts(
+          voices: _FakeVoices({voiceId, other}),
+          synthesizer: () async => synth,
+          player: () => player,
+          tempDir: () async => Directory.systemTemp,
+        ),
+      );
+      await engine.configure(language: 'vi', voice: TtsVoice(other, 'vi-VN', sherpa: true).toMap());
+      expect(engine.activeSherpaVoice, other);
+      expect(synth.loaded, ['$other.onnx']);
+    });
+  });
+
+  test('giải nén gói giọng: chỉ lấy mô hình, tokens; ghi voice.json', () async {
+    final src = Platform.environment['SHERPA_TEST_ARCHIVE'];
+    if (src == null) return; // cần gói thật, chạy tay khi cần
+    final out = Directory.systemTemp.createTempSync('sherpa_voice');
+    await extractSherpaVoice(src, out.path);
+    final names = out.listSync().map((e) => e.uri.pathSegments.last).toSet();
+    expect(names, containsAll(['voice.json', 'tokens.txt']));
+    expect(names.any((n) => n.endsWith('.onnx')), isTrue);
+    expect(names.contains('espeak-ng-data'), isFalse);
+    out.deleteSync(recursive: true);
+  });
+}
