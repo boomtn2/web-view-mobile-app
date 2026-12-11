@@ -8,13 +8,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/routes.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/error_view.dart';
-import '../../../core/widgets/paper/paper.dart';
 import '../../audiobook/presentation/audio_book_player.dart';
-import '../../audiobook/presentation/audio_book_widgets.dart';
-import '../../library/presentation/library_cubit.dart';
 import '../../source/domain/book.dart';
 import '../../translate/data/translator.dart';
-import '../../translate/presentation/chatgpt_panel.dart';
 import '../../translate/presentation/codex_host_dialog.dart';
 import '../../translate/presentation/translate_cubit.dart';
 import '../../tts/presentation/tts_player.dart';
@@ -24,8 +20,11 @@ import 'reader_cubit.dart';
 import 'reader_settings_cubit.dart';
 import 'widgets/page_views.dart';
 import 'widgets/paginator.dart';
+import 'widgets/reader_menu.dart';
+import 'widgets/reader_panels.dart';
 import 'widgets/reader_style.dart';
 import 'widgets/settings_sheet.dart';
+import 'widgets/toc_drawer.dart';
 import '../../../l10n/l10n.dart';
 
 /// Đọc truyện: cuộn dọc, trượt ngang hoặc lật trang; toàn màn hình, chạm
@@ -33,6 +32,11 @@ import '../../../l10n/l10n.dart';
 ///
 /// Dữ liệu ở [ReaderCubit] / [TranslateCubit] / [ReaderSettingsCubit]; widget
 /// này chỉ giữ trạng thái hiển thị (menu, trang đang xem, kết quả chia trang).
+///
+/// Hiệu năng: trang này gần như không tự dựng lại. Trang sách nằm trong một
+/// [Builder] riêng chỉ lắng nghe dữ liệu nó vẽ; menu, thanh dịch, trình phát…
+/// là các widget con tự lắng nghe phần của mình (xem `widgets/`). Lật trang và
+/// mở/đóng menu đi qua [ValueNotifier], không `setState` cả màn hình.
 class ReaderPage extends StatefulWidget {
   const ReaderPage({super.key});
 
@@ -44,10 +48,13 @@ class _ReaderPageState extends State<ReaderPage> {
   ReaderCubit get _reader => context.read<ReaderCubit>();
   TranslateCubit get _translate => context.read<TranslateCubit>();
   ReaderSettingsCubit get _settings => context.read<ReaderSettingsCubit>();
+  TtsPlayer get _tts => context.read<TtsPlayer>();
 
   /// Vị trí hiện tại trong chương (0..1).
   late double _fraction = _reader.state.startFraction;
-  bool _menu = false;
+
+  /// Menu đang hiện.
+  final _menu = ValueNotifier<bool>(false);
 
   // Kết quả chia trang (chế độ trượt / lật), tính lại khi chữ hoặc khung đổi.
   List<TextPage> _pages = const [];
@@ -60,7 +67,13 @@ class _ReaderPageState extends State<ReaderPage> {
   /// Bản dịch đang được viết thêm: không lưu vị trí đọc (tính trên văn bản
   /// dở dang nên sai), không cho vuốt sang chương sau.
   bool _streaming = false;
+
+  /// Trang đang xem (chế độ trượt / lật).
   int _page = 0;
+
+  /// [_page] và số trang, cho thanh kéo trong menu.
+  final _position = ValueNotifier<ReaderPagePosition>((page: 0, count: 0));
+
   GlobalKey _viewKey = GlobalKey();
   String? _viewFor;
 
@@ -69,6 +82,7 @@ class _ReaderPageState extends State<ReaderPage> {
   double _bottomInset = 0;
 
   final _scaffoldKey = GlobalKey<ScaffoldState>();
+  late TtsState _lastTts;
 
   @override
   void initState() {
@@ -80,12 +94,14 @@ class _ReaderPageState extends State<ReaderPage> {
   @override
   void dispose() {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    _menu.dispose();
+    _position.dispose();
     super.dispose();
   }
 
   void _applySystemUi() {
     SystemChrome.setEnabledSystemUIMode(
-      _settings.state.fullscreen && !_menu ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
+      _settings.state.fullscreen && !_menu.value ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
     );
   }
 
@@ -100,15 +116,25 @@ class _ReaderPageState extends State<ReaderPage> {
     if (!_streaming) _reader.reportProgress(f);
   }
 
+  /// Báo trang đang xem cho menu. [later]: đang trong lúc dựng khung hình
+  /// (chia trang) thì đợi khung hình xong mới báo.
+  void _publishPosition({bool later = false}) {
+    void apply() {
+      if (mounted) _position.value = (page: _page, count: _pages.length);
+    }
+
+    later ? WidgetsBinding.instance.addPostFrameCallback((_) => apply()) : apply();
+  }
+
   // --- Điều khiển -------------------------------------------------------------
 
   void _setMenu(bool visible) {
-    setState(() => _menu = visible);
+    _menu.value = visible;
     _applySystemUi();
   }
 
   void _onTap(TapZone zone) {
-    if (_menu) return _setMenu(false);
+    if (_menu.value) return _setMenu(false);
     switch (zone) {
       case TapZone.menu:
         _setMenu(true);
@@ -140,10 +166,29 @@ class _ReaderPageState extends State<ReaderPage> {
     if (on && chapter != null) _translate.translate(chapter, _reader.source.language);
   }
 
-  // --- Nghe truyện -----------------------------------------------------------
+  void _onMenuAction(ReaderMenuAction action) {
+    final reader = _reader.state;
+    switch (action) {
+      case ReaderMenuAction.reload:
+        _reader.load(progress: _fraction, refresh: true);
+      case ReaderMenuAction.web:
+        openBrowser(context, url: reader.url, title: reader.chapter?.title ?? _reader.source.name);
+      case ReaderMenuAction.book:
+        final bookUrl = reader.bookUrl;
+        if (bookUrl != null) context.push(Routes.book(bookUrl, title: reader.bookTitle));
+      case ReaderMenuAction.prompt:
+        _editPrompt();
+      case ReaderMenuAction.engine:
+        _chooseEngine();
+      case ReaderMenuAction.codex:
+        _openCodexSettings();
+      case ReaderMenuAction.panel:
+        if (!_translate.state.enabled) _setTranslate(true);
+        _translate.setPanelOpen(true);
+    }
+  }
 
-  TtsPlayer get _tts => context.read<TtsPlayer>();
-  late TtsState _lastTts;
+  // --- Nghe truyện -----------------------------------------------------------
 
   /// Đoạn đầu tiên đang hiện trên màn hình (-1 = tiêu đề).
   int _currentParagraph() => switch (_viewKey.currentState) {
@@ -152,8 +197,8 @@ class _ReaderPageState extends State<ReaderPage> {
   };
 
   /// Đoạn trình phát đang đọc, nếu nó đang đọc đúng văn bản đang hiện.
-  int? _ttsParagraphFor(TtsState t, ChapterContent chapter, TranslateState translate) =>
-      t.active && t.chapterUrl == chapter.url && t.translated == translate.showingTranslation ? t.paragraph : null;
+  static int? _ttsParagraphFor(TtsState t, ChapterContent chapter, bool showingTranslation) =>
+      t.active && t.chapterUrl == chapter.url && t.translated == showingTranslation ? t.paragraph : null;
 
   /// Chương có file âm thanh: phát từ chương này, hết thì nối tiếp chương sau.
   void _listenAudio(ChapterContent chapter) {
@@ -214,12 +259,13 @@ class _ReaderPageState extends State<ReaderPage> {
       return;
     }
     if (_settings.state.mode == ReaderMode.scroll) return; // cuộn: ScrollReaderView tự theo
-    final p = _ttsParagraphFor(t, chapter, _translate.state);
+    final translated = _translate.state.showingTranslation;
+    final p = _ttsParagraphFor(t, chapter, translated);
     if (p == null || _pages.isEmpty) return;
     final target = pageOfParagraph(_pages, p);
     if (target == _page) return;
     // Chỉ lật theo khi người dùng đang ở trang có đoạn vừa đọc (không giật khi họ lật xem chỗ khác).
-    final before = _ttsParagraphFor(prev, chapter, _translate.state);
+    final before = _ttsParagraphFor(prev, chapter, translated);
     if (before != null && pageOfParagraph(_pages, before) != _page) return;
     switch (_viewKey.currentState) {
       case SlidePageViewState s when target == _page + 1:
@@ -237,6 +283,11 @@ class _ReaderPageState extends State<ReaderPage> {
     _setMenu(false);
     _reader.loadToc();
     _scaffoldKey.currentState?.openDrawer();
+  }
+
+  void _openAppearance() {
+    _setMenu(false);
+    showReaderSettingsSheet(context);
   }
 
   Future<void> _editPrompt() async {
@@ -296,35 +347,8 @@ class _ReaderPageState extends State<ReaderPage> {
 
   @override
   Widget build(BuildContext context) {
-    final settings = context.watch<ReaderSettingsCubit>().state;
-    final reader = context.watch<ReaderCubit>().state;
-    final translate = context.watch<TranslateCubit>().state;
-    // Chỉ dựng lại khi đoạn / chương đang nghe đổi, không theo từng mẩu câu.
-    final ttsHighlight = context.select(
-      (TtsPlayer p) => reader.chapter == null ? null : _ttsParagraphFor(p.state, reader.chapter!, translate),
-    );
-    final ttsActive = context.select((TtsPlayer p) => p.state.active);
-    final audioActive = context.select((AudioBookPlayer p) => p.state.active);
-    final theme = settings.theme;
-    final chapter = reader.chapter;
-
-    final Widget content;
-    if (reader.error != null) {
-      content = ColoredBox(
-        color: Theme.of(context).colorScheme.surface,
-        child: SafeArea(
-          child: ErrorView(
-            error: reader.error!,
-            onRetry: () => _reader.load(progress: _fraction),
-          ),
-        ),
-      );
-    } else if (chapter != null) {
-      content = _buildReader(settings, chapter, translate, ttsHighlight);
-    } else {
-      content = Center(child: CircularProgressIndicator(color: theme.secondaryText));
-    }
-
+    // Khung ngoài chỉ phụ thuộc màu nền; phần còn lại tự lắng nghe bên trong.
+    final theme = context.select((ReaderSettingsCubit c) => c.state.theme);
     return MultiBlocListener(
       listeners: [
         BlocListener<ReaderCubit, ReaderState>(
@@ -352,49 +376,44 @@ class _ReaderPageState extends State<ReaderPage> {
         child: Scaffold(
           key: _scaffoldKey,
           backgroundColor: theme.background,
-          drawer: _TocDrawer(onSelect: _reader.goTo),
+          drawer: ReaderTocDrawer(onSelect: _reader.goTo),
           onDrawerChanged: (open) {
             if (open) _reader.loadToc();
           },
           body: Column(
             children: [
-              if (translate.enabled && chapter != null)
-                SafeArea(
-                  bottom: false,
-                  child: _TranslateBar(chapter: chapter, onCodexSettings: _openCodexSettings),
-                ),
-              if (chapter?.audioUrl != null && !audioActive)
-                SafeArea(bottom: false, child: _AudioBanner(onListen: () => _listenAudio(chapter!))),
+              ReaderTopBanners(onCodexSettings: _openCodexSettings, onListenAudio: _listenAudio),
               Expanded(
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    content,
-                    if (settings.dim > 0)
-                      IgnorePointer(
-                        child: ColoredBox(color: Colors.black.withValues(alpha: settings.dim)),
-                      ),
-                    if (reader.loading && chapter != null)
-                      const Align(
-                        alignment: Alignment.topCenter,
-                        child: SafeArea(child: LinearProgressIndicator(minHeight: 2)),
-                      ),
-                    if (_menu) ..._buildMenu(settings, reader, translate),
+                    Builder(builder: _buildContent),
+                    const ReaderDimOverlay(),
+                    const ReaderLoadingBar(),
+                    ValueListenableBuilder<bool>(
+                      valueListenable: _menu,
+                      builder: (context, open, _) => open
+                          ? ReaderMenu(
+                              position: _position,
+                              fraction: _fraction,
+                              onClose: () => _setMenu(false),
+                              onListen: () {
+                                _setMenu(false);
+                                _listen();
+                              },
+                              onToggleTranslate: _setTranslate,
+                              onAction: _onMenuAction,
+                              onSeek: _seek,
+                              onOpenToc: _openToc,
+                              onAppearance: _openAppearance,
+                            )
+                          : const SizedBox.shrink(),
+                    ),
                   ],
                 ),
               ),
-              if (audioActive)
-                const SafeArea(
-                  top: false,
-                  child: Padding(padding: EdgeInsets.fromLTRB(8, 4, 8, 6), child: AudioBookBar()),
-                ),
-              if (ttsActive)
-                SafeArea(
-                  top: false,
-                  child: const Padding(padding: EdgeInsets.fromLTRB(8, 4, 8, 6), child: TtsPlayerBar()),
-                ),
-              if (translate.enabled && settings.translateEngine == TranslateEngine.chatgpt)
-                _ChatGptDock(open: translate.panelOpen),
+              const ReaderPlayerBars(),
+              const ReaderChatGptDock(),
             ],
           ),
         ),
@@ -402,18 +421,64 @@ class _ReaderPageState extends State<ReaderPage> {
     );
   }
 
-  Widget _buildReader(ReaderSettings s, ChapterContent chapter, TranslateState translate, int? ttsParagraph) {
-    final paragraphs = translate.paragraphsFor(chapter);
-    final streaming = translate.streaming;
+  /// Trang sách. Dựng lại chỉ khi cài đặt, chương, văn bản (bản dịch) hoặc
+  /// đoạn đang nghe đổi — không theo menu, tiến độ dịch hay lật trang.
+  Widget _buildContent(BuildContext context) {
+    final settings = context.watch<ReaderSettingsCubit>().state;
+    final error = context.select((ReaderCubit c) => c.state.error);
+    final chapter = context.select((ReaderCubit c) => c.state.chapter);
+    final (paragraphs, translated, streaming) = context.select((TranslateCubit c) {
+      final t = c.state;
+      return (chapter == null ? const <String>[] : t.paragraphsFor(chapter), t.showingTranslation, t.streaming);
+    });
+    // Chỉ dựng lại khi đoạn / chương đang nghe đổi, không theo từng mẩu câu.
+    final ttsParagraph = context.select(
+      (TtsPlayer p) => chapter == null ? null : _ttsParagraphFor(p.state, chapter, translated),
+    );
+
+    if (error != null) {
+      return ColoredBox(
+        color: Theme.of(context).colorScheme.surface,
+        child: SafeArea(
+          child: ErrorView(
+            error: error,
+            onRetry: () => _reader.load(progress: _fraction),
+          ),
+        ),
+      );
+    }
+    if (chapter == null) {
+      return Center(child: CircularProgressIndicator(color: settings.theme.secondaryText));
+    }
+    return _buildReader(
+      context,
+      settings,
+      chapter,
+      paragraphs: paragraphs,
+      translated: translated,
+      streaming: streaming,
+      ttsParagraph: ttsParagraph,
+    );
+  }
+
+  Widget _buildReader(
+    BuildContext context,
+    ReaderSettings s,
+    ChapterContent chapter, {
+    required List<String> paragraphs,
+    required bool translated,
+    required bool streaming,
+    required int? ttsParagraph,
+  }) {
     _streaming = streaming;
-    final mq = MediaQuery.of(context);
-    _topInset = math.max(_topInset, mq.padding.top);
-    _bottomInset = math.max(_bottomInset, mq.padding.bottom);
+    final padding = MediaQuery.paddingOf(context);
+    _topInset = math.max(_topInset, padding.top);
+    _bottomInset = math.max(_bottomInset, padding.bottom);
     final insets = EdgeInsets.only(top: _topInset + 16, bottom: _bottomInset + 8);
 
     // Chỉ dựng lại view khi đổi chương / chế độ / giữa bản gốc và bản dịch.
     // Bản dịch dài thêm thì giữ nguyên view để chỗ đang đọc đứng yên.
-    final viewFor = '${chapter.url}|${s.mode}|${translate.showingTranslation ? 'tr' : 'orig'}';
+    final viewFor = '${chapter.url}|${s.mode}|${translated ? 'tr' : 'orig'}';
     if (viewFor != _viewFor) {
       // Mới chuyển sang bản dịch dở: đọc từ đầu (vị trí cũ tính theo bản gốc).
       if (_viewFor != null && streaming) _fraction = 0;
@@ -475,8 +540,10 @@ class _ReaderPageState extends State<ReaderPage> {
             // Chỉ thêm chữ: các trang trước không đổi, giữ trang đang xem.
             _page = _page.clamp(0, math.max(0, _pages.length - 1));
           }
+          _publishPosition(later: true);
         }
         final pages = _pages;
+        final footerSuffix = streaming ? '+ · ${context.l10n.translatingShort}' : '';
 
         Widget item(BuildContext context, int i) => ReaderPageView(
           page: pages[i],
@@ -484,13 +551,14 @@ class _ReaderPageState extends State<ReaderPage> {
           geometry: geometry,
           theme: s.theme,
           footerLeft: chapter.title,
-          footerRight: streaming
-              ? '${i + 1}/${pages.length}+ · ${context.l10n.translatingShort}'
-              : '${i + 1}/${pages.length}',
+          footerRight: '${i + 1}/${pages.length}$footerSuffix',
           highlightParagraph: ttsParagraph,
         );
+
+        // Lật trang chỉ cập nhật vị trí, không dựng lại màn hình.
         void changed(int i) {
-          setState(() => _page = i);
+          _page = i;
+          _publishPosition();
           _onProgress(pages[i].startFraction);
         }
 
@@ -515,7 +583,7 @@ class _ReaderPageState extends State<ReaderPage> {
                 onPageChanged: changed,
                 onPastEnd: onPastEnd,
                 onBeforeStart: onBeforeStart,
-                edgeBuilder: (_, atEnd) => ChapterEdgePage(
+                edgeBuilder: (context, atEnd) => ChapterEdgePage(
                   theme: s.theme,
                   label: atEnd ? context.l10n.openingNextChapter : context.l10n.openingPrevChapter,
                 ),
@@ -528,413 +596,6 @@ class _ReaderPageState extends State<ReaderPage> {
           child: view,
         );
       },
-    );
-  }
-
-  List<Widget> _buildMenu(ReaderSettings s, ReaderState reader, TranslateState translate) {
-    final textTheme = Theme.of(context).textTheme;
-    final chapter = reader.chapter;
-    final bookUrl = reader.bookUrl;
-    final paged = s.mode != ReaderMode.scroll && _pages.length > 1;
-    return [
-      // Chạm ra ngoài menu để ẩn.
-      GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => _setMenu(false)),
-      Align(
-        alignment: Alignment.topCenter,
-        child: _MenuSheet(
-          atTop: true,
-          child: SafeArea(
-            bottom: false,
-            child: Row(
-              children: [
-                const BackButton(),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        reader.bookTitle.isEmpty ? context.l10n.readerTitle : reader.bookTitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: textTheme.titleMedium,
-                      ),
-                      if (chapter != null)
-                        Text(chapter.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: textTheme.bodySmall),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  tooltip: context.l10n.listen,
-                  icon: const Icon(Icons.headphones_outlined),
-                  onPressed: () {
-                    _setMenu(false);
-                    _listen();
-                  },
-                ),
-                IconButton(
-                  tooltip: translate.enabled
-                      ? context.l10n.translateOff
-                      : context.l10n.translateWith(s.translateEngine.label),
-                  isSelected: translate.enabled,
-                  icon: const Icon(Icons.translate),
-                  selectedIcon: const Icon(Icons.g_translate),
-                  onPressed: () => _setTranslate(!translate.enabled),
-                ),
-                PopupMenuButton<String>(
-                  onSelected: (v) {
-                    switch (v) {
-                      case 'reload':
-                        _reader.load(progress: _fraction, refresh: true);
-                      case 'web':
-                        openBrowser(context, url: reader.url, title: chapter?.title ?? _reader.source.name);
-                      case 'book':
-                        context.push(Routes.book(bookUrl!, title: reader.bookTitle));
-                      case 'prompt':
-                        _editPrompt();
-                      case 'engine':
-                        _chooseEngine();
-                      case 'codex':
-                        _openCodexSettings();
-                      case 'panel':
-                        if (!translate.enabled) _setTranslate(true);
-                        _translate.setPanelOpen(true);
-                    }
-                  },
-                  itemBuilder: (_) => [
-                    PopupMenuItem(value: 'reload', child: Text(context.l10n.reloadChapter)),
-                    PopupMenuItem(value: 'web', child: Text(context.l10n.openWebsite)),
-                    if (bookUrl != null) PopupMenuItem(value: 'book', child: Text(context.l10n.bookInfo)),
-                    PopupMenuItem(value: 'prompt', child: Text(context.l10n.editTranslatePrompt)),
-                    PopupMenuItem(
-                      value: 'engine',
-                      child: Text(context.l10n.translateEngineValue(s.translateEngine.label)),
-                    ),
-                    if (s.translateEngine == TranslateEngine.codex)
-                      PopupMenuItem(value: 'codex', child: Text(context.l10n.codexSettings)),
-                    if (s.translateEngine == TranslateEngine.chatgpt)
-                      PopupMenuItem(value: 'panel', child: Text(context.l10n.openChatgptLogin)),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-      Align(
-        alignment: Alignment.bottomCenter,
-        child: _MenuSheet(
-          atTop: false,
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    children: [
-                      PaperIconButton(
-                        tooltip: context.l10n.previousChapter,
-                        icon: Icons.skip_previous,
-                        onPressed: chapter?.prevUrl == null ? null : () => _reader.goTo(chapter!.prevUrl),
-                      ),
-                      Expanded(
-                        child: paged
-                            ? Slider(
-                                value: _page.clamp(0, _pages.length - 1).toDouble(),
-                                max: (_pages.length - 1).toDouble(),
-                                divisions: _pages.length - 1,
-                                label: context.l10n.pageOf(_page + 1, _pages.length),
-                                onChanged: (v) => setState(() => _page = v.round()),
-                                onChangeEnd: _seek,
-                              )
-                            : s.mode == ReaderMode.scroll
-                            ? Slider(
-                                value: _fraction.clamp(0, 1),
-                                onChanged: (v) {
-                                  setState(() => _fraction = v);
-                                  _seek(v);
-                                },
-                              )
-                            : const SizedBox.shrink(),
-                      ),
-                      PaperIconButton(
-                        tooltip: context.l10n.nextChapter,
-                        seed: 9,
-                        icon: Icons.skip_next,
-                        onPressed: chapter?.nextUrl == null ? null : () => _reader.goTo(chapter!.nextUrl),
-                      ),
-                    ],
-                  ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceAround,
-                    children: [
-                      PaperTile(
-                        icon: Icons.list,
-                        label: context.l10n.tableOfContents,
-                        onPressed: bookUrl == null ? null : _openToc,
-                      ),
-                      PaperTile(
-                        seed: 13,
-                        icon: Icons.text_fields,
-                        label: context.l10n.appearance,
-                        onPressed: () {
-                          _setMenu(false);
-                          showReaderSettingsSheet(context);
-                        },
-                      ),
-                      PaperTile(
-                        seed: 12,
-                        icon: s.mode.icon,
-                        label: context.l10n.readerModeName(s.mode.name),
-                        onPressed: _settings.nextMode,
-                      ),
-                      PaperTile(
-                        seed: 14,
-                        icon: s.theme.dark ? Icons.light_mode : Icons.dark_mode,
-                        label: s.theme.dark ? context.l10n.dayMode : context.l10n.nightMode,
-                        onPressed: _settings.toggleNight,
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    ];
-  }
-}
-
-/// Mục lục trong trình đọc: chương đang đọc đậm, chương đã đọc mờ.
-/// Chương có bản âm thanh: nút nghe file đó.
-class _AudioBanner extends StatelessWidget {
-  const _AudioBanner({required this.onListen});
-
-  final VoidCallback onListen;
-
-  @override
-  Widget build(BuildContext context) => MaterialBanner(
-    leading: const Icon(Icons.library_music_outlined),
-    content: Text(context.l10n.audioChapterBanner),
-    actions: [TextButton(onPressed: onListen, child: Text(context.l10n.listen))],
-  );
-}
-
-class _TocDrawer extends StatelessWidget {
-  const _TocDrawer({required this.onSelect});
-
-  final void Function(String url) onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    final reader = context.watch<ReaderCubit>().state;
-    final book = reader.bookUrl == null ? null : context.select((LibraryCubit c) => c.state.book(reader.bookUrl!));
-    final toc = reader.toc;
-    final Widget body;
-    if (reader.tocLoading) {
-      body = const Center(child: CircularProgressIndicator());
-    } else if (toc == null || toc.index.chapters.isEmpty) {
-      body = Center(child: Text(context.l10n.noToc));
-    } else {
-      final chapters = toc.index.chapters;
-      final current = chapters.indexWhere((c) => c.url == reader.url);
-      const extent = 48.0;
-      final scheme = Theme.of(context).colorScheme;
-      body = ListView.builder(
-        controller: ScrollController(initialScrollOffset: math.max(0, current * extent - 200)),
-        itemExtent: extent,
-        itemCount: chapters.length,
-        itemBuilder: (context, i) {
-          final c = chapters[i];
-          final isCurrent = i == current;
-          final read = book?.read.contains(c.url) ?? false;
-          return ListTile(
-            dense: true,
-            selected: isCurrent,
-            title: Text(
-              c.title,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: !isCurrent && read ? scheme.onSurfaceVariant.withValues(alpha: 0.6) : null,
-                fontWeight: isCurrent ? FontWeight.bold : null,
-              ),
-            ),
-            trailing: (book?.downloaded.contains(c.url) ?? false) ? const Icon(Icons.download_done, size: 16) : null,
-            onTap: () {
-              Navigator.of(context).pop();
-              onSelect(c.url);
-            },
-          );
-        },
-      );
-    }
-    return Drawer(
-      child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Text(
-                reader.bookTitle.isEmpty ? context.l10n.tableOfContents : reader.bookTitle,
-                style: Theme.of(context).textTheme.titleMedium,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            const Divider(height: 1),
-            Expanded(child: body),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Thanh trạng thái dịch phía trên trang đọc.
-class _TranslateBar extends StatelessWidget {
-  const _TranslateBar({required this.chapter, required this.onCodexSettings});
-
-  final ChapterContent chapter;
-  final VoidCallback onCodexSettings;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final state = context.watch<TranslateCubit>().state;
-    final engine = context.select((ReaderSettingsCubit c) => c.state.translateEngine);
-    final codex = engine == TranslateEngine.codex;
-    final cubit = context.read<TranslateCubit>();
-    void retranslate({bool force = false}) =>
-        cubit.translate(chapter, context.read<ReaderCubit>().source.language, force: force);
-
-    final Widget status;
-    final List<Widget> actions;
-    if (state.translated != null) {
-      status = Text(
-        state.showOriginal ? context.l10n.viewingOriginal : context.l10n.translatedWith(engine.label),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      );
-      actions = [
-        TextButton(
-          onPressed: cubit.toggleOriginal,
-          child: Text(state.showOriginal ? context.l10n.showTranslation : context.l10n.showOriginal),
-        ),
-        TextButton(onPressed: () => retranslate(force: true), child: Text(context.l10n.retranslate)),
-      ];
-    } else if (state.error != null) {
-      status = Text(state.error.toString(), style: TextStyle(color: theme.colorScheme.error));
-      actions = [
-        codex
-            ? TextButton(onPressed: onCodexSettings, child: Text(context.l10n.settings))
-            : TextButton(onPressed: () => cubit.setPanelOpen(true), child: Text(context.l10n.openChatgpt)),
-        TextButton(onPressed: retranslate, child: Text(context.l10n.retranslate)),
-      ];
-    } else {
-      final p = state.progress;
-      status = Text(
-        switch (p) {
-          null => codex ? context.l10n.sendingToCodex : context.l10n.openingChatgpt,
-          _ when p.totalParts > 1 => context.l10n.translatingPart(p.part, p.totalParts),
-          _ => context.l10n.translating,
-        },
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      );
-      actions = [TextButton(onPressed: cubit.cancel, child: Text(context.l10n.cancel))];
-    }
-
-    return Material(
-      color: theme.colorScheme.secondaryContainer,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 16, right: 8),
-            child: Row(
-              children: [
-                Expanded(child: status),
-                ...actions,
-              ],
-            ),
-          ),
-          // Luôn chừa 2px: thanh tiến trình ẩn/hiện không làm khung đọc đổi
-          // kích thước (đổi kích thước là phải chia lại trang, màn hình giật).
-          SizedBox(height: 2, child: state.busy ? const LinearProgressIndicator(minHeight: 2) : null),
-        ],
-      ),
-    );
-  }
-}
-
-/// Khung WebView ChatGPT ở đáy màn hình. Luôn nằm trong cây widget khi bật
-/// dịch; thu gọn còn 1px để trang vẫn chạy.
-class _ChatGptDock extends StatelessWidget {
-  const _ChatGptDock({required this.open});
-
-  final bool open;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Material(
-        color: Theme.of(context).colorScheme.surfaceContainerHigh,
-        child: InkWell(
-          onTap: () => context.read<TranslateCubit>().setPanelOpen(!open),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            child: Row(
-              children: [
-                const Icon(Icons.smart_toy_outlined, size: 18),
-                const SizedBox(width: 8),
-                const Expanded(child: Text('ChatGPT')),
-                Icon(open ? Icons.expand_more : Icons.expand_less),
-              ],
-            ),
-          ),
-        ),
-      ),
-      AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        height: open ? MediaQuery.sizeOf(context).height * 0.6 : 1,
-        child: const ChatGptPanel(),
-      ),
-    ],
-  );
-}
-
-/// Tấm giấy của menu trình đọc: nền giấy gạo, mép cắt và dải hồi văn ở cạnh
-/// giáp trang sách, bóng nâu đổ lên trang.
-class _MenuSheet extends StatelessWidget {
-  const _MenuSheet({required this.atTop, required this.child});
-
-  final bool atTop;
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    const cut = BorderSide(color: Color(0xD94A2618));
-    const fret = Padding(padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2), child: FretBand(height: 8));
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        border: atTop ? const Border(bottom: cut) : const Border(top: cut),
-        boxShadow: [
-          BoxShadow(color: Paper.shadow.withValues(alpha: 0.38), blurRadius: 2, offset: Offset(1, atTop ? 2 : -1)),
-          BoxShadow(color: Paper.shadow.withValues(alpha: 0.22), blurRadius: 14, offset: Offset(4, atTop ? 8 : -4)),
-        ],
-      ),
-      child: PaperBackground(
-        child: Material(
-          type: MaterialType.transparency,
-          child: Column(mainAxisSize: MainAxisSize.min, children: atTop ? [child, fret] : [fret, child]),
-        ),
-      ),
     );
   }
 }

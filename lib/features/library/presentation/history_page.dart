@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,87 +20,114 @@ class HistoryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        appBar: PaperAppBar(
+          seal: '阅',
+          title: Text(context.l10n.navHistory),
+          bottom: TabBar(
+            tabs: [
+              Tab(icon: const Icon(Icons.chrome_reader_mode_outlined, size: 20), text: context.l10n.tabRead),
+              Tab(icon: const Icon(Icons.headphones_outlined, size: 20), text: context.l10n.tabListen),
+            ],
+          ),
+          actions: const [_ClearHistoryButton()],
+        ),
+        body: const TabBarView(children: [_ReadHistoryList(), ListenHistoryView()]),
+      ),
+    );
+  }
+}
+
+class _ClearHistoryButton extends StatelessWidget {
+  const _ClearHistoryButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final hasHistory = context.select((LibraryCubit c) => c.state.books.values.any((b) => b.hasHistory));
+    if (!hasHistory) return const SizedBox.shrink();
+    return IconButton(
+      tooltip: context.l10n.clearHistory,
+      icon: const Icon(Icons.delete_sweep_outlined),
+      onPressed: () async {
+        final cubit = context.read<LibraryCubit>();
+        final ok = await confirm(
+          context,
+          title: context.l10n.clearHistoryConfirm,
+          message: context.l10n.clearHistoryMessage,
+        );
+        if (ok) cubit.clearHistory();
+      },
+    );
+  }
+}
+
+/// Những gì một dòng lịch sử hiển thị; danh sách chỉ dựng lại khi chúng đổi.
+(String, String, String?, String?, DateTime?, bool) _historyView(LibraryBook b) =>
+    (b.url, b.title, b.coverUrl, b.lastChapterTitle, b.lastReadAt, b.inShelf);
+
+class _ReadHistoryList extends StatelessWidget {
+  const _ReadHistoryList();
+
+  @override
+  Widget build(BuildContext context) {
     return BlocBuilder<LibraryCubit, LibraryState>(
+      buildWhen: (a, b) => !listEquals(a.history.map(_historyView).toList(), b.history.map(_historyView).toList()),
       builder: (context, state) {
         final books = state.history;
-        final cubit = context.read<LibraryCubit>();
-        final readList = books.isEmpty
-            ? EmptyView(icon: Icons.history, text: context.l10n.noHistory)
-            : _readList(context, books, cubit);
-        return DefaultTabController(
-          length: 2,
-          child: Scaffold(
-            appBar: PaperAppBar(
-              seal: '阅',
-              title: Text(context.l10n.navHistory),
-              bottom: TabBar(
-                tabs: [
-                  Tab(icon: const Icon(Icons.chrome_reader_mode_outlined, size: 20), text: context.l10n.tabRead),
-                  Tab(icon: const Icon(Icons.headphones_outlined, size: 20), text: context.l10n.tabListen),
-                ],
-              ),
-              actions: [
-                if (books.isNotEmpty)
-                  IconButton(
-                    tooltip: context.l10n.clearHistory,
-                    icon: const Icon(Icons.delete_sweep_outlined),
-                    onPressed: () async {
-                      final ok = await confirm(
-                        context,
-                        title: context.l10n.clearHistoryConfirm,
-                        message: context.l10n.clearHistoryMessage,
-                      );
-                      if (ok) cubit.clearHistory();
-                    },
-                  ),
-              ],
-            ),
-            body: TabBarView(children: [readList, const ListenHistoryView()]),
-          ),
+        if (books.isEmpty) return EmptyView(icon: Icons.history, text: context.l10n.noHistory);
+        return ListView.builder(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          itemCount: books.length,
+          itemBuilder: (context, i) => _HistoryTile(key: ValueKey(books[i].url), book: books[i], seed: i),
         );
       },
     );
   }
+}
 
-  Widget _readList(BuildContext context, List<LibraryBook> books, LibraryCubit cubit) {
-    return ListView.builder(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      itemCount: books.length,
-      itemBuilder: (context, i) {
-        final b = books[i];
-        return Dismissible(
-          key: ValueKey(b.url),
-          direction: DismissDirection.endToStart,
-          background: Container(
-            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-            color: Paper.cinnabarDeep,
-            alignment: Alignment.centerRight,
-            padding: const EdgeInsets.only(right: 24),
-            child: const Icon(Icons.delete_outline, color: Paper.core),
+class _HistoryTile extends StatelessWidget {
+  const _HistoryTile({super.key, required this.book, required this.seed});
+
+  final LibraryBook book;
+  final int seed;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = book;
+    return Dismissible(
+      key: ValueKey(b.url),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+        color: Paper.cinnabarDeep,
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 24),
+        child: const Icon(Icons.delete_outline, color: Paper.core),
+      ),
+      onDismissed: (_) => context.read<LibraryCubit>().removeHistory(b.url),
+      child: PaperFrame(
+        seed: seed,
+        child: ListTile(
+          leading: BookCover(url: b.coverUrl, width: 40, height: 56),
+          title: Text(b.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          subtitle: Text(
+            '${b.lastChapterTitle ?? ''}\n${timeAgo(b.lastReadAt)}'
+            '${b.inShelf ? ' · ${context.l10n.inShelf}' : ''}',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
           ),
-          onDismissed: (_) => cubit.removeHistory(b.url),
-          child: PaperFrame(
-            seed: i,
-            child: ListTile(
-              leading: BookCover(url: b.coverUrl, width: 40, height: 56),
-              title: Text(b.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-              subtitle: Text(
-                '${b.lastChapterTitle ?? ''}\n${timeAgo(b.lastReadAt)}'
-                '${b.inShelf ? ' · ${context.l10n.inShelf}' : ''}',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              isThreeLine: true,
-              trailing: IconButton(
-                tooltip: context.l10n.bookInfo,
-                icon: const Icon(Icons.info_outline),
-                onPressed: () => context.openBook(b),
-              ),
-              onTap: () => context.continueReading(b),
-            ),
+          isThreeLine: true,
+          trailing: IconButton(
+            tooltip: context.l10n.bookInfo,
+            icon: const Icon(Icons.info_outline),
+            onPressed: () => context.openBook(b),
           ),
-        );
-      },
+          // Lấy bản mới nhất: danh sách không dựng lại theo mọi thay đổi.
+          onTap: () => context.continueReading(context.read<LibraryCubit>().state.book(b.url) ?? b),
+        ),
+      ),
     );
   }
 }

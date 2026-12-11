@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,7 +12,6 @@ import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../audiobook/presentation/audio_book_player.dart';
 import '../../audiobook/presentation/audio_book_widgets.dart';
-import '../../library/domain/library_book.dart';
 import '../../library/presentation/download_cubit.dart';
 import '../../library/presentation/library_cubit.dart';
 import '../../source/domain/book.dart';
@@ -21,6 +22,10 @@ import '../../tts/presentation/tts_player.dart';
 import '../../../l10n/l10n.dart';
 
 /// Thông tin truyện và mục lục. Thêm vào tủ sách, đọc tiếp, tải về máy.
+///
+/// Hiệu năng: mỗi phần (nút tủ sách, nút đọc tiếp, tiến độ tải, từng dòng
+/// chương…) tự lắng nghe đúng dữ liệu của nó. Tiến độ tải hay chỗ đang đọc /
+/// đang nghe đổi chỉ dựng lại phần liên quan, không dựng lại cả mục lục.
 class BookDetailPage extends StatelessWidget {
   const BookDetailPage({super.key, this.title = ''});
 
@@ -28,31 +33,20 @@ class BookDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final state = context.watch<BookDetailCubit>().state;
+    final book = context.select((BookDetailCubit c) => c.state.book);
+    final error = context.select((BookDetailCubit c) => c.state.error);
     final cubit = context.read<BookDetailCubit>();
-    final book = state.book;
-    final saved = context.select((LibraryCubit c) => c.state.book(cubit.bookUrl));
-    final inShelf = saved?.inShelf ?? false;
 
     return Scaffold(
       appBar: PaperAppBar(
         title: Text(book?.title ?? title),
         actions: [
           if (book != null) ...[
-            IconButton(
-              tooltip: inShelf ? context.l10n.removeFromShelf : context.l10n.addToShelf,
-              isSelected: inShelf,
-              icon: const Icon(Icons.bookmark_add_outlined),
-              selectedIcon: const Icon(Icons.bookmark_added),
-              onPressed: () {
-                context.read<LibraryCubit>().setInShelf(book, !inShelf);
-                showToast(context, inShelf ? context.l10n.removedFromShelf : context.l10n.addedToShelf);
-              },
-            ),
+            _ShelfButton(book: book),
             IconButton(
               tooltip: context.l10n.downloadOffline,
               icon: const Icon(Icons.download_for_offline_outlined),
-              onPressed: () => _showDownloadSheet(context, book, saved),
+              onPressed: () => _showDownloadSheet(context, book),
             ),
           ],
         ],
@@ -61,19 +55,20 @@ class BookDetailPage extends StatelessWidget {
         child: Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 4), child: AudioBookBar()),
       ),
       body: book == null
-          ? (state.error != null
-                ? ErrorView(error: state.error!, onRetry: cubit.load)
+          ? (error != null
+                ? ErrorView(error: error, onRetry: cubit.load)
                 : const Center(child: CircularProgressIndicator()))
           : RefreshIndicator(
               onRefresh: () => cubit.load(force: true),
-              child: _Body(state: state, book: book, saved: saved),
+              child: _Body(book: book),
             ),
     );
   }
 
-  Future<void> _showDownloadSheet(BuildContext context, BookDetail book, LibraryBook? saved) async {
+  Future<void> _showDownloadSheet(BuildContext context, BookDetail book) async {
     final downloads = context.read<DownloadCubit>();
     final cubit = context.read<BookDetailCubit>();
+    final saved = context.read<LibraryCubit>().state.book(book.url);
     final downloaded = saved?.downloaded.length ?? 0;
     final choice = await showModalBottomSheet<String>(
       context: context,
@@ -133,49 +128,77 @@ class BookDetailPage extends StatelessWidget {
   }
 }
 
-class _Body extends StatelessWidget {
-  const _Body({required this.state, required this.book, required this.saved});
+// -----------------------------------------------------------------------------
+// Hành động dùng chung
 
-  final BookDetailState state;
+void _openChapter(BuildContext context, BookDetail book, String url, {double progress = 0}) =>
+    context.push(Routes.read(url, bookUrl: book.url, bookTitle: book.title, progress: progress));
+
+/// Phát cả mục lục (mọi trang) như một danh sách, bắt đầu từ chương [fromUrl].
+Future<void> _listenList(BuildContext context, BookDetail book, String? fromUrl) async {
+  final cubit = context.read<BookDetailCubit>();
+  final player = context.read<AudioBookPlayer>();
+  final l = context.l10n;
+  if (book.index.pages.isNotEmpty) showToast(context, l.fetchingToc);
+  try {
+    final chapters = await cubit.allChapters();
+    if (chapters.isEmpty) return;
+    final start = fromUrl == null ? 0 : chapters.indexWhere((c) => c.url == fromUrl);
+    await player.playList(
+      tracks: [for (final c in chapters) AudioTrack.fromRef(c)],
+      start: start < 0 ? 0 : start,
+      bookUrl: book.url,
+      bookTitle: book.title,
+      coverUrl: book.coverUrl,
+    );
+  } catch (e) {
+    if (context.mounted) showToast(context, l.tocFetchFailed(e));
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Thanh tiêu đề
+
+class _ShelfButton extends StatelessWidget {
+  const _ShelfButton({required this.book});
+
   final BookDetail book;
-  final LibraryBook? saved;
 
-  void _read(BuildContext context, String url, {double progress = 0}) =>
-      context.push(Routes.read(url, bookUrl: book.url, bookTitle: book.title, progress: progress));
+  @override
+  Widget build(BuildContext context) {
+    final inShelf = context.select((LibraryCubit c) => c.state.book(book.url)?.inShelf ?? false);
+    return IconButton(
+      tooltip: inShelf ? context.l10n.removeFromShelf : context.l10n.addToShelf,
+      isSelected: inShelf,
+      icon: const Icon(Icons.bookmark_add_outlined),
+      selectedIcon: const Icon(Icons.bookmark_added),
+      onPressed: () {
+        context.read<LibraryCubit>().setInShelf(book, !inShelf);
+        showToast(context, inShelf ? context.l10n.removedFromShelf : context.l10n.addedToShelf);
+      },
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// Nội dung
+
+class _Body extends StatelessWidget {
+  const _Body({required this.book});
+
+  final BookDetail book;
 
   /// Truyện audio: nguồn khai báo `audio`, hoặc mục lục có link âm thanh.
   bool _isAudio(BuildContext context) =>
       context.read<PluginRepository>().sourceForUrl(book.url).audio ||
       book.index.chapters.any((c) => c.audioUrl != null);
 
-  /// Phát cả mục lục (mọi trang) như một danh sách, bắt đầu từ chương [fromUrl].
-  Future<void> _listenList(BuildContext context, String? fromUrl, {Duration position = Duration.zero}) async {
-    final cubit = context.read<BookDetailCubit>();
-    final player = context.read<AudioBookPlayer>();
-    final l = context.l10n;
-    if (book.index.pages.isNotEmpty) showToast(context, l.fetchingToc);
-    try {
-      final chapters = await cubit.allChapters();
-      if (chapters.isEmpty) return;
-      final start = fromUrl == null ? 0 : chapters.indexWhere((c) => c.url == fromUrl);
-      await player.playList(
-        tracks: [for (final c in chapters) AudioTrack.fromRef(c)],
-        start: start < 0 ? 0 : start,
-        position: position,
-        bookUrl: book.url,
-        bookTitle: book.title,
-        coverUrl: book.coverUrl,
-      );
-    } catch (e) {
-      if (context.mounted) showToast(context, l.tocFetchFailed(e));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
+    // Chỉ trang mục lục đang xem / trạng thái tải mục lục làm dựng lại phần này.
+    final state = context.watch<BookDetailCubit>().state;
     final theme = Theme.of(context);
     final cubit = context.read<BookDetailCubit>();
-    final saved = this.saved;
     final index = state.index ?? book.index;
     final List<IndexPage> pages;
     final List<ChapterRef> chapters;
@@ -189,15 +212,6 @@ class _Body extends StatelessWidget {
       pages = index.pages.isNotEmpty ? index.pages : book.index.pages;
       chapters = index.chapters;
     }
-    final first = book.firstChapterUrl ?? book.index.chapters.firstOrNull?.url;
-    final task = context.select((DownloadCubit c) => c.state.taskFor(book.url));
-    final lastUrl = saved?.lastChapterUrl;
-    // Chỗ nghe dở (cập nhật khi đang nghe truyện này).
-    context.select((TtsPlayer p) => p.state.bookUrl == book.url ? p.state.chapterUrl : null);
-    final playingUrl = context.select(
-      (AudioBookPlayer p) => p.state.active && p.state.bookUrl == book.url ? p.state.chapterUrl : null,
-    );
-    final listen = context.read<ListenStore>().entryFor(book.url);
     final audio = _isAudio(context);
 
     // Mục lục có thể hàng nghìn chương: chỉ giữ dữ liệu (tên quyển / chương),
@@ -221,26 +235,7 @@ class _Body extends StatelessWidget {
         );
       }
       final c = row as ChapterRef;
-      if (audio) {
-        final isPlaying = playingUrl == c.url;
-        final isLast = listen != null && listen.audio && listen.chapterUrl == c.url;
-        return ListTile(
-          dense: true,
-          selected: isPlaying || (playingUrl == null && isLast),
-          leading: Icon(isPlaying ? Icons.graphic_eq : Icons.play_circle_outline, size: 20),
-          title: Text(c.title),
-          onTap: isPlaying ? () => showAudioPlayerSheet(context) : () => _listenList(context, c.url),
-        );
-      }
-      final isCurrent = lastUrl == c.url;
-      final read = saved?.read.contains(c.url) ?? false;
-      return ListTile(
-        dense: true,
-        selected: isCurrent,
-        title: Text(c.title, style: read && !isCurrent ? TextStyle(color: theme.colorScheme.outline) : null),
-        trailing: (saved?.downloaded.contains(c.url) ?? false) ? const Icon(Icons.download_done, size: 18) : null,
-        onTap: () => _read(context, c.url, progress: isCurrent ? saved!.lastProgress : 0),
-      );
+      return audio ? _AudioChapterTile(book: book, chapter: c) : _ChapterTile(book: book, chapter: c);
     }
 
     return CustomScrollView(
@@ -252,107 +247,10 @@ class _Body extends StatelessWidget {
                 content: Text(context.l10n.offlineCopyBanner),
                 actions: [TextButton(onPressed: cubit.load, child: Text(context.l10n.retry))],
               ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  BookCover(url: book.coverUrl, width: 100, height: 140),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(book.title, style: theme.textTheme.titleLarge),
-                        const SizedBox(height: 8),
-                        for (final (label, value) in [
-                          (context.l10n.fieldHanViet, book.hanViet),
-                          (context.l10n.fieldAuthor, book.author),
-                          (context.l10n.fieldStatus, book.status),
-                          (context.l10n.fieldLatest, book.latest),
-                          (context.l10n.fieldUpdated, book.updatedAt),
-                        ])
-                          if (value.isNotEmpty)
-                            Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('$label: $value')),
-                        if ((saved?.downloaded.length ?? 0) > 0)
-                          Text(
-                            context.l10n.downloadedCount(saved!.downloaded.length),
-                            style: TextStyle(color: theme.colorScheme.primary),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            if (audio)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: PaperButton(
-                  icon: const Icon(Icons.playlist_play),
-                  label: Text(context.l10n.listenAll),
-                  onPressed: () => _listenList(context, null),
-                ),
-              )
-            else
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  children: [
-                    if (lastUrl != null) ...[
-                      Expanded(
-                        child: PaperButton(
-                          icon: const Icon(Icons.play_arrow),
-                          label: Text(
-                            context.l10n.continueReading(saved!.lastChapterTitle ?? ''),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          onPressed: () => _read(context, lastUrl, progress: saved.lastProgress),
-                        ),
-                      ),
-                      if (first != null) ...[
-                        const SizedBox(width: 8),
-                        PaperButton.plain(onPressed: () => _read(context, first), label: Text(context.l10n.fromStart)),
-                      ],
-                    ] else if (first != null)
-                      Expanded(
-                        child: PaperButton(
-                          icon: const Icon(Icons.chrome_reader_mode),
-                          label: Text(context.l10n.readFromStart),
-                          onPressed: () => _read(context, first),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            if (listen != null)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: PaperButton.plain(
-                  icon: const Icon(Icons.headphones),
-                  label: Text(
-                    context.l10n.continueListening(listen.chapterTitle),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  onPressed: () => listen.audio
-                      ? context.read<AudioBookPlayer>().resume(listen)
-                      : context.read<TtsPlayer>().resume(listen),
-                ),
-              ),
-            if (task != null && task.isActive)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(context.l10n.downloadingProgress(task.position, task.total)),
-                    const SizedBox(height: 4),
-                    LinearProgressIndicator(value: task.fraction),
-                  ],
-                ),
-              ),
+            _BookHeader(book: book),
+            if (audio) _ListenAllButton(book: book) else _ReadButtons(book: book),
+            _ContinueListening(book: book),
+            _DownloadProgress(bookUrl: book.url),
             if (book.description.isNotEmpty) _Description(book.description),
             const Divider(),
             Padding(
@@ -360,28 +258,7 @@ class _Body extends StatelessWidget {
               child: Text(context.l10n.tableOfContents, style: theme.textTheme.titleMedium),
             ),
             if (pages.length > 1)
-              SizedBox(
-                height: 56,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  children: [
-                    for (final p in pages)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: ChoiceChip(
-                          label: Text(p.label),
-                          selected: p.start == state.currentStart,
-                          onSelected: state.loadingIndex
-                              ? null
-                              : (_) => cubit.loadIndexPage(p).catchError((Object e) {
-                                  if (context.mounted) showToast(context, context.l10n.tocLoadFailed(e));
-                                }),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
+              _IndexPager(pages: pages, currentStart: state.currentStart, loading: state.loadingIndex),
             if (state.loadingIndex)
               const Padding(
                 padding: EdgeInsets.all(24),
@@ -398,6 +275,327 @@ class _Body extends StatelessWidget {
       ],
     );
   }
+}
+
+/// Bìa và thông tin truyện.
+class _BookHeader extends StatelessWidget {
+  const _BookHeader({required this.book});
+
+  final BookDetail book;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          BookCover(url: book.coverUrl, width: 100, height: 140),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(book.title, style: theme.textTheme.titleLarge),
+                const SizedBox(height: 8),
+                for (final (label, value) in [
+                  (context.l10n.fieldHanViet, book.hanViet),
+                  (context.l10n.fieldAuthor, book.author),
+                  (context.l10n.fieldStatus, book.status),
+                  (context.l10n.fieldLatest, book.latest),
+                  (context.l10n.fieldUpdated, book.updatedAt),
+                ])
+                  if (value.isNotEmpty)
+                    Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('$label: $value')),
+                _DownloadedCount(bookUrl: book.url),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DownloadedCount extends StatelessWidget {
+  const _DownloadedCount({required this.bookUrl});
+
+  final String bookUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final count = context.select((LibraryCubit c) => c.state.book(bookUrl)?.downloaded.length ?? 0);
+    if (count == 0) return const SizedBox.shrink();
+    return Text(context.l10n.downloadedCount(count), style: TextStyle(color: Theme.of(context).colorScheme.primary));
+  }
+}
+
+/// Truyện audio: nghe cả mục lục.
+class _ListenAllButton extends StatelessWidget {
+  const _ListenAllButton({required this.book});
+
+  final BookDetail book;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 16),
+    child: PaperButton(
+      icon: const Icon(Icons.playlist_play),
+      label: Text(context.l10n.listenAll),
+      onPressed: () => _listenList(context, book, null),
+    ),
+  );
+}
+
+/// Đọc tiếp / đọc từ đầu.
+class _ReadButtons extends StatelessWidget {
+  const _ReadButtons({required this.book});
+
+  final BookDetail book;
+
+  @override
+  Widget build(BuildContext context) {
+    final (lastUrl, lastTitle) = context.select((LibraryCubit c) {
+      final saved = c.state.book(book.url);
+      return (saved?.lastChapterUrl, saved?.lastChapterTitle);
+    });
+    final first = book.firstChapterUrl ?? book.index.chapters.firstOrNull?.url;
+    // Chỗ đọc dở đọc lúc bấm: không dựng lại nút theo từng lần cuộn trang.
+    double lastProgress() => context.read<LibraryCubit>().state.book(book.url)?.lastProgress ?? 0;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Row(
+        children: [
+          if (lastUrl != null) ...[
+            Expanded(
+              child: PaperButton(
+                icon: const Icon(Icons.play_arrow),
+                label: Text(
+                  context.l10n.continueReading(lastTitle ?? ''),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onPressed: () => _openChapter(context, book, lastUrl, progress: lastProgress()),
+              ),
+            ),
+            if (first != null) ...[
+              const SizedBox(width: 8),
+              PaperButton.plain(
+                onPressed: () => _openChapter(context, book, first),
+                label: Text(context.l10n.fromStart),
+              ),
+            ],
+          ] else if (first != null)
+            Expanded(
+              child: PaperButton(
+                icon: const Icon(Icons.chrome_reader_mode),
+                label: Text(context.l10n.readFromStart),
+                onPressed: () => _openChapter(context, book, first),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Nghe tiếp chỗ dở (giọng đọc hoặc truyện audio).
+class _ContinueListening extends StatelessWidget {
+  const _ContinueListening({required this.book});
+
+  final BookDetail book;
+
+  @override
+  Widget build(BuildContext context) => _ListenSelector<String?>(
+    bookUrl: book.url,
+    select: (e) => e?.chapterTitle,
+    builder: (context, chapterTitle) {
+      if (chapterTitle == null) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+        child: PaperButton.plain(
+          icon: const Icon(Icons.headphones),
+          label: Text(context.l10n.continueListening(chapterTitle), maxLines: 1, overflow: TextOverflow.ellipsis),
+          onPressed: () {
+            // Lấy chỗ nghe mới nhất lúc bấm.
+            final listen = context.read<ListenStore>().entryFor(book.url);
+            if (listen == null) return;
+            listen.audio ? context.read<AudioBookPlayer>().resume(listen) : context.read<TtsPlayer>().resume(listen);
+          },
+        ),
+      );
+    },
+  );
+}
+
+/// Tiến độ tải truyện về máy.
+class _DownloadProgress extends StatelessWidget {
+  const _DownloadProgress({required this.bookUrl});
+
+  final String bookUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    final task = context.select((DownloadCubit c) => c.state.taskFor(bookUrl));
+    if (task == null || !task.isActive) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(context.l10n.downloadingProgress(task.position, task.total)),
+          const SizedBox(height: 4),
+          LinearProgressIndicator(value: task.fraction),
+        ],
+      ),
+    );
+  }
+}
+
+/// Chọn trang mục lục (nguồn chia trang, hoặc mục lục dài tự chia).
+class _IndexPager extends StatelessWidget {
+  const _IndexPager({required this.pages, required this.currentStart, required this.loading});
+
+  final List<IndexPage> pages;
+  final int currentStart;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    final cubit = context.read<BookDetailCubit>();
+    return SizedBox(
+      height: 56,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        children: [
+          for (final p in pages)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: ChoiceChip(
+                label: Text(p.label),
+                selected: p.start == currentStart,
+                onSelected: loading
+                    ? null
+                    : (_) => cubit.loadIndexPage(p).catchError((Object e) {
+                        if (context.mounted) showToast(context, context.l10n.tocLoadFailed(e));
+                      }),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Một chương (truyện chữ): chương đang đọc tô đậm, đã đọc mờ, đã tải có dấu.
+/// Mỗi dòng tự lắng nghe trạng thái của nó trong tủ sách.
+class _ChapterTile extends StatelessWidget {
+  const _ChapterTile({required this.book, required this.chapter});
+
+  final BookDetail book;
+  final ChapterRef chapter;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = chapter.url;
+    final (isCurrent, read, downloaded) = context.select((LibraryCubit c) {
+      final saved = c.state.book(book.url);
+      return (
+        saved?.lastChapterUrl == url,
+        saved?.read.contains(url) ?? false,
+        saved?.downloaded.contains(url) ?? false,
+      );
+    });
+    return ListTile(
+      dense: true,
+      selected: isCurrent,
+      title: Text(
+        chapter.title,
+        style: read && !isCurrent ? TextStyle(color: Theme.of(context).colorScheme.outline) : null,
+      ),
+      trailing: downloaded ? const Icon(Icons.download_done, size: 18) : null,
+      onTap: () {
+        final saved = context.read<LibraryCubit>().state.book(book.url);
+        _openChapter(context, book, url, progress: isCurrent ? (saved?.lastProgress ?? 0) : 0);
+      },
+    );
+  }
+}
+
+/// Một chương (truyện audio): đang phát hoặc nghe dở thì tô đậm.
+class _AudioChapterTile extends StatelessWidget {
+  const _AudioChapterTile({required this.book, required this.chapter});
+
+  final BookDetail book;
+  final ChapterRef chapter;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = chapter.url;
+    final (isPlaying, nothingPlaying) = context.select((AudioBookPlayer p) {
+      final s = p.state;
+      final playingUrl = s.active && s.bookUrl == book.url ? s.chapterUrl : null;
+      return (playingUrl == url, playingUrl == null);
+    });
+    return _ListenSelector<bool>(
+      bookUrl: book.url,
+      select: (e) => e != null && e.audio && e.chapterUrl == url,
+      builder: (context, isLast) => ListTile(
+        dense: true,
+        selected: isPlaying || (nothingPlaying && isLast),
+        leading: Icon(isPlaying ? Icons.graphic_eq : Icons.play_circle_outline, size: 20),
+        title: Text(chapter.title),
+        onTap: isPlaying ? () => showAudioPlayerSheet(context) : () => _listenList(context, book, url),
+      ),
+    );
+  }
+}
+
+/// Dựng lại khi phần [select] của chỗ nghe dở của truyện [bookUrl] đổi
+/// (không theo từng lần lưu vị trí nghe).
+class _ListenSelector<T> extends StatefulWidget {
+  const _ListenSelector({required this.bookUrl, required this.select, required this.builder});
+
+  final String bookUrl;
+  final T Function(ListenEntry? entry) select;
+  final Widget Function(BuildContext context, T value) builder;
+
+  @override
+  State<_ListenSelector<T>> createState() => _ListenSelectorState<T>();
+}
+
+class _ListenSelectorState<T> extends State<_ListenSelector<T>> {
+  late final ListenStore _store = context.read<ListenStore>();
+  late T _value = _current();
+  StreamSubscription<void>? _sub;
+
+  T _current() => widget.select(_store.entryFor(widget.bookUrl));
+
+  @override
+  void initState() {
+    super.initState();
+    _sub = _store.watch().listen((_) {
+      final v = _current();
+      if (v != _value) setState(() => _value = v);
+    });
+  }
+
+  @override
+  void didUpdateWidget(_ListenSelector<T> oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _value = _current();
+  }
+
+  @override
+  void dispose() {
+    _sub?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(context, _value);
 }
 
 /// Giới thiệu truyện, chạm để mở rộng / thu gọn.

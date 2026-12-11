@@ -1,0 +1,303 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../../core/widgets/paper/paper.dart';
+import '../../../../l10n/l10n.dart';
+import '../../../translate/presentation/translate_cubit.dart';
+import '../../domain/reader_settings.dart';
+import '../reader_cubit.dart';
+import '../reader_settings_cubit.dart';
+import 'reader_style.dart';
+
+/// Trang đang xem và tổng số trang (chế độ trượt / lật).
+typedef ReaderPagePosition = ({int page, int count});
+
+/// Các mục trong menu "thêm" của trình đọc.
+enum ReaderMenuAction { reload, web, book, prompt, engine, codex, panel }
+
+/// Menu trình đọc (thanh trên + thanh dưới) phủ lên trang.
+///
+/// Mỗi phần tự lắng nghe đúng dữ liệu nó cần, nên mở/đóng menu hay kéo thanh
+/// trang không làm dựng lại trang sách bên dưới.
+class ReaderMenu extends StatelessWidget {
+  const ReaderMenu({
+    super.key,
+    required this.position,
+    required this.fraction,
+    required this.onClose,
+    required this.onListen,
+    required this.onToggleTranslate,
+    required this.onAction,
+    required this.onSeek,
+    required this.onOpenToc,
+    required this.onAppearance,
+  });
+
+  final ValueListenable<ReaderPagePosition> position;
+
+  /// Vị trí trong chương lúc mở menu (chế độ cuộn).
+  final double fraction;
+  final VoidCallback onClose;
+  final VoidCallback onListen;
+  final ValueChanged<bool> onToggleTranslate;
+  final ValueChanged<ReaderMenuAction> onAction;
+  final ValueChanged<double> onSeek;
+  final VoidCallback onOpenToc;
+  final VoidCallback onAppearance;
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      // Chạm ra ngoài menu để ẩn.
+      GestureDetector(behavior: HitTestBehavior.opaque, onTap: onClose),
+      Align(
+        alignment: Alignment.topCenter,
+        child: _TopMenu(onListen: onListen, onToggleTranslate: onToggleTranslate, onAction: onAction),
+      ),
+      Align(
+        alignment: Alignment.bottomCenter,
+        child: _BottomMenu(
+          position: position,
+          fraction: fraction,
+          onSeek: onSeek,
+          onOpenToc: onOpenToc,
+          onAppearance: onAppearance,
+        ),
+      ),
+    ],
+  );
+}
+
+class _TopMenu extends StatelessWidget {
+  const _TopMenu({required this.onListen, required this.onToggleTranslate, required this.onAction});
+
+  final VoidCallback onListen;
+  final ValueChanged<bool> onToggleTranslate;
+  final ValueChanged<ReaderMenuAction> onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final (bookTitle, chapterTitle, hasBook) = context.select(
+      (ReaderCubit c) => (c.state.bookTitle, c.state.chapter?.title, c.state.bookUrl != null),
+    );
+    final engine = context.select((ReaderSettingsCubit c) => c.state.translateEngine);
+    final translating = context.select((TranslateCubit c) => c.state.enabled);
+    return _MenuSheet(
+      atTop: true,
+      child: SafeArea(
+        bottom: false,
+        child: Row(
+          children: [
+            const BackButton(),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    bookTitle.isEmpty ? context.l10n.readerTitle : bookTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.titleMedium,
+                  ),
+                  if (chapterTitle != null)
+                    Text(chapterTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: textTheme.bodySmall),
+                ],
+              ),
+            ),
+            IconButton(tooltip: context.l10n.listen, icon: const Icon(Icons.headphones_outlined), onPressed: onListen),
+            IconButton(
+              tooltip: translating ? context.l10n.translateOff : context.l10n.translateWith(engine.label),
+              isSelected: translating,
+              icon: const Icon(Icons.translate),
+              selectedIcon: const Icon(Icons.g_translate),
+              onPressed: () => onToggleTranslate(!translating),
+            ),
+            PopupMenuButton<ReaderMenuAction>(
+              onSelected: onAction,
+              itemBuilder: (_) => [
+                PopupMenuItem(value: ReaderMenuAction.reload, child: Text(context.l10n.reloadChapter)),
+                PopupMenuItem(value: ReaderMenuAction.web, child: Text(context.l10n.openWebsite)),
+                if (hasBook) PopupMenuItem(value: ReaderMenuAction.book, child: Text(context.l10n.bookInfo)),
+                PopupMenuItem(value: ReaderMenuAction.prompt, child: Text(context.l10n.editTranslatePrompt)),
+                PopupMenuItem(
+                  value: ReaderMenuAction.engine,
+                  child: Text(context.l10n.translateEngineValue(engine.label)),
+                ),
+                if (engine == TranslateEngine.codex)
+                  PopupMenuItem(value: ReaderMenuAction.codex, child: Text(context.l10n.codexSettings)),
+                if (engine == TranslateEngine.chatgpt)
+                  PopupMenuItem(value: ReaderMenuAction.panel, child: Text(context.l10n.openChatgptLogin)),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BottomMenu extends StatelessWidget {
+  const _BottomMenu({
+    required this.position,
+    required this.fraction,
+    required this.onSeek,
+    required this.onOpenToc,
+    required this.onAppearance,
+  });
+
+  final ValueListenable<ReaderPagePosition> position;
+  final double fraction;
+  final ValueChanged<double> onSeek;
+  final VoidCallback onOpenToc;
+  final VoidCallback onAppearance;
+
+  @override
+  Widget build(BuildContext context) {
+    final reader = context.read<ReaderCubit>();
+    final settings = context.read<ReaderSettingsCubit>();
+    final (prevUrl, nextUrl, hasBook) = context.select(
+      (ReaderCubit c) => (c.state.chapter?.prevUrl, c.state.chapter?.nextUrl, c.state.bookUrl != null),
+    );
+    final mode = context.select((ReaderSettingsCubit c) => c.state.mode);
+    final dark = context.select((ReaderSettingsCubit c) => c.state.theme.dark);
+    return _MenuSheet(
+      atTop: false,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  PaperIconButton(
+                    tooltip: context.l10n.previousChapter,
+                    icon: Icons.skip_previous,
+                    onPressed: prevUrl == null ? null : () => reader.goTo(prevUrl),
+                  ),
+                  Expanded(
+                    child: _ProgressSlider(mode: mode, position: position, fraction: fraction, onSeek: onSeek),
+                  ),
+                  PaperIconButton(
+                    tooltip: context.l10n.nextChapter,
+                    seed: 9,
+                    icon: Icons.skip_next,
+                    onPressed: nextUrl == null ? null : () => reader.goTo(nextUrl),
+                  ),
+                ],
+              ),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  PaperTile(
+                    icon: Icons.list,
+                    label: context.l10n.tableOfContents,
+                    onPressed: hasBook ? onOpenToc : null,
+                  ),
+                  PaperTile(seed: 13, icon: Icons.text_fields, label: context.l10n.appearance, onPressed: onAppearance),
+                  PaperTile(
+                    seed: 12,
+                    icon: mode.icon,
+                    label: context.l10n.readerModeName(mode.name),
+                    onPressed: settings.nextMode,
+                  ),
+                  PaperTile(
+                    seed: 14,
+                    icon: dark ? Icons.light_mode : Icons.dark_mode,
+                    label: dark ? context.l10n.dayMode : context.l10n.nightMode,
+                    onPressed: settings.toggleNight,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Thanh kéo vị trí: theo trang (trượt / lật) hoặc theo phần trăm (cuộn).
+/// Giữ giá trị đang kéo trong chính nó, chỉ thanh này dựng lại khi kéo.
+class _ProgressSlider extends StatefulWidget {
+  const _ProgressSlider({required this.mode, required this.position, required this.fraction, required this.onSeek});
+
+  final ReaderMode mode;
+  final ValueListenable<ReaderPagePosition> position;
+  final double fraction;
+  final ValueChanged<double> onSeek;
+
+  @override
+  State<_ProgressSlider> createState() => _ProgressSliderState();
+}
+
+class _ProgressSliderState extends State<_ProgressSlider> {
+  late double _fraction = widget.fraction;
+  int? _dragPage;
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.mode == ReaderMode.scroll) {
+      return Slider(
+        value: _fraction.clamp(0, 1),
+        onChanged: (v) {
+          setState(() => _fraction = v);
+          widget.onSeek(v);
+        },
+      );
+    }
+    return ValueListenableBuilder<ReaderPagePosition>(
+      valueListenable: widget.position,
+      builder: (context, p, _) {
+        if (p.count <= 1) return const SizedBox.shrink();
+        final page = (_dragPage ?? p.page).clamp(0, p.count - 1);
+        return Slider(
+          value: page.toDouble(),
+          max: (p.count - 1).toDouble(),
+          divisions: p.count - 1,
+          label: context.l10n.pageOf(page + 1, p.count),
+          onChanged: (v) => setState(() => _dragPage = v.round()),
+          onChangeEnd: (v) {
+            widget.onSeek(v);
+            setState(() => _dragPage = null);
+          },
+        );
+      },
+    );
+  }
+}
+
+/// Tấm giấy của menu trình đọc: nền giấy gạo, mép cắt và dải hồi văn ở cạnh
+/// giáp trang sách, bóng nâu đổ lên trang.
+class _MenuSheet extends StatelessWidget {
+  const _MenuSheet({required this.atTop, required this.child});
+
+  final bool atTop;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    const cut = BorderSide(color: Color(0xD94A2618));
+    const fret = Padding(padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2), child: FretBand(height: 8));
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: atTop ? const Border(bottom: cut) : const Border(top: cut),
+        boxShadow: [
+          BoxShadow(color: Paper.shadow.withValues(alpha: 0.38), blurRadius: 2, offset: Offset(1, atTop ? 2 : -1)),
+          BoxShadow(color: Paper.shadow.withValues(alpha: 0.22), blurRadius: 14, offset: Offset(4, atTop ? 8 : -4)),
+        ],
+      ),
+      child: PaperBackground(
+        child: Material(
+          type: MaterialType.transparency,
+          child: Column(mainAxisSize: MainAxisSize.min, children: atTop ? [child, fret] : [fret, child]),
+        ),
+      ),
+    );
+  }
+}

@@ -18,7 +18,6 @@ class HomeShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final downloading = context.select((DownloadCubit c) => c.state.hasActive);
     return Scaffold(
       body: shell,
       bottomNavigationBar: Column(
@@ -31,26 +30,7 @@ class HomeShell extends StatelessWidget {
           ),
           // Đang nghe truyện audio: chạm để mở trình phát.
           const Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 4), child: AudioBookBar()),
-          PaperNavBar(
-            selectedIndex: shell.currentIndex,
-            // Bấm lại tab đang mở thì về màn hình đầu của tab.
-            onSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
-            items: [
-              PaperNavItem(
-                icon: Icons.collections_bookmark_outlined,
-                selectedIcon: Icons.collections_bookmark,
-                label: context.l10n.navShelf,
-              ),
-              PaperNavItem(icon: Icons.history, label: context.l10n.navHistory),
-              PaperNavItem(
-                icon: Icons.download_outlined,
-                selectedIcon: Icons.download,
-                label: context.l10n.navDownloads,
-                badge: downloading,
-              ),
-              PaperNavItem(icon: Icons.explore_outlined, selectedIcon: Icons.explore, label: context.l10n.navExplore),
-            ],
-          ),
+          _NavBar(shell: shell),
         ],
       ),
     );
@@ -61,5 +41,37 @@ class HomeShell extends StatelessWidget {
     final url = s.chapterUrl;
     if (url == null) return;
     context.push(Routes.read(url, bookUrl: s.bookUrl, bookTitle: s.bookTitle, progress: s.fraction));
+  }
+}
+
+/// Thanh điều hướng; chỉ nó dựng lại khi dấu "đang tải" bật/tắt.
+class _NavBar extends StatelessWidget {
+  const _NavBar({required this.shell});
+
+  final StatefulNavigationShell shell;
+
+  @override
+  Widget build(BuildContext context) {
+    final downloading = context.select((DownloadCubit c) => c.state.hasActive);
+    return PaperNavBar(
+      selectedIndex: shell.currentIndex,
+      // Bấm lại tab đang mở thì về màn hình đầu của tab.
+      onSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+      items: [
+        PaperNavItem(
+          icon: Icons.collections_bookmark_outlined,
+          selectedIcon: Icons.collections_bookmark,
+          label: context.l10n.navShelf,
+        ),
+        PaperNavItem(icon: Icons.history, label: context.l10n.navHistory),
+        PaperNavItem(
+          icon: Icons.download_outlined,
+          selectedIcon: Icons.download,
+          label: context.l10n.navDownloads,
+          badge: downloading,
+        ),
+        PaperNavItem(icon: Icons.explore_outlined, selectedIcon: Icons.explore, label: context.l10n.navExplore),
+      ],
+    );
   }
 }

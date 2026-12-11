@@ -272,11 +272,12 @@ class _TtsSettingsState extends State<_TtsSettings> {
 
   @override
   Widget build(BuildContext context) {
-    final s = context.watch<TtsPlayer>().state;
+    // Chỉ theo cài đặt giọng, không dựng lại theo từng mẩu câu đang đọc.
+    final prefs = context.select((TtsPlayer p) => p.state.prefs);
     final textTheme = Theme.of(context).textTheme;
-    final speed = _speed ?? s.prefs.speed;
-    final pitch = _pitch ?? s.prefs.pitch;
-    final selectedVoice = s.prefs.voices[_language];
+    final speed = _speed ?? prefs.speed;
+    final pitch = _pitch ?? prefs.pitch;
+    final selectedVoice = prefs.voices[_language];
     final selected = selectedVoice?['name'];
     final selectedSherpa = selectedVoice?['engine'] == TtsVoice.sherpaEngine ? selected : null;
     return SafeArea(
@@ -317,7 +318,7 @@ class _TtsSettingsState extends State<_TtsSettings> {
               contentPadding: EdgeInsets.zero,
               title: Text(context.l10n.autoNextChapter),
               subtitle: Text(context.l10n.autoNextChapterSubtitle),
-              value: s.prefs.autoNext,
+              value: prefs.autoNext,
               onChanged: _player.setAutoNext,
             ),
             const Divider(),

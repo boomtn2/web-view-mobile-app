@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,7 +18,68 @@ import '../../../l10n/l10n.dart';
 class ShelfPage extends StatelessWidget {
   const ShelfPage({super.key});
 
-  Future<void> _menu(BuildContext context, LibraryBook b) async {
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: PaperAppBar(
+        seal: '藏',
+        title: Text(context.l10n.navShelf),
+        actions: [
+          IconButton(
+            tooltip: context.l10n.language,
+            icon: const Icon(Icons.translate),
+            onPressed: () => showLanguagePicker(context),
+          ),
+        ],
+      ),
+      body: const _ShelfGrid(),
+    );
+  }
+}
+
+/// Những gì một ô trong tủ sách hiển thị; lưới chỉ dựng lại khi chúng đổi
+/// (không theo từng chương tải về / chỗ đọc của truyện khác).
+(String, String, String?, String?, bool) _shelfView(LibraryBook b) =>
+    (b.url, b.title, b.coverUrl, b.lastChapterTitle, b.downloaded.isNotEmpty);
+
+class _ShelfGrid extends StatelessWidget {
+  const _ShelfGrid();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<LibraryCubit, LibraryState>(
+      buildWhen: (a, b) => !listEquals(a.shelf.map(_shelfView).toList(), b.shelf.map(_shelfView).toList()),
+      builder: (context, state) {
+        final books = state.shelf;
+        if (books.isEmpty) {
+          return EmptyView(icon: Icons.collections_bookmark_outlined, text: context.l10n.emptyShelf);
+        }
+        return GridView.builder(
+          padding: const EdgeInsets.all(12),
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 140,
+            childAspectRatio: 0.48,
+            crossAxisSpacing: 12,
+            mainAxisSpacing: 12,
+          ),
+          itemCount: books.length,
+          itemBuilder: (context, i) => _ShelfItem(key: ValueKey(books[i].url), book: books[i]),
+        );
+      },
+    );
+  }
+}
+
+class _ShelfItem extends StatelessWidget {
+  const _ShelfItem({super.key, required this.book});
+
+  final LibraryBook book;
+
+  /// Bản mới nhất của truyện (chỗ đọc dở có thể đã đổi mà lưới không dựng lại).
+  LibraryBook _latest(BuildContext context) => context.read<LibraryCubit>().state.book(book.url) ?? book;
+
+  Future<void> _menu(BuildContext context) async {
+    final b = _latest(context);
     final v = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -59,60 +121,12 @@ class ShelfPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: PaperAppBar(
-        seal: '藏',
-        title: Text(context.l10n.navShelf),
-        actions: [
-          IconButton(
-            tooltip: context.l10n.language,
-            icon: const Icon(Icons.translate),
-            onPressed: () => showLanguagePicker(context),
-          ),
-        ],
-      ),
-      body: BlocBuilder<LibraryCubit, LibraryState>(
-        builder: (context, state) {
-          final books = state.shelf;
-          if (books.isEmpty) {
-            return EmptyView(icon: Icons.collections_bookmark_outlined, text: context.l10n.emptyShelf);
-          }
-          return GridView.builder(
-            padding: const EdgeInsets.all(12),
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 140,
-              childAspectRatio: 0.48,
-              crossAxisSpacing: 12,
-              mainAxisSpacing: 12,
-            ),
-            itemCount: books.length,
-            itemBuilder: (context, i) => _ShelfItem(
-              book: books[i],
-              onTap: () => context.continueReading(books[i]),
-              onLongPress: () => _menu(context, books[i]),
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _ShelfItem extends StatelessWidget {
-  const _ShelfItem({required this.book, required this.onTap, required this.onLongPress});
-
-  final LibraryBook book;
-  final VoidCallback onTap;
-  final VoidCallback onLongPress;
-
-  @override
-  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return PaperCard(
       seed: book.url.hashCode & 0xff,
       padding: const EdgeInsets.fromLTRB(6, 6, 6, 4),
-      onTap: onTap,
-      onLongPress: onLongPress,
+      onTap: () => context.continueReading(_latest(context)),
+      onLongPress: () => _menu(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

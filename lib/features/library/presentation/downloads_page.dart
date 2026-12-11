@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -18,45 +19,84 @@ class DownloadsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tasks = context.watch<DownloadCubit>().state.tasks;
-    final books = context.watch<LibraryCubit>().state.downloaded;
-    final downloads = context.read<DownloadCubit>();
+    // Khung trang chỉ đổi khi chuyển giữa "trống" và "có nội dung"; tiến độ
+    // tải chỉ dựng lại hàng tải, danh sách truyện đã tải dựng lại riêng.
+    final hasTasks = context.select((DownloadCubit c) => c.state.tasks.isNotEmpty);
+    final hasBooks = context.select((LibraryCubit c) => c.state.books.values.any((b) => b.downloaded.isNotEmpty));
     return Scaffold(
-      appBar: PaperAppBar(
-        seal: '存',
-        title: Text(context.l10n.navDownloads),
-        actions: [
-          if (tasks.any((t) => t.status == DownloadStatus.done))
-            TextButton(onPressed: downloads.clearFinished, child: Text(context.l10n.clearFinished)),
-        ],
-      ),
-      body: tasks.isEmpty && books.isEmpty
+      appBar: PaperAppBar(seal: '存', title: Text(context.l10n.navDownloads), actions: const [_ClearFinishedButton()]),
+      body: !hasTasks && !hasBooks
           ? EmptyView(icon: Icons.download_for_offline_outlined, text: context.l10n.noDownloads)
-          : CustomScrollView(
-              slivers: [
-                if (tasks.isNotEmpty) ...[
-                  SliverToBoxAdapter(child: _SectionTitle(context.l10n.downloadQueue)),
-                  SliverList.builder(
-                    itemCount: tasks.length,
-                    itemBuilder: (_, i) => _TaskTile(task: tasks[tasks.length - 1 - i]),
-                  ),
-                  const SliverToBoxAdapter(child: InkRule(indent: 16)),
-                ],
-                if (books.isNotEmpty) ...[
-                  SliverToBoxAdapter(child: _SectionTitle(context.l10n.downloadedOnDevice)),
-                  SliverList.builder(
-                    itemCount: books.length,
-                    itemBuilder: (_, i) => _DownloadedTile(book: books[i]),
-                  ),
-                ],
-              ],
+          : CustomScrollView(slivers: [if (hasTasks) const _TaskSection(), if (hasBooks) const _DownloadedSection()]),
+    );
+  }
+}
+
+class _ClearFinishedButton extends StatelessWidget {
+  const _ClearFinishedButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final hasDone = context.select((DownloadCubit c) => c.state.tasks.any((t) => t.status == DownloadStatus.done));
+    if (!hasDone) return const SizedBox.shrink();
+    return TextButton(onPressed: context.read<DownloadCubit>().clearFinished, child: Text(context.l10n.clearFinished));
+  }
+}
+
+/// Hàng tải (mới nhất lên đầu). Dựng lại theo tiến độ tải.
+class _TaskSection extends StatelessWidget {
+  const _TaskSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final tasks = context.select((DownloadCubit c) => c.state.tasks);
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(child: _SectionTitle(context.l10n.downloadQueue)),
+        SliverList.builder(
+          itemCount: tasks.length,
+          itemBuilder: (_, i) {
+            final task = tasks[tasks.length - 1 - i];
+            return _TaskTile(key: ValueKey(task.id), task: task);
+          },
+        ),
+        const SliverToBoxAdapter(child: InkRule(indent: 16)),
+      ],
+    );
+  }
+}
+
+/// Những gì một dòng truyện đã tải hiển thị.
+(String, String, String?, String?, int) _downloadedView(LibraryBook b) =>
+    (b.url, b.title, b.coverUrl, b.lastChapterTitle, b.downloaded.length);
+
+/// Truyện đã tải về máy. Chỉ dựng lại khi danh sách / số chương tải đổi.
+class _DownloadedSection extends StatelessWidget {
+  const _DownloadedSection();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<LibraryCubit, LibraryState>(
+      buildWhen: (a, b) =>
+          !listEquals(a.downloaded.map(_downloadedView).toList(), b.downloaded.map(_downloadedView).toList()),
+      builder: (context, state) {
+        final books = state.downloaded;
+        return SliverMainAxisGroup(
+          slivers: [
+            SliverToBoxAdapter(child: _SectionTitle(context.l10n.downloadedOnDevice)),
+            SliverList.builder(
+              itemCount: books.length,
+              itemBuilder: (_, i) => _DownloadedTile(key: ValueKey(books[i].url), book: books[i]),
             ),
+          ],
+        );
+      },
     );
   }
 }
 
 class _DownloadedTile extends StatelessWidget {
-  const _DownloadedTile({required this.book});
+  const _DownloadedTile({super.key, required this.book});
 
   final LibraryBook book;
 
@@ -73,7 +113,7 @@ class _DownloadedTile extends StatelessWidget {
         leading: BookCover(url: b.coverUrl, width: 40, height: 56),
         title: Text(b.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         subtitle: Text(info, maxLines: 2, overflow: TextOverflow.ellipsis),
-        onTap: () => context.continueReading(b),
+        onTap: () => context.continueReading(context.read<LibraryCubit>().state.book(b.url) ?? b),
         trailing: IconButton(
           tooltip: context.l10n.deleteDownload,
           icon: const Icon(Icons.delete_outline),
@@ -88,7 +128,7 @@ class _DownloadedTile extends StatelessWidget {
 }
 
 class _TaskTile extends StatelessWidget {
-  const _TaskTile({required this.task});
+  const _TaskTile({super.key, required this.task});
 
   final DownloadTask task;
 
