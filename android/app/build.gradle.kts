@@ -29,6 +29,14 @@ android {
         versionName = flutter.versionName
     }
 
+    packaging {
+        jniLibs {
+            // Giải nén thư viện native ra nativeLibraryDir: ViFastTts nạp ONNX Runtime
+            // (libvifast_ort.so) theo đường dẫn file thật, không đọc được từ trong APK.
+            useLegacyPackaging = true
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

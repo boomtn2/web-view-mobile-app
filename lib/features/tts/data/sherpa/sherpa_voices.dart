@@ -10,9 +10,19 @@ import 'package:piper_phonemize/piper_phonemize.dart' show extractEspeakNgData;
 
 import '../../../../core/storage/app_storage.dart';
 
-/// Một giọng tiếng Việt của sherpa-onnx (mô hình Piper/VITS): có sẵn trong app
-/// ([bundled], nằm ở `assets/tts/<id>/`) hoặc tải về máy — gói `.tar.bz2` của
-/// sherpa-onnx, hoặc hai file rời [modelUrl] + [tokensUrl].
+/// Bộ máy tổng hợp của một giọng tải / đóng gói sẵn.
+enum VoiceEngine {
+  /// Piper/VITS chạy bằng sherpa-onnx, phiên âm bằng espeak-ng.
+  piper,
+
+  /// ViFastTts (Rust + ONNX Runtime riêng), model `.vfts` tự chứa frontend tiếng Việt.
+  vifast,
+}
+
+/// Một giọng tiếng Việt chạy trên máy: có sẵn trong app ([bundled], nằm ở
+/// `assets/tts/<id>/`) hoặc tải về máy — gói `.tar.bz2` của sherpa-onnx, hoặc
+/// hai file rời [modelUrl] + [tokensUrl]. Mặc định là giọng Piper của sherpa-onnx;
+/// [engine] = [VoiceEngine.vifast] là giọng ViFastTts.
 class SherpaVoice {
   const SherpaVoice({
     required this.id,
@@ -22,6 +32,7 @@ class SherpaVoice {
     this.bundled = false,
     this.modelUrl,
     this.tokensUrl,
+    this.engine = VoiceEngine.piper,
   });
 
   /// Tên gói trên trang phát hành tts-models của sherpa-onnx (hoặc id tự đặt cho giọng file rời).
@@ -32,6 +43,7 @@ class SherpaVoice {
   final bool bundled;
   final String? modelUrl;
   final String? tokensUrl;
+  final VoiceEngine engine;
 
   String get assetDir => 'assets/tts/$id';
 
@@ -100,8 +112,37 @@ final nghiTtsVoices = [
     ),
 ];
 
-/// Mọi giọng app biết: giọng chính, thêm giọng NGHI-TTS ở bản debug.
-final List<SherpaVoice> sherpaVoiceCatalog = [...sherpaVietnameseVoices, if (kDebugMode) ...nghiTtsVoices];
+/// Giọng ViFastTts (github.com/vifast-oss/ViFastTts), có sẵn trong app
+/// (`assets/tts/vifasttts-ngochuyen/`). Chỉ có trên Android / iOS, nơi app
+/// đóng gói thư viện native của nó (xem native/vifasttts/).
+///
+/// Model dựng từ dataset CC BY-NC 4.0: chỉ dùng phi thương mại.
+const vifastVoices = [
+  SherpaVoice(
+    id: 'vifasttts-ngochuyen',
+    name: 'Ngọc Huyền · ViFastTts',
+    sizeMb: 76,
+    bundled: true,
+    engine: VoiceEngine.vifast,
+  ),
+];
+
+/// Máy này chạy được giọng ViFastTts không. Android: thư viện luôn có trong
+/// jniLibs. iOS: chỉ khi đã build và nhúng vifasttts.framework (Runner.app/Frameworks).
+final bool vifastSupported = () {
+  if (kIsWeb) return false;
+  if (Platform.isAndroid) return true;
+  if (!Platform.isIOS) return false;
+  final app = File(Platform.resolvedExecutable).parent.path;
+  return File('$app/Frameworks/vifasttts.framework/vifasttts').existsSync();
+}();
+
+/// Mọi giọng app biết: giọng chính, ViFastTts (Android / iOS), thêm giọng NGHI-TTS ở bản debug.
+final List<SherpaVoice> sherpaVoiceCatalog = [
+  ...sherpaVietnameseVoices,
+  if (vifastSupported) ...vifastVoices,
+  if (kDebugMode) ...nghiTtsVoices,
+];
 
 SherpaVoice? sherpaVoiceById(String id) {
   for (final v in sherpaVoiceCatalog) {
@@ -112,13 +153,22 @@ SherpaVoice? sherpaVoiceById(String id) {
 
 /// Đường dẫn các file của một giọng đã cài.
 class SherpaModelFiles {
-  const SherpaModelFiles({required this.model, required this.tokens, required this.espeakVoice});
+  const SherpaModelFiles({
+    required this.model,
+    required this.tokens,
+    required this.espeakVoice,
+    this.engine = VoiceEngine.piper,
+  });
 
+  /// File mô hình: `.onnx` (Piper) hoặc `.vfts` (ViFastTts).
   final String model;
+
+  /// tokens.txt của Piper; ViFastTts không dùng (chuỗi rỗng).
   final String tokens;
 
-  /// Giọng espeak-ng dùng để phiên âm ('vi').
+  /// Giọng espeak-ng dùng để phiên âm ('vi'). ViFastTts không dùng.
   final String espeakVoice;
+  final VoiceEngine engine;
 }
 
 /// Tình trạng tải một giọng.
@@ -192,7 +242,7 @@ class SherpaVoiceManager extends ChangeNotifier {
     await dir.create(recursive: true);
     final manifest = await assets.loadString('${v.assetDir}/voice.json', cache: false);
     final j = jsonDecode(manifest) as Map;
-    for (final name in {'${j['model']}', '${j['tokens']}'}) {
+    for (final name in {'${j['model']}', if (j['tokens'] != null) '${j['tokens']}'}) {
       final data = await assets.load('${v.assetDir}/$name');
       await File(AppStorage.join(dir.path, name))
           .writeAsBytes(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes), flush: true);
@@ -233,6 +283,11 @@ class SherpaVoiceManager extends ChangeNotifier {
     final j = jsonDecode(await f.readAsString());
     if (j is! Map) return null;
     final model = File(AppStorage.join(dir.path, '${j['model']}'));
+    if (j['engine'] == VoiceEngine.vifast.name) {
+      // ViFastTts: một file .vfts tự chứa mọi thứ.
+      if (!await model.exists()) return null;
+      return SherpaModelFiles(model: model.path, tokens: '', espeakVoice: 'vi', engine: VoiceEngine.vifast);
+    }
     final tokens = File(AppStorage.join(dir.path, '${j['tokens']}'));
     if (!await model.exists() || !await tokens.exists()) return null;
     return SherpaModelFiles(model: model.path, tokens: tokens.path, espeakVoice: '${j['espeak'] ?? 'vi'}');

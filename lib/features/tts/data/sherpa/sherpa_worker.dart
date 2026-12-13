@@ -1,13 +1,17 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:isolate';
 
+import 'package:flutter/services.dart';
 import 'package:piper_phonemize/piper_phonemize.dart' as piper;
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
+import '../vifast/vifast_ffi.dart';
 import 'sherpa_voices.dart';
 
-/// Tổng hợp giọng nói bằng sherpa-onnx trong một isolate riêng để không làm
-/// giật giao diện. Mỗi lần chỉ gửi một yêu cầu; isolate giữ mô hình đã nạp.
+/// Tổng hợp giọng nói trong một isolate riêng để không làm giật giao diện:
+/// giọng Piper bằng sherpa-onnx, giọng ViFastTts bằng thư viện native của nó.
+/// Mỗi lần chỉ gửi một yêu cầu; isolate giữ mô hình đã nạp.
 class SherpaSynthWorker {
   SherpaSynthWorker._() {
     _inbox.listen(_onReply);
@@ -18,6 +22,18 @@ class SherpaSynthWorker {
     w._isolate = await Isolate.spawn(_workerMain, w._inbox.sendPort, debugName: 'sherpa-tts');
     w._send = await w._ready.future;
     return w;
+  }
+
+  static const _native = MethodChannel('webview/native');
+  static Future<String?>? _libDir;
+
+  /// Thư mục thư viện native của app (Android), cho ViFastTts tìm ONNX Runtime.
+  static Future<String?> _nativeLibraryDir() {
+    if (!Platform.isAndroid) return Future.value();
+    return _libDir ??= _native.invokeMethod<String>('nativeLibraryDir').catchError((Object e) {
+      _libDir = null;
+      throw e;
+    });
   }
 
   final _inbox = ReceivePort();
@@ -51,8 +67,14 @@ class SherpaSynthWorker {
   }
 
   /// Nạp mô hình (bỏ qua nếu đã nạp đúng mô hình này).
-  Future<void> load(SherpaModelFiles files, {required String espeakDir}) =>
-      _call('load', {'model': files.model, 'tokens': files.tokens, 'voice': files.espeakVoice, 'espeak': espeakDir});
+  Future<void> load(SherpaModelFiles files, {required String espeakDir}) async => _call('load', {
+    'engine': files.engine.name,
+    'model': files.model,
+    'tokens': files.tokens,
+    'voice': files.espeakVoice,
+    'espeak': espeakDir,
+    if (files.engine == VoiceEngine.vifast) 'libDir': await _nativeLibraryDir(),
+  });
 
   /// Đọc [text] ra file WAV [outPath]. Trả về số giây âm thanh (0 = không có gì để đọc).
   Future<double> synth(String text, {required double speed, required String outPath}) async {
@@ -87,6 +109,15 @@ void _workerMain(SendPort out) {
   String? loaded;
   var voice = 'vi';
   sherpa.OfflineTts? tts;
+  VifastEngine? vifast;
+
+  void freeModels() {
+    tts?.free();
+    tts = null;
+    vifast?.dispose();
+    vifast = null;
+    loaded = null;
+  }
 
   inbox.listen((msg) {
     if (msg is! Map) return;
@@ -94,6 +125,16 @@ void _workerMain(SendPort out) {
     try {
       switch (msg['op']) {
         case 'load':
+          final model = msg['model'] as String;
+          if (msg['engine'] == VoiceEngine.vifast.name) {
+            if (loaded != model || vifast == null) {
+              freeModels();
+              vifast = VifastFfi.open(nativeLibraryDir: msg['libDir'] as String?).load(model);
+              loaded = model;
+            }
+            out.send({'id': id, 'ok': true});
+            return;
+          }
           if (!bound) {
             sherpa.initBindings();
             piper.initBindings();
@@ -106,11 +147,8 @@ void _workerMain(SendPort out) {
             }
             espeak = dir;
           }
-          final model = msg['model'] as String;
-          if (loaded != model) {
-            tts?.free();
-            tts = null;
-            loaded = null;
+          if (loaded != model || tts == null) {
+            freeModels();
             tts = sherpa.OfflineTts(
               sherpa.OfflineTtsConfig(
                 model: sherpa.OfflineTtsModelConfig(
@@ -124,33 +162,44 @@ void _workerMain(SendPort out) {
           voice = msg['voice'] as String? ?? 'vi';
           out.send({'id': id, 'ok': true});
         case 'synth':
+          final text = msg['text'] as String;
+          final speed = (msg['speed'] as num).toDouble();
+          final path = msg['out'] as String;
+          final v = vifast;
+          if (v != null) {
+            if (text.trim().isEmpty) {
+              out.send({'id': id, 'ok': true, 'result': 0.0});
+              return;
+            }
+            final audio = v.synthesize(text, speed: speed.clamp(0.5, 2.0));
+            if (audio.seconds <= 0) {
+              out.send({'id': id, 'ok': true, 'result': 0.0});
+              return;
+            }
+            File(path).writeAsBytesSync(audio.wav, flush: true);
+            out.send({'id': id, 'ok': true, 'result': audio.seconds});
+            return;
+          }
           final engine = tts;
           if (engine == null) throw const SherpaSynthException('Chưa nạp giọng');
-          final phonemes = piper.PiperPhonemize.phonemize(
-            msg['text'] as String,
-            voice: voice,
-          ).where((s) => s.isNotEmpty).toList();
+          final phonemes = piper.PiperPhonemize.phonemize(text, voice: voice).where((s) => s.isNotEmpty).toList();
           if (phonemes.isEmpty) {
             out.send({'id': id, 'ok': true, 'result': 0.0});
             return;
           }
           final audio = engine.generateWithConfig(
             text: '',
-            config: sherpa.OfflineTtsGenerationConfig(
-              phonemeCodepoints: phonemes,
-              speed: (msg['speed'] as num).toDouble(),
-            ),
+            config: sherpa.OfflineTtsGenerationConfig(phonemeCodepoints: phonemes, speed: speed),
           );
           if (audio.samples.isEmpty || audio.sampleRate <= 0) {
             throw const SherpaSynthException('Không tạo được âm thanh');
           }
-          if (!sherpa.writeWave(filename: msg['out'] as String, samples: audio.samples, sampleRate: audio.sampleRate)) {
+          if (!sherpa.writeWave(filename: path, samples: audio.samples, sampleRate: audio.sampleRate)) {
             throw const SherpaSynthException('Không ghi được file âm thanh');
           }
           out.send({'id': id, 'ok': true, 'result': audio.samples.length / audio.sampleRate});
         case 'dispose':
-          tts?.free();
-          tts = null;
+          freeModels();
           inbox.close();
       }
     } catch (e) {

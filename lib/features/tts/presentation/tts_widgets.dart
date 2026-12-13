@@ -401,6 +401,8 @@ class _SherpaVoices extends StatelessWidget {
           const SizedBox(height: 4),
           Text(l10n.sherpaVoicesHint, style: textTheme.bodySmall),
           for (final v in sherpaVietnameseVoices) _tile(context, v),
+          if (vifastSupported)
+            for (final v in vifastVoices) _tile(context, v),
           if (kDebugMode) ...[
             const SizedBox(height: 12),
             Text(l10n.sherpaTestVoicesTitle, style: textTheme.titleSmall),
