@@ -5,25 +5,32 @@ cạnh các giọng Piper của sherpa-onnx. Chỉ có trên Android và iOS.
 
 | Thành phần | Vị trí |
 |---|---|
-| Model `.vfts` (76 MB, acoustic + vocoder + frontend) | `assets/tts/vifasttts-ngochuyen/` |
-| Android: C ABI + ONNX Runtime 1.31.1 | `android/app/src/main/jniLibs/<abi>/libvifasttts_ffi.so`, `libvifast_ort.so` |
+| Model ONNX: `acoustic.onnx` (30 MB) + `vocoder.onnx` (52 MB) | `assets/tts/vifasttts-ngochuyen/` |
+| Android: C ABI (dùng ORT 1.28 của sherpa-onnx) | `android/app/src/main/jniLibs/<abi>/libvifasttts_ffi.so` |
 | iOS: framework động (ORT 1.30 link tĩnh bên trong) | `ios/vifasttts/vifasttts.xcframework` |
 | Binding Dart | `lib/features/tts/data/vifast/vifast_ffi.dart` |
 | Tổng hợp (isolate) | `lib/features/tts/data/sherpa/sherpa_worker.dart` |
 
 Commit ViFastTts đang dùng: `3b0265257bf7650cd2c0869b1dda6895f8aa275d` (v0.3.5).
 
-## Vì sao cần ORT riêng
+## Model ONNX và ONNX Runtime
 
-sherpa-onnx đi kèm ONNX Runtime 1.28; ViFastTts cần API ≥ 31 (Android) / 30 (iOS).
+Giống các giọng Piper trong `assets/tts/`, giọng này là file ONNX rời (`voice.json`:
+`{"engine":"vifast","model":"acoustic.onnx","vocoder":"vocoder.onnx"}`), giải nén từ bundle
+`n0-ngochuyen.vfts` (sha256 ghi trong `LICENSE.md` của giọng). Hai model không chạy thẳng
+bằng sherpa-onnx được: acoustic nhận 7 đặc trưng/âm tiết do frontend tiếng Việt của ViFastTts
+tạo ra (chuẩn hoá số, ngày, viết tắt, từ tiếng Anh, ranh giới câu...), vocoder trả phổ cần
+làm nét mel + ISTFT. Phần đó nằm trong thư viện Rust (`vifasttts_engine_new(acoustic, vocoder)`);
+dữ liệu frontend build sẵn trong thư viện nên kết quả giống hệt khi nạp `.vfts`.
 
-- **Android:** bản 1.31.1 được đổi tên file **và SONAME** thành `libvifast_ort.so`, nên
-  hai bản ORT cùng nằm trong APK mà không thư viện nào nạp nhầm bản kia. Rust nạp ORT
-  theo đường dẫn trong `VIFASTT_ORT_DYLIB` (Dart đặt bằng `setenv` trước khi mở thư viện),
-  vì vậy `build.gradle.kts` bật `useLegacyPackaging` để thư viện native được giải nén ra
-  `nativeLibraryDir`; `MainActivity` trả đường dẫn đó qua kênh `webview/native`.
-- **iOS:** ORT link tĩnh vào `vifasttts.framework`, framework chỉ xuất các hàm
-  `vifasttts_*`, nên symbol ORT của nó không đụng bản của sherpa-onnx.
+- **Android:** không đóng gói ORT riêng. Model dùng opset 18, nên Rust build với C API mức 28
+  và nạp `libonnxruntime.so` (1.28) của sherpa-onnx theo đường dẫn trong `VIFASTT_ORT_DYLIB`
+  (Dart đặt bằng `setenv` trước khi mở thư viện). `build.gradle.kts` bật `useLegacyPackaging`
+  để thư viện native được giải nén ra `nativeLibraryDir`; `MainActivity` trả đường dẫn đó qua
+  kênh `webview/native`. ORT mới hơn vẫn hỗ trợ API cũ, nên nâng sherpa_onnx không phải build lại
+  (chỉ cần ORT ≥ 1.28).
+- **iOS:** sherpa-onnx gói ORT bên trong `SherpaOnnxC.xcframework`, không dùng chung được, nên
+  ORT 1.30 link tĩnh vào `vifasttts.framework`; framework chỉ xuất các hàm `vifasttts_*`.
 
 ## Build lại
 

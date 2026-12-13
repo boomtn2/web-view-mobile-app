@@ -8,7 +8,7 @@ import io.flutter.plugin.common.MethodChannel
 class MainActivity : AudioServiceActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        // Giọng ViFastTts cần đường dẫn thật tới ONNX Runtime đi kèm (libvifast_ort.so).
+        // Giọng ViFastTts cần đường dẫn thật tới ONNX Runtime của sherpa-onnx (libonnxruntime.so).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "webview/native").setMethodCallHandler { call, result ->
             when (call.method) {
                 "nativeLibraryDir" -> result.success(applicationInfo.nativeLibraryDir)
