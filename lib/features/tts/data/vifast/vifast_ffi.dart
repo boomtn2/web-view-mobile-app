@@ -22,7 +22,7 @@ final class _Options extends Struct {
   external int peakNormalize;
 }
 
-typedef _EngineNewVftsC = Pointer<Void> Function(Pointer<Utf8> path);
+typedef _EngineNewC = Pointer<Void> Function(Pointer<Utf8> acoustic, Pointer<Utf8> vocoder);
 typedef _EngineFreeC = Void Function(Pointer<Void> engine);
 typedef _EngineFree = void Function(Pointer<Void> engine);
 typedef _SynthesizeC = Pointer<Uint8> Function(
@@ -56,23 +56,23 @@ class VifastAudio {
 
 /// Gọi C ABI của ViFastTts (`libvifasttts_ffi`, xem native/vifasttts/).
 ///
-/// - Android: `libvifasttts_ffi.so` + ONNX Runtime 1.31.1 đổi tên thành
-///   `libvifast_ort.so`, cả hai trong jniLibs. Rust nạp ORT theo đường dẫn
-///   trong biến môi trường `VIFASTT_ORT_DYLIB`, nên cần [open] với thư mục
-///   thư viện native của app.
+/// - Android: `libvifasttts_ffi.so` trong jniLibs, dùng chung ONNX Runtime
+///   (`libonnxruntime.so`, 1.28) của sherpa-onnx: Rust build với C API mức 28,
+///   nạp ORT theo đường dẫn trong biến môi trường `VIFASTT_ORT_DYLIB`, nên cần
+///   [open] với thư mục thư viện native của app.
 /// - iOS: `vifasttts.framework` (ORT đã link tĩnh bên trong).
 ///
 /// Mọi hàm chạy đồng bộ: chỉ gọi trong isolate tổng hợp, không gọi trên UI.
 class VifastFfi {
   VifastFfi._(DynamicLibrary lib)
-    : _engineNewVfts = lib.lookupFunction<_EngineNewVftsC, _EngineNewVftsC>('vifasttts_engine_new_vfts'),
+    : _engineNew = lib.lookupFunction<_EngineNewC, _EngineNewC>('vifasttts_engine_new'),
       _engineFree = lib.lookupFunction<_EngineFreeC, _EngineFree>('vifasttts_engine_free'),
       _synthesize = lib.lookupFunction<_SynthesizeC, _SynthesizeC>('vifasttts_synthesize'),
       _bufferFree = lib.lookupFunction<_BufferFreeC, _BufferFree>('vifasttts_buffer_free'),
       _lastError = lib.lookupFunction<_LastErrorC, _LastErrorC>('vifasttts_last_error');
 
-  /// Tên file ORT trong jniLibs (xem native/vifasttts/build_android.sh).
-  static const androidOrtLibrary = 'libvifast_ort.so';
+  /// ONNX Runtime của sherpa-onnx trong jniLibs (xem native/vifasttts/build_android.sh).
+  static const androidOrtLibrary = 'libonnxruntime.so';
 
   static VifastFfi? _instance;
 
@@ -108,7 +108,7 @@ class VifastFfi {
     }
   }
 
-  final _EngineNewVftsC _engineNewVfts;
+  final _EngineNewC _engineNew;
   final _EngineFree _engineFree;
   final _SynthesizeC _synthesize;
   final _BufferFree _bufferFree;
@@ -119,15 +119,19 @@ class VifastFfi {
     return p == nullptr ? 'lỗi không rõ' : p.toDartString();
   }
 
-  /// Nạp model `.vfts` (acoustic + vocoder + frontend trong một file).
-  VifastEngine load(String vftsPath) {
-    final path = vftsPath.toNativeUtf8();
+  /// Nạp model từ hai file ONNX rời: [acoustic] (văn bản → mel) và [vocoder]
+  /// (mel → phổ). Frontend tiếng Việt (chuẩn hoá số, ngày, từ viết tắt...) đã
+  /// build sẵn trong thư viện.
+  VifastEngine load(String acoustic, String vocoder) {
+    final a = acoustic.toNativeUtf8();
+    final v = vocoder.toNativeUtf8();
     try {
-      final engine = _engineNewVfts(path);
+      final engine = _engineNew(a, v);
       if (engine == nullptr) throw VifastException(_error());
       return VifastEngine._(this, engine);
     } finally {
-      malloc.free(path);
+      malloc.free(a);
+      malloc.free(v);
     }
   }
 }

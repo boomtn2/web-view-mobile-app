@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
-# Build thư viện ViFastTts cho Android, đặt vào android/app/src/main/jniLibs/<abi>/:
+# Build thư viện ViFastTts cho Android: android/app/src/main/jniLibs/<abi>/libvifasttts_ffi.so
 #
-#   libvifasttts_ffi.so  C ABI của ViFastTts (Rust, crate vifasttts-ffi)
-#   libvifast_ort.so     ONNX Runtime 1.31.1 (Rust nạp động, cần API ≥ 31)
-#
-# sherpa-onnx trong app đã có libonnxruntime.so bản 1.28 nên bản 1.31.1 được
-# đổi cả tên file lẫn SONAME thành libvifast_ort.so: hai bản cùng nằm trong APK,
-# không thư viện nào nạp nhầm bản của bên kia.
+# Không đóng gói ONNX Runtime riêng: Rust nạp động libonnxruntime.so (1.28) mà
+# sherpa-onnx đã có sẵn trong APK. ViFastTts gốc đòi C API mức 31 (ORT ≥ 1.31),
+# nhưng model của nó chỉ dùng opset 18 nên script hạ crate `ort` xuống api-28.
+# Khi nâng sherpa_onnx: ORT mới vẫn hỗ trợ API cũ, chỉ cần ORT ≥ 1.28.
 #
 # Cần: rustup (toolchain 1.99.1 + target Android), cargo-ndk, Android NDK.
 #   rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
@@ -16,7 +14,7 @@ set -euo pipefail
 
 VIFAST_REPO="https://github.com/vifast-oss/ViFastTts.git"
 VIFAST_REV="3b0265257bf7650cd2c0869b1dda6895f8aa275d"
-ORT_VERSION="1.31.1"
+ORT_API="api-28"
 ABIS=(arm64-v8a armeabi-v7a x86_64)
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -33,34 +31,19 @@ if [ ! -d "$SRC/.git" ]; then
   git clone --filter=blob:none "$VIFAST_REPO" "$SRC"
 fi
 git -C "$SRC" fetch --quiet origin "$VIFAST_REV" || true
-git -C "$SRC" checkout --quiet "$VIFAST_REV"
+git -C "$SRC" checkout --quiet --force "$VIFAST_REV"
 
-# 2) Rust → libvifasttts_ffi.so cho từng ABI.
+# 2) Hạ mức C API của ORT (Android dùng load-dynamic) để chạy với ORT 1.28 của sherpa-onnx.
+ORT_TOML="$SRC/rust/crates/adapters/outbound/ort/Cargo.toml"
+perl -pi -e "s/\"load-dynamic\", \"api-\\d+\"/\"load-dynamic\", \"$ORT_API\"/" "$ORT_TOML"
+grep -q "\"load-dynamic\", \"$ORT_API\"" "$ORT_TOML" || { echo "Không sửa được mức API trong $ORT_TOML" >&2; exit 1; }
+
+# 3) Rust → libvifasttts_ffi.so cho từng ABI.
 args=()
 for abi in "${ABIS[@]}"; do args+=(-t "$abi"); done
 (cd "$SRC/rust" && cargo ndk "${args[@]}" -P 24 -o "$OUT" build --release -p vifasttts-ffi)
 
-# 3) ONNX Runtime Android từ Maven, đổi tên + SONAME.
-AAR="$WORK/onnxruntime-android-$ORT_VERSION.aar"
-if [ ! -f "$AAR" ]; then
-  curl -sSfL -o "$AAR" \
-    "https://repo1.maven.org/maven2/com/microsoft/onnxruntime/onnxruntime-android/$ORT_VERSION/onnxruntime-android-$ORT_VERSION.aar"
-fi
-X="$WORK/ort-$ORT_VERSION"
-rm -rf "$X"
-mkdir -p "$X"
-if command -v unzip >/dev/null; then
-  unzip -q "$AAR" 'jni/*' -d "$X"
-else
-  # Git Bash trên Windows không có unzip.
-  cp "$AAR" "$X/ort.zip"
-  powershell.exe -NoProfile -Command "Expand-Archive -Path '$(cygpath -w "$X/ort.zip")' -DestinationPath '$(cygpath -w "$X")' -Force"
-fi
-for abi in "${ABIS[@]}"; do
-  dst="$OUT/$abi/libvifast_ort.so"
-  cp "$X/jni/$abi/libonnxruntime.so" "$dst"
-  # "libonnxruntime.so\0" (18 byte) → "libvifast_ort.so\0\0" (18 byte): giữ nguyên độ dài.
-  perl -0777 -pi -e 's/libonnxruntime\.so\x00/libvifast_ort.so\x00\x00/ or die "không thấy SONAME\n"' "$dst"
-done
+# Bản cũ từng đóng gói ORT 1.31 riêng: xoá nếu còn.
+for abi in "${ABIS[@]}"; do rm -f "$OUT/$abi/libvifast_ort.so"; done
 
-echo "Xong: $OUT/{$(IFS=,; echo "${ABIS[*]}")}/{libvifasttts_ffi.so,libvifast_ort.so}"
+echo "Xong: $OUT/{$(IFS=,; echo "${ABIS[*]}")}/libvifasttts_ffi.so"

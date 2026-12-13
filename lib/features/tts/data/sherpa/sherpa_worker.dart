@@ -71,6 +71,7 @@ class SherpaSynthWorker {
     'engine': files.engine.name,
     'model': files.model,
     'tokens': files.tokens,
+    'vocoder': files.vocoder,
     'voice': files.espeakVoice,
     'espeak': espeakDir,
     if (files.engine == VoiceEngine.vifast) 'libDir': await _nativeLibraryDir(),
@@ -129,7 +130,7 @@ void _workerMain(SendPort out) {
           if (msg['engine'] == VoiceEngine.vifast.name) {
             if (loaded != model || vifast == null) {
               freeModels();
-              vifast = VifastFfi.open(nativeLibraryDir: msg['libDir'] as String?).load(model);
+              vifast = VifastFfi.open(nativeLibraryDir: msg['libDir'] as String?).load(model, msg['vocoder'] as String);
               loaded = model;
             }
             out.send({'id': id, 'ok': true});
