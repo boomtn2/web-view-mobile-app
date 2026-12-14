@@ -949,5 +949,7 @@
   },
   "sherpaBundled": "Có sẵn trong app",
   "sherpaTestVoicesTitle": "Giọng NGHI-TTS (chỉ bản debug)",
-  "sherpaTestVoicesHint": "Giọng tinh chỉnh từ giọng người nổi tiếng, chưa rõ giấy phép. Chỉ để thử, không có trong bản phát hành. Mỗi giọng khoảng 61 MB."
+  "sherpaTestVoicesHint": "Giọng tinh chỉnh từ giọng người nổi tiếng, chưa rõ giấy phép. Chỉ để thử, không có trong bản phát hành. Mỗi giọng khoảng 61 MB.",
+  "communityVoicesTitle": "Giọng Piper cộng đồng (chỉ bản debug)",
+  "communityVoicesHint": "Giọng mang tên Hoài My, Nam Minh do cộng đồng đăng, không rõ dữ liệu huấn luyện. Chỉ để thử, không có trong bản phát hành."
 }

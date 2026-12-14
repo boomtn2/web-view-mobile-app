@@ -113,6 +113,15 @@ final nghiTtsVoices = [
     ),
 ];
 
+/// Giọng Piper cộng đồng mang tên giọng Edge (Hoài My, Nam Minh), từ
+/// huggingface.co/congchualong/piper-voices (sha256 hoaimy.onnx 9a2910a1…, namminh.onnx f986c2f5…),
+/// nén int8 bằng tool/piper_to_sherpa_int8.py, có sẵn trong app (`assets/tts/piper-*-int8/`).
+/// Không rõ dữ liệu huấn luyện (có thể học từ giọng Microsoft Edge): chỉ hiện ở bản debug để thử.
+const piperCommunityVoices = [
+  SherpaVoice(id: 'piper-hoaimy-int8', name: 'Hoài My · int8', sizeMb: 19, bundled: true),
+  SherpaVoice(id: 'piper-namminh-int8', name: 'Nam Minh · int8', sizeMb: 19, bundled: true),
+];
+
 /// Giọng ViFastTts (github.com/vifast-oss/ViFastTts), có sẵn trong app
 /// (`assets/tts/vifasttts-ngochuyen/`). Chỉ có trên Android / iOS, nơi app
 /// đóng gói thư viện native của nó (xem native/vifasttts/).
@@ -143,6 +152,7 @@ final List<SherpaVoice> sherpaVoiceCatalog = [
   ...sherpaVietnameseVoices,
   if (vifastSupported) ...vifastVoices,
   if (kDebugMode) ...nghiTtsVoices,
+  if (kDebugMode) ...piperCommunityVoices,
 ];
 
 SherpaVoice? sherpaVoiceById(String id) {

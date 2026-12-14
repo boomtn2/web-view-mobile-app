@@ -291,10 +291,10 @@ void main() {
     final root = Directory.systemTemp.createTempSync('sherpa_root');
     addTearDown(() => root.deleteSync(recursive: true));
     AppStorage.overrideRoot(root);
-    // 3 giọng chính + 2 giọng NGHI-TTS (bản debug, test chạy ở chế độ debug).
+    // 3 giọng chính + 2 giọng NGHI-TTS + 2 giọng Piper cộng đồng (bản debug, test chạy ở chế độ debug).
     expect(sherpaVietnameseVoices.where((v) => v.bundled), hasLength(3));
     final bundled = sherpaVoiceCatalog.where((v) => v.bundled).toList();
-    expect(bundled, hasLength(5));
+    expect(bundled, hasLength(7));
 
     final assets = _DiskAssets();
     final m = SherpaVoiceManager(assets: assets);

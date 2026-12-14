@@ -88,6 +88,9 @@ flutter:
     # Giọng NGHI-TTS (int8) để thử, chỉ hiện ở bản debug. Xoá 2 dòng này trước khi phát hành.
     - assets/tts/nghitts-ngocngan3701-int8/
     - assets/tts/nghitts-banmai-int8/
+    # Giọng Piper cộng đồng Hoài My, Nam Minh (int8) để thử, chỉ hiện ở bản debug. Xoá 2 dòng này trước khi phát hành.
+    - assets/tts/piper-hoaimy-int8/
+    - assets/tts/piper-namminh-int8/
     # Giọng ViFastTts Ngọc Huyền (Android / iOS; thư viện native: native/vifasttts/).
     # Model CC BY-NC 4.0: chỉ phi thương mại.
     - assets/tts/vifasttts-ngochuyen/

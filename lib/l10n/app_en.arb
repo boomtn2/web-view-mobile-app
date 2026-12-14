@@ -350,5 +350,7 @@
   "ttsSherpaLoadFailed": "Couldn't load the AI voice: {error}",
   "sherpaBundled": "Built into the app",
   "sherpaTestVoicesTitle": "NGHI-TTS voices (debug build only)",
-  "sherpaTestVoicesHint": "Fine-tuned from celebrity voices, license unclear. For testing only, not included in release builds. About 61 MB each."
+  "sherpaTestVoicesHint": "Fine-tuned from celebrity voices, license unclear. For testing only, not included in release builds. About 61 MB each.",
+  "communityVoicesTitle": "Community Piper voices (debug build only)",
+  "communityVoicesHint": "Community-made voices named Hoai My and Nam Minh, training data unknown. For testing only, not included in release builds."
 }
