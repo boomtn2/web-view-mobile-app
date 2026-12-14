@@ -398,6 +398,7 @@
   "translateEngine": "Máy dịch",
   "engineCodexDesc": "Qua Codex Host chạy trên máy tính",
   "engineChatgptDesc": "Điều khiển chatgpt.com trong app (cần đăng nhập)",
+  "engineOfflineDesc": "Dịch tiếng Trung → Việt ngay trên máy (HachimiMT, bản thử)",
   "translatingShort": "đang dịch",
   "openingNextChapter": "Đang mở chương sau…",
   "openingPrevChapter": "Đang mở chương trước…",
