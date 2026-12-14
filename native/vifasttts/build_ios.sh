@@ -3,7 +3,7 @@
 #
 #   ios/vifasttts/vifasttts.xcframework
 #     ios-arm64/vifasttts.framework                  (máy thật)
-#     ios-arm64_x86_64-simulator/vifasttts.framework (simulator)
+#     ios-arm64-simulator/vifasttts.framework        (simulator Apple Silicon)
 #
 # Mỗi framework là thư viện ĐỘNG gồm Rust (crate vifasttts-ffi) + ONNX Runtime
 # 1.30 link tĩnh bên trong, chỉ xuất các hàm `vifasttts_*`. sherpa-onnx trong app
@@ -61,7 +61,7 @@ ort_slice() { # $1: ios-arm64 | simulator
 }
 
 # 3) Rust staticlib cho máy thật và simulator.
-TARGETS=(aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios)
+TARGETS=(aarch64-apple-ios aarch64-apple-ios-sim)
 rustup target add --toolchain 1.99.1 "${TARGETS[@]}" >/dev/null
 for t in "${TARGETS[@]}"; do
   (cd "$SRC/rust" && IPHONEOS_DEPLOYMENT_TARGET="$MIN_IOS" \
@@ -71,7 +71,10 @@ rust_lib() { echo "$SRC/rust/target/$1/release/libvifasttts_ffi.a"; }
 
 # 4) Ghép thành thư viện động, chỉ xuất vifasttts_*.
 rm -rf "$STAGE" && mkdir -p "$STAGE"
-nm -gU "$(rust_lib aarch64-apple-ios)" 2>/dev/null | awk '$3 ~ /^_vifasttts_/ {print $3}' | sort -u > "$STAGE/exports.txt"
+# Xcode 16's nm can report a non-zero status for newer LLVM metadata emitted
+# by Rust while still printing all exported C symbols. Keep the symbols, then
+# validate that the resulting export list is non-empty below.
+nm -gU "$(rust_lib aarch64-apple-ios)" 2>/dev/null | awk '$3 ~ /^_vifasttts_/ {print $3}' | sort -u > "$STAGE/exports.txt" || true
 [ -s "$STAGE/exports.txt" ] || { echo "Không tìm thấy symbol vifasttts_*" >&2; exit 1; }
 
 link_dylib() { # $1 sdk, $2 arch, $3 rust target, $4 ort binary, $5 output
@@ -96,7 +99,11 @@ make_framework() { # $1 dir, $2 platform (iPhoneOS | iPhoneSimulator), rest: dyl
   local dir="$1/$NAME.framework" platform="$2"
   shift 2
   mkdir -p "$dir"
-  lipo -create "$@" -output "$dir/$NAME"
+  if [ "$#" -eq 1 ]; then
+    cp "$1" "$dir/$NAME"
+  else
+    lipo -create "$@" -output "$dir/$NAME"
+  fi
   cat > "$dir/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -121,9 +128,8 @@ ORT_DEVICE="$(ort_slice ios-arm64)"
 ORT_SIM="$(ort_slice simulator)"
 link_dylib iphoneos arm64 aarch64-apple-ios "$ORT_DEVICE" "$STAGE/device-arm64.dylib"
 link_dylib iphonesimulator arm64 aarch64-apple-ios-sim "$ORT_SIM" "$STAGE/sim-arm64.dylib"
-link_dylib iphonesimulator x86_64 x86_64-apple-ios "$ORT_SIM" "$STAGE/sim-x86_64.dylib"
 make_framework "$STAGE/device" iPhoneOS "$STAGE/device-arm64.dylib"
-make_framework "$STAGE/sim" iPhoneSimulator "$STAGE/sim-arm64.dylib" "$STAGE/sim-x86_64.dylib"
+make_framework "$STAGE/sim" iPhoneSimulator "$STAGE/sim-arm64.dylib"
 
 # Kiểm tra: không lộ symbol ORT ra ngoài.
 if nm -gU "$STAGE/device/$NAME.framework/$NAME" | grep -q 'OrtGetApiBase'; then
