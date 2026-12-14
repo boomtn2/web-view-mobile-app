@@ -8,6 +8,7 @@ import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
 import '../../domain/vi_normalizer.dart';
 import '../vifast/vifast_ffi.dart';
+import 'audio_trim.dart';
 import 'sherpa_voices.dart';
 
 /// Tổng hợp giọng nói trong một isolate riêng để không làm giật giao diện:
@@ -197,10 +198,12 @@ void _workerMain(SendPort out) {
           if (audio.samples.isEmpty || audio.sampleRate <= 0) {
             throw const SherpaSynthException('Không tạo được âm thanh');
           }
-          if (!sherpa.writeWave(filename: path, samples: audio.samples, sampleRate: audio.sampleRate)) {
+          // Bỏ khoảng lặng thừa ở hai đầu mẩu để các câu nối liền nhau.
+          final samples = trimSilence(audio.samples, audio.sampleRate);
+          if (!sherpa.writeWave(filename: path, samples: samples, sampleRate: audio.sampleRate)) {
             throw const SherpaSynthException('Không ghi được file âm thanh');
           }
-          out.send({'id': id, 'ok': true, 'result': audio.samples.length / audio.sampleRate});
+          out.send({'id': id, 'ok': true, 'result': samples.length / audio.sampleRate});
         case 'dispose':
           freeModels();
           inbox.close();
