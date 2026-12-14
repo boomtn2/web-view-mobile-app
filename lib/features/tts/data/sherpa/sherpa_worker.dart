@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:piper_phonemize/piper_phonemize.dart' as piper;
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
+import '../../domain/vi_normalizer.dart';
 import '../vifast/vifast_ffi.dart';
 import 'sherpa_voices.dart';
 
@@ -163,7 +164,8 @@ void _workerMain(SendPort out) {
           voice = msg['voice'] as String? ?? 'vi';
           out.send({'id': id, 'ok': true});
         case 'synth':
-          final text = msg['text'] as String;
+          // Mọi giọng ở đây đều tiếng Việt: đổi số, ngày giờ, viết tắt, từ tiếng Anh thành chữ.
+          final text = normalizeVietnamese(msg['text'] as String);
           final speed = (msg['speed'] as num).toDouble();
           final path = msg['out'] as String;
           final v = vifast;
