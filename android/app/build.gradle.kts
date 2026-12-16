@@ -31,7 +31,7 @@ android {
 
     packaging {
         jniLibs {
-            // Giải nén thư viện native ra nativeLibraryDir: ViFastTts nạp ONNX Runtime
+            // Giải nén thư viện native ra nativeLibraryDir: dịch offline nạp ONNX Runtime
             // (libonnxruntime.so của sherpa-onnx) theo đường dẫn file thật, không đọc được từ trong APK.
             useLegacyPackaging = true
         }

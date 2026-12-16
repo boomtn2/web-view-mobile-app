@@ -1,18 +1,15 @@
 import 'dart:async';
-import 'dart:io';
 import 'dart:isolate';
 
-import 'package:flutter/services.dart';
 import 'package:piper_phonemize/piper_phonemize.dart' as piper;
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
 import '../../domain/vi_normalizer.dart';
-import '../vifast/vifast_ffi.dart';
 import 'audio_trim.dart';
 import 'sherpa_voices.dart';
 
 /// Tổng hợp giọng nói trong một isolate riêng để không làm giật giao diện:
-/// giọng Piper bằng sherpa-onnx, giọng ViFastTts bằng thư viện native của nó.
+/// giọng Piper bằng sherpa-onnx.
 /// Mỗi lần chỉ gửi một yêu cầu; isolate giữ mô hình đã nạp.
 class SherpaSynthWorker {
   SherpaSynthWorker._() {
@@ -24,18 +21,6 @@ class SherpaSynthWorker {
     w._isolate = await Isolate.spawn(_workerMain, w._inbox.sendPort, debugName: 'sherpa-tts');
     w._send = await w._ready.future;
     return w;
-  }
-
-  static const _native = MethodChannel('webview/native');
-  static Future<String?>? _libDir;
-
-  /// Thư mục thư viện native của app (Android), cho ViFastTts tìm ONNX Runtime.
-  static Future<String?> _nativeLibraryDir() {
-    if (!Platform.isAndroid) return Future.value();
-    return _libDir ??= _native.invokeMethod<String>('nativeLibraryDir').catchError((Object e) {
-      _libDir = null;
-      throw e;
-    });
   }
 
   final _inbox = ReceivePort();
@@ -69,15 +54,8 @@ class SherpaSynthWorker {
   }
 
   /// Nạp mô hình (bỏ qua nếu đã nạp đúng mô hình này).
-  Future<void> load(SherpaModelFiles files, {required String espeakDir}) async => _call('load', {
-    'engine': files.engine.name,
-    'model': files.model,
-    'tokens': files.tokens,
-    'vocoder': files.vocoder,
-    'voice': files.espeakVoice,
-    'espeak': espeakDir,
-    if (files.engine == VoiceEngine.vifast) 'libDir': await _nativeLibraryDir(),
-  });
+  Future<void> load(SherpaModelFiles files, {required String espeakDir}) =>
+      _call('load', {'model': files.model, 'tokens': files.tokens, 'voice': files.espeakVoice, 'espeak': espeakDir});
 
   /// Đọc [text] ra file WAV [outPath]. Trả về số giây âm thanh (0 = không có gì để đọc).
   Future<double> synth(String text, {required double speed, required String outPath}) async {
@@ -112,13 +90,10 @@ void _workerMain(SendPort out) {
   String? loaded;
   var voice = 'vi';
   sherpa.OfflineTts? tts;
-  VifastEngine? vifast;
 
   void freeModels() {
     tts?.free();
     tts = null;
-    vifast?.dispose();
-    vifast = null;
     loaded = null;
   }
 
@@ -129,15 +104,6 @@ void _workerMain(SendPort out) {
       switch (msg['op']) {
         case 'load':
           final model = msg['model'] as String;
-          if (msg['engine'] == VoiceEngine.vifast.name) {
-            if (loaded != model || vifast == null) {
-              freeModels();
-              vifast = VifastFfi.open(nativeLibraryDir: msg['libDir'] as String?).load(model, msg['vocoder'] as String);
-              loaded = model;
-            }
-            out.send({'id': id, 'ok': true});
-            return;
-          }
           if (!bound) {
             sherpa.initBindings();
             piper.initBindings();
@@ -169,21 +135,6 @@ void _workerMain(SendPort out) {
           final text = normalizeVietnamese(msg['text'] as String);
           final speed = (msg['speed'] as num).toDouble();
           final path = msg['out'] as String;
-          final v = vifast;
-          if (v != null) {
-            if (text.trim().isEmpty) {
-              out.send({'id': id, 'ok': true, 'result': 0.0});
-              return;
-            }
-            final audio = v.synthesize(text, speed: speed.clamp(0.5, 2.0));
-            if (audio.seconds <= 0) {
-              out.send({'id': id, 'ok': true, 'result': 0.0});
-              return;
-            }
-            File(path).writeAsBytesSync(audio.wav, flush: true);
-            out.send({'id': id, 'ok': true, 'result': audio.seconds});
-            return;
-          }
           final engine = tts;
           if (engine == null) throw const SherpaSynthException('Chưa nạp giọng');
           final phonemes = piper.PiperPhonemize.phonemize(text, voice: voice).where((s) => s.isNotEmpty).toList();

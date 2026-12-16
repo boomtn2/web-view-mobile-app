@@ -1,5 +1,2 @@
 #include? "Pods/Target Support Files/Pods-Runner/Pods-Runner.release.xcconfig"
 #include "Generated.xcconfig"
-
-// ViFastTts cung cấp simulator slice arm64 cho máy Apple Silicon.
-EXCLUDED_ARCHS[sdk=iphonesimulator*] = $(inherited) x86_64

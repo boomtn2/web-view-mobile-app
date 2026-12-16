@@ -1343,19 +1343,4 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sherpaBundled => 'Built into the app';
-
-  @override
-  String get sherpaTestVoicesTitle => 'NGHI-TTS voices (debug build only)';
-
-  @override
-  String get sherpaTestVoicesHint =>
-      'Fine-tuned from celebrity voices, license unclear. For testing only, not included in release builds. About 61 MB each.';
-
-  @override
-  String get communityVoicesTitle =>
-      'Community Piper voices (debug build only)';
-
-  @override
-  String get communityVoicesHint =>
-      'Community-made voices named Hoai My and Nam Minh, training data unknown. For testing only, not included in release builds.';
 }

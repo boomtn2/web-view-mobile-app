@@ -81,21 +81,11 @@ flutter:
     - plugins/
     - plugins/wikicv/
     - plugins/novel543/
-    # Giọng đọc tiếng Việt sherpa-onnx (Piper int8) có sẵn trong app.
-    - assets/tts/vits-piper-vi_VN-vais1000-medium-int8/
-    - assets/tts/vits-piper-vi_VN-25hours_single-low-int8/
-    - assets/tts/vits-piper-vi_VN-vivos-x_low-int8/
-    # Giọng NGHI-TTS (int8) để thử, chỉ hiện ở bản debug. Xoá 2 dòng này trước khi phát hành.
-    - assets/tts/nghitts-ngocngan3701-int8/
-    - assets/tts/nghitts-banmai-int8/
-    # Giọng Piper cộng đồng Hoài My, Nam Minh (int8) để thử, chỉ hiện ở bản debug. Xoá 2 dòng này trước khi phát hành.
+    # Giọng đọc tiếng Việt sherpa-onnx có sẵn trong app: Piper cộng đồng Hoài My, Nam Minh (int8).
     - assets/tts/piper-hoaimy-int8/
     - assets/tts/piper-namminh-int8/
     # Model dịch offline zh→vi HachimiMT (ONNX int8, ~82MB, CC-BY-4.0) để thử, chỉ dùng ở bản debug Android. Xoá dòng này trước khi phát hành.
     - assets/translate/hachimi-zh-vi-int8/
-    # Giọng ViFastTts Ngọc Huyền (Android / iOS; thư viện native: native/vifasttts/).
-    # Model CC BY-NC 4.0: chỉ phi thương mại.
-    - assets/tts/vifasttts-ngochuyen/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

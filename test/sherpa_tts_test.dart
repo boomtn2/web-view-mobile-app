@@ -272,7 +272,7 @@ void main() {
     });
 
     test('chọn hẳn giọng sherpa', () async {
-      final other = sherpaVietnameseVoices[2].id;
+      final other = sherpaVietnameseVoices[1].id;
       final engine = TtsEngine(
         sherpa: SherpaTts(
           voices: _FakeVoices({voiceId, other}),
@@ -291,15 +291,16 @@ void main() {
     final root = Directory.systemTemp.createTempSync('sherpa_root');
     addTearDown(() => root.deleteSync(recursive: true));
     AppStorage.overrideRoot(root);
-    // 3 giọng chính + 2 giọng NGHI-TTS + 2 giọng Piper cộng đồng (bản debug, test chạy ở chế độ debug).
-    expect(sherpaVietnameseVoices.where((v) => v.bundled), hasLength(3));
+    // Hai giọng Hoài My, Nam Minh, đều có sẵn trong app. Thư mục giọng cũ đã bỏ thì được dọn.
     final bundled = sherpaVoiceCatalog.where((v) => v.bundled).toList();
-    expect(bundled, hasLength(7));
+    expect(bundled.map((v) => v.id), ['piper-hoaimy-int8', 'piper-namminh-int8']);
+    final old = Directory('${root.path}/sherpa_tts/vifasttts-ngochuyen')..createSync(recursive: true);
 
     final assets = _DiskAssets();
     final m = SherpaVoiceManager(assets: assets);
     await m.init();
     expect(m.installed.map((v) => v.id), bundled.map((v) => v.id), reason: 'giọng có sẵn dùng được ngay');
+    expect(old.existsSync(), isFalse);
     for (final v in bundled) {
       final files = await m.prepare(v.id);
       expect(files, isNotNull, reason: v.id);
@@ -315,15 +316,14 @@ void main() {
     expect(files, isNotNull);
     expect(assets.loaded.length, copies);
 
-    // Giọng có sẵn không xoá được; giọng tải thêm chưa tải thì chưa dùng được.
+    // Giọng có sẵn không xoá được; giọng không có trong danh mục thì không dùng được.
     await again.remove(bundled.first.id);
     expect(again.isInstalled(bundled.first.id), isTrue);
-    final extra = sherpaVietnameseVoices.firstWhere((v) => !v.bundled);
-    expect(again.isInstalled(extra.id), isFalse);
-    expect(await again.prepare(extra.id), isNull);
+    expect(again.isInstalled('vifasttts-ngochuyen'), isFalse);
+    expect(await again.prepare('vifasttts-ngochuyen'), isNull);
   });
 
-  test('giọng tải thêm dạng file rời (NGHI-TTS): tải mô hình + tokens, lỗi thì dọn sạch', () async {
+  test('giọng tải thêm dạng file rời: tải mô hình + tokens, lỗi thì dọn sạch', () async {
     final root = Directory.systemTemp.createTempSync('sherpa_root');
     addTearDown(() => root.deleteSync(recursive: true));
     AppStorage.overrideRoot(root);
@@ -361,11 +361,6 @@ void main() {
     expect(m.isInstalled(bad), isFalse);
     expect(Directory('${root.path}/sherpa_tts/$bad').existsSync(), isFalse);
     expect(File('${root.path}/sherpa_tts/$bad.part').existsSync(), isFalse);
-
-    // Danh mục: 27 giọng NGHI-TTS, chỉ có ở bản debug (test chạy ở chế độ debug).
-    expect(nghiTtsVoices, hasLength(29));
-    expect(nghiTtsVoices.where((v) => v.bundled), hasLength(2));
-    expect(sherpaVoiceById('nghitts-ngocngan3701')?.name, 'Ngọc Ngạn');
   });
 
   test('giải nén gói giọng: chỉ lấy mô hình, tokens; ghi voice.json', () async {

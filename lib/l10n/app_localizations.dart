@@ -2194,30 +2194,6 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Có sẵn trong app'**
   String get sherpaBundled;
-
-  /// No description provided for @sherpaTestVoicesTitle.
-  ///
-  /// In vi, this message translates to:
-  /// **'Giọng NGHI-TTS (chỉ bản debug)'**
-  String get sherpaTestVoicesTitle;
-
-  /// No description provided for @sherpaTestVoicesHint.
-  ///
-  /// In vi, this message translates to:
-  /// **'Giọng tinh chỉnh từ giọng người nổi tiếng, chưa rõ giấy phép. Chỉ để thử, không có trong bản phát hành. Mỗi giọng khoảng 61 MB.'**
-  String get sherpaTestVoicesHint;
-
-  /// No description provided for @communityVoicesTitle.
-  ///
-  /// In vi, this message translates to:
-  /// **'Giọng Piper cộng đồng (chỉ bản debug)'**
-  String get communityVoicesTitle;
-
-  /// No description provided for @communityVoicesHint.
-  ///
-  /// In vi, this message translates to:
-  /// **'Giọng mang tên Hoài My, Nam Minh do cộng đồng đăng, không rõ dữ liệu huấn luyện. Chỉ để thử, không có trong bản phát hành.'**
-  String get communityVoicesHint;
 }
 
 class _AppLocalizationsDelegate

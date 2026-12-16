@@ -72,11 +72,7 @@ class OfflineTranslator implements ChapterTranslator {
     final worker = await _start();
     final out = <String>[];
     void report() => onProgress?.call(
-      TranslationProgress(
-        part: out.length + 1,
-        totalParts: paragraphs.length,
-        paragraphs: List.unmodifiable(out),
-      ),
+      TranslationProgress(part: out.length + 1, totalParts: paragraphs.length, paragraphs: List.unmodifiable(out)),
     );
     for (final p in paragraphs) {
       if (isCancelled?.call() ?? false) throw const TranslateException('Đã huỷ');

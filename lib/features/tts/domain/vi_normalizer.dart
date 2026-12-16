@@ -1,4 +1,4 @@
-/// Chuẩn hoá văn bản tiếng Việt trước khi đọc bằng giọng chạy trên máy (Piper / ViFastTts):
+/// Chuẩn hoá văn bản tiếng Việt trước khi đọc bằng giọng chạy trên máy (Piper):
 /// đổi số, ngày giờ, tiền, đơn vị, viết tắt và từ tiếng Anh thông dụng thành chữ đọc được.
 ///
 /// Máy đọc Piper phiên âm bằng espeak-ng tiếng Việt, nên chữ số và từ tiếng Anh đọc theo
