@@ -1319,4 +1319,103 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get filterResults => 'Kết quả lọc';
+
+  @override
+  String get ebookSourceName => 'Ebook trên máy';
+
+  @override
+  String get ebookImported => 'Ebook đã nhập';
+
+  @override
+  String get ebookSearchHint => 'Tên ebook hoặc tác giả';
+
+  @override
+  String get ebookNotFound => 'Không tìm thấy ebook này (có thể đã bị xoá).';
+
+  @override
+  String ebookChapterCount(int count) {
+    return '$count chương';
+  }
+
+  @override
+  String ebookDescription(String file, int chapters, int characters) {
+    return 'Nhập từ file $file · $chapters chương · $characters ký tự.';
+  }
+
+  @override
+  String get addBook => 'Thêm truyện';
+
+  @override
+  String get openLink => 'Mở link truyện';
+
+  @override
+  String get openLinkSubtitle =>
+      'Link truyện, chương hoặc trang danh sách (vd. WikiCV)';
+
+  @override
+  String get openLinkAction => 'Mở';
+
+  @override
+  String get linkInvalid => 'Link không hợp lệ.';
+
+  @override
+  String get importEbook => 'Nhập ebook từ file';
+
+  @override
+  String get importEbookSubtitle =>
+      'TXT, EPUB, DOCX, DOC, PDF: đọc, dịch và nghe như truyện';
+
+  @override
+  String get ebookReading => 'Đang đọc file…';
+
+  @override
+  String ebookUnsupported(String name) {
+    return 'Chưa hỗ trợ định dạng của file \"$name\".';
+  }
+
+  @override
+  String ebookReadFailed(String error) {
+    return 'Không đọc được file: $error';
+  }
+
+  @override
+  String get ebookEmpty => 'Không tìm thấy chữ trong file.';
+
+  @override
+  String get ebookTitleLabel => 'Tên truyện';
+
+  @override
+  String get ebookAuthorLabel => 'Tác giả';
+
+  @override
+  String get ebookLanguage => 'Ngôn ngữ gốc (chọn cách dịch)';
+
+  @override
+  String get langZh => 'Tiếng Trung';
+
+  @override
+  String get langViConvert => 'Tiếng Việt / convert';
+
+  @override
+  String get langOther => 'Tiếng Anh / khác';
+
+  @override
+  String ebookSummary(int chapters, int characters) {
+    return '$chapters chương · $characters ký tự';
+  }
+
+  @override
+  String get ebookImportAction => 'Nhập vào tủ sách';
+
+  @override
+  String get ebookPartName => 'Phần';
+
+  @override
+  String get ebookPreface => 'Mở đầu';
+
+  @override
+  String get deleteEbook => 'Xoá ebook khỏi máy';
+
+  @override
+  String get ebookDeleted => 'Đã xoá ebook.';
 }

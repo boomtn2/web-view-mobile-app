@@ -3,6 +3,9 @@ import 'book.dart';
 import 'plugin.dart';
 import '../../../l10n/l10n.dart';
 
+/// Loại trang của một link người dùng dán vào.
+enum LinkKind { book, chapter, list }
+
 /// Một trang web truyện: lấy danh sách, tìm kiếm, thông tin truyện, mục lục
 /// và nội dung chương. Trong app mỗi nguồn là một plugin (xem `PluginSource`).
 abstract class NovelSource {
@@ -15,6 +18,10 @@ abstract class NovelSource {
   /// Ngôn ngữ nội dung: 'vi' (convert Hán Việt) hoặc 'zh' (tiếng Trung).
   /// Dùng để chọn yêu cầu dịch gửi ChatGPT.
   String get language;
+
+  /// Ngôn ngữ của truyện/chương [url]; nguồn có truyện nhiều ngôn ngữ (ebook
+  /// nhập từ file) thì ghi đè.
+  String languageOf(String url) => language;
 
   /// Các trang danh sách, hiển thị thành tab ở màn hình Khám phá.
   Map<String, String> get categories;
@@ -29,6 +36,9 @@ abstract class NovelSource {
 
   /// Bộ lọc tìm kiếm nâng cao (thể loại, tag…); null nếu nguồn không có.
   SearchFilters? get searchFilters => null;
+
+  /// Link [url] là trang truyện, chương hay danh sách (để mở đúng màn hình).
+  LinkKind linkKind(String url) => LinkKind.book;
 
   /// Host thuộc nguồn này (để biết một URL thuộc nguồn nào).
   bool ownsHost(String host);

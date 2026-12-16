@@ -108,7 +108,7 @@ class _ReaderPageState extends State<ReaderPage> {
   void _onChapterLoaded(ReaderState s) {
     _fraction = s.startFraction;
     _translate.reset();
-    if (_translate.state.enabled) _translate.translate(s.chapter!, _reader.source.language);
+    if (_translate.state.enabled) _translate.translate(s.chapter!, _reader.language);
   }
 
   void _onProgress(double f) {
@@ -163,7 +163,7 @@ class _ReaderPageState extends State<ReaderPage> {
     _translate.setEnabled(on);
     _settings.update((s) => s.copyWith(translate: on));
     final chapter = _reader.state.chapter;
-    if (on && chapter != null) _translate.translate(chapter, _reader.source.language);
+    if (on && chapter != null) _translate.translate(chapter, _reader.language);
   }
 
   void _onMenuAction(ReaderMenuAction action) {
@@ -230,7 +230,7 @@ class _ReaderPageState extends State<ReaderPage> {
       translated: translate.showingTranslation,
       bookUrl: _reader.state.bookUrl,
       bookTitle: _reader.state.bookTitle,
-      sourceLanguage: _reader.source.language,
+      sourceLanguage: _reader.language,
       fromParagraph: from ?? _currentParagraph(),
     );
   }
@@ -291,7 +291,7 @@ class _ReaderPageState extends State<ReaderPage> {
   }
 
   Future<void> _editPrompt() async {
-    final language = _reader.source.language;
+    final language = _reader.language;
     final result = await askText(
       context,
       title: context.l10n.translatePrompt,
@@ -306,7 +306,7 @@ class _ReaderPageState extends State<ReaderPage> {
     final chapter = _reader.state.chapter;
     if (chapter == null) return;
     if (!_translate.state.enabled) return _setTranslate(true);
-    _translate.translate(chapter, _reader.source.language);
+    _translate.translate(chapter, _reader.language);
   }
 
   Future<void> _chooseEngine() async {

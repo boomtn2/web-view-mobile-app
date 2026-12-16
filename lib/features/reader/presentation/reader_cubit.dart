@@ -73,6 +73,9 @@ class ReaderCubit extends Cubit<ReaderState> {
 
   NovelSource get source => _plugins.sourceForUrl(state.url);
 
+  /// Ngôn ngữ của chương đang mở (chọn yêu cầu dịch).
+  String get language => source.languageOf(state.url);
+
   Future<void> load({double progress = 0, bool refresh = false}) async {
     final url = state.url;
     emit(state.copyWith(loading: true));

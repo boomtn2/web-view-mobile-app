@@ -1378,4 +1378,104 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get filterResults => 'Filter results';
+
+  @override
+  String get ebookSourceName => 'Ebooks on this device';
+
+  @override
+  String get ebookImported => 'Imported ebooks';
+
+  @override
+  String get ebookSearchHint => 'Ebook title or author';
+
+  @override
+  String get ebookNotFound =>
+      'This ebook was not found (it may have been deleted).';
+
+  @override
+  String ebookChapterCount(int count) {
+    return '$count chapters';
+  }
+
+  @override
+  String ebookDescription(String file, int chapters, int characters) {
+    return 'Imported from $file · $chapters chapters · $characters characters.';
+  }
+
+  @override
+  String get addBook => 'Add a book';
+
+  @override
+  String get openLink => 'Open a book link';
+
+  @override
+  String get openLinkSubtitle =>
+      'A link to a book, chapter or list page (e.g. WikiCV)';
+
+  @override
+  String get openLinkAction => 'Open';
+
+  @override
+  String get linkInvalid => 'That link isn\'t valid.';
+
+  @override
+  String get importEbook => 'Import an ebook file';
+
+  @override
+  String get importEbookSubtitle =>
+      'TXT, EPUB, DOCX, DOC, PDF: read, translate and listen like any book';
+
+  @override
+  String get ebookReading => 'Reading the file…';
+
+  @override
+  String ebookUnsupported(String name) {
+    return 'The format of \"$name\" isn\'t supported.';
+  }
+
+  @override
+  String ebookReadFailed(String error) {
+    return 'Couldn\'t read the file: $error';
+  }
+
+  @override
+  String get ebookEmpty => 'No text was found in the file.';
+
+  @override
+  String get ebookTitleLabel => 'Title';
+
+  @override
+  String get ebookAuthorLabel => 'Author';
+
+  @override
+  String get ebookLanguage => 'Original language (sets how it\'s translated)';
+
+  @override
+  String get langZh => 'Chinese';
+
+  @override
+  String get langViConvert => 'Vietnamese / convert';
+
+  @override
+  String get langOther => 'English / other';
+
+  @override
+  String ebookSummary(int chapters, int characters) {
+    return '$chapters chapters · $characters characters';
+  }
+
+  @override
+  String get ebookImportAction => 'Add to shelf';
+
+  @override
+  String get ebookPartName => 'Part';
+
+  @override
+  String get ebookPreface => 'Opening';
+
+  @override
+  String get deleteEbook => 'Delete ebook from device';
+
+  @override
+  String get ebookDeleted => 'Ebook deleted.';
 }

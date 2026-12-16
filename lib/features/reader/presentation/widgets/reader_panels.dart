@@ -74,7 +74,7 @@ class _TranslateBar extends StatelessWidget {
     final codex = engine == TranslateEngine.codex;
     final cubit = context.read<TranslateCubit>();
     void retranslate({bool force = false}) =>
-        cubit.translate(chapter, context.read<ReaderCubit>().source.language, force: force);
+        cubit.translate(chapter, context.read<ReaderCubit>().language, force: force);
 
     final Widget status;
     final List<Widget> actions;

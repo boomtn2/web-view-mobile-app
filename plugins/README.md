@@ -53,6 +53,7 @@ trong đó được cài tự động ở lần chạy đầu tiên.
 | `searchUrl` | | URL tìm kiếm có `{query}`. Không có thì dùng script `search`. |
 | `searchHint` | | Gợi ý trong ô tìm kiếm. |
 | `searchFilters` | | Bộ lọc tìm kiếm (thể loại, tag…), xem [Tìm theo bộ lọc](#tìm-theo-bộ-lọc). |
+| `links` | | `{ "book": regex, "chapter": regex, "list": regex }` khớp với path của URL: link người dùng dán vào (Tủ sách → +) mở đúng màn truyện / đọc chương / danh sách. Không khớp: coi là trang truyện. |
 | `limits` | | `{ "chapterPages": 10, "tocPages": 50 }`: giới hạn số trang đi qua. |
 | `audio` | | `true` nếu là truyện audio (chương là file mp3…), xem [Truyện audio](#truyện-audio). |
 | `scripts` | ✓ | `{ "vai trò": "tên file.js" }`, xem dưới. |

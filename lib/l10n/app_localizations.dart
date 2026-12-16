@@ -2254,6 +2254,180 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Kết quả lọc'**
   String get filterResults;
+
+  /// No description provided for @ebookSourceName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ebook trên máy'**
+  String get ebookSourceName;
+
+  /// No description provided for @ebookImported.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ebook đã nhập'**
+  String get ebookImported;
+
+  /// No description provided for @ebookSearchHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên ebook hoặc tác giả'**
+  String get ebookSearchHint;
+
+  /// No description provided for @ebookNotFound.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy ebook này (có thể đã bị xoá).'**
+  String get ebookNotFound;
+
+  /// No description provided for @ebookChapterCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} chương'**
+  String ebookChapterCount(int count);
+
+  /// No description provided for @ebookDescription.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập từ file {file} · {chapters} chương · {characters} ký tự.'**
+  String ebookDescription(String file, int chapters, int characters);
+
+  /// No description provided for @addBook.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm truyện'**
+  String get addBook;
+
+  /// No description provided for @openLink.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở link truyện'**
+  String get openLink;
+
+  /// No description provided for @openLinkSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Link truyện, chương hoặc trang danh sách (vd. WikiCV)'**
+  String get openLinkSubtitle;
+
+  /// No description provided for @openLinkAction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở'**
+  String get openLinkAction;
+
+  /// No description provided for @linkInvalid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Link không hợp lệ.'**
+  String get linkInvalid;
+
+  /// No description provided for @importEbook.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập ebook từ file'**
+  String get importEbook;
+
+  /// No description provided for @importEbookSubtitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'TXT, EPUB, DOCX, DOC, PDF: đọc, dịch và nghe như truyện'**
+  String get importEbookSubtitle;
+
+  /// No description provided for @ebookReading.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang đọc file…'**
+  String get ebookReading;
+
+  /// No description provided for @ebookUnsupported.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa hỗ trợ định dạng của file \"{name}\".'**
+  String ebookUnsupported(String name);
+
+  /// No description provided for @ebookReadFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không đọc được file: {error}'**
+  String ebookReadFailed(String error);
+
+  /// No description provided for @ebookEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy chữ trong file.'**
+  String get ebookEmpty;
+
+  /// No description provided for @ebookTitleLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tên truyện'**
+  String get ebookTitleLabel;
+
+  /// No description provided for @ebookAuthorLabel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tác giả'**
+  String get ebookAuthorLabel;
+
+  /// No description provided for @ebookLanguage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngôn ngữ gốc (chọn cách dịch)'**
+  String get ebookLanguage;
+
+  /// No description provided for @langZh.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếng Trung'**
+  String get langZh;
+
+  /// No description provided for @langViConvert.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếng Việt / convert'**
+  String get langViConvert;
+
+  /// No description provided for @langOther.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tiếng Anh / khác'**
+  String get langOther;
+
+  /// No description provided for @ebookSummary.
+  ///
+  /// In vi, this message translates to:
+  /// **'{chapters} chương · {characters} ký tự'**
+  String ebookSummary(int chapters, int characters);
+
+  /// No description provided for @ebookImportAction.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập vào tủ sách'**
+  String get ebookImportAction;
+
+  /// No description provided for @ebookPartName.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phần'**
+  String get ebookPartName;
+
+  /// No description provided for @ebookPreface.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở đầu'**
+  String get ebookPreface;
+
+  /// No description provided for @deleteEbook.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá ebook khỏi máy'**
+  String get deleteEbook;
+
+  /// No description provided for @ebookDeleted.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã xoá ebook.'**
+  String get ebookDeleted;
 }
 
 class _AppLocalizationsDelegate

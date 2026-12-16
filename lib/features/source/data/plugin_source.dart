@@ -38,6 +38,8 @@ class PluginSource extends NovelSource {
   @override
   SearchFilters? get searchFilters => _m.searchFilters;
   @override
+  LinkKind linkKind(String url) => _m.links.kindOf(url);
+  @override
   bool ownsHost(String host) => _m.ownsHost(host);
 
   bool _has(String role) => plugin.scripts.containsKey(role);

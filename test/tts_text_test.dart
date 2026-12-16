@@ -48,5 +48,10 @@ void main() {
   test('detectSpeechLanguage', () {
     expect(detectSpeechLanguage(['他走了过去。']), 'zh');
     expect(detectSpeechLanguage(['Hắn đi tới.']), 'vi');
+    expect(
+      detectSpeechLanguage(['He walked over to the window and looked out at the quiet river below the hill.']),
+      'en',
+    );
+    expect(detectSpeechLanguage(['Ha ha ha']), 'vi');
   });
 }

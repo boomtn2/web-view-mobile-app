@@ -1,7 +1,7 @@
 {
   "id": "wikicv",
   "name": "WikiCV",
-  "version": 3,
+  "version": 4,
   "api": 1,
   "description": "Truyện convert Hán Việt. Tìm kiếm cần đăng nhập (bằng tài khoản forum.dichtienghoa.com).",
   "language": "vi",
@@ -10,6 +10,7 @@
   "loginUrl": "https://forum.dichtienghoa.com/login",
   "loginCookies": { "from": "https://forum.dichtienghoa.com/", "names": ["express.sid"] },
   "searchUrl": "https://wikicv.org/tim-kiem?q={query}",
+  "links": { "chapter": "^/truyen/[^/]+/[^/]+", "book": "^/truyen/[^/]+/?$", "list": "^/(?!truyen/)" },
   "searchFilters": {
     "url": "https://wikicv.org/tim-kiem?qs=1&tf=0",
     "query": "q",

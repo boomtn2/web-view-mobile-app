@@ -979,5 +979,78 @@
       }
     }
   },
-  "filterResults": "Kết quả lọc"
+  "filterResults": "Kết quả lọc",
+  "ebookSourceName": "Ebook trên máy",
+  "ebookImported": "Ebook đã nhập",
+  "ebookSearchHint": "Tên ebook hoặc tác giả",
+  "ebookNotFound": "Không tìm thấy ebook này (có thể đã bị xoá).",
+  "ebookChapterCount": "{count} chương",
+  "@ebookChapterCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "ebookDescription": "Nhập từ file {file} · {chapters} chương · {characters} ký tự.",
+  "@ebookDescription": {
+    "placeholders": {
+      "file": {
+        "type": "String"
+      },
+      "chapters": {
+        "type": "int"
+      },
+      "characters": {
+        "type": "int"
+      }
+    }
+  },
+  "addBook": "Thêm truyện",
+  "openLink": "Mở link truyện",
+  "openLinkSubtitle": "Link truyện, chương hoặc trang danh sách (vd. WikiCV)",
+  "openLinkAction": "Mở",
+  "linkInvalid": "Link không hợp lệ.",
+  "importEbook": "Nhập ebook từ file",
+  "importEbookSubtitle": "TXT, EPUB, DOCX, DOC, PDF: đọc, dịch và nghe như truyện",
+  "ebookReading": "Đang đọc file…",
+  "ebookUnsupported": "Chưa hỗ trợ định dạng của file \"{name}\".",
+  "@ebookUnsupported": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ebookReadFailed": "Không đọc được file: {error}",
+  "@ebookReadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "ebookEmpty": "Không tìm thấy chữ trong file.",
+  "ebookTitleLabel": "Tên truyện",
+  "ebookAuthorLabel": "Tác giả",
+  "ebookLanguage": "Ngôn ngữ gốc (chọn cách dịch)",
+  "langZh": "Tiếng Trung",
+  "langViConvert": "Tiếng Việt / convert",
+  "langOther": "Tiếng Anh / khác",
+  "ebookSummary": "{chapters} chương · {characters} ký tự",
+  "@ebookSummary": {
+    "placeholders": {
+      "chapters": {
+        "type": "int"
+      },
+      "characters": {
+        "type": "int"
+      }
+    }
+  },
+  "ebookImportAction": "Nhập vào tủ sách",
+  "ebookPartName": "Phần",
+  "ebookPreface": "Mở đầu",
+  "deleteEbook": "Xoá ebook khỏi máy",
+  "ebookDeleted": "Đã xoá ebook."
 }

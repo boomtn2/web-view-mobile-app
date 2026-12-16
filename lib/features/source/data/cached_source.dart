@@ -30,6 +30,10 @@ class CachedSource extends NovelSource {
   @override
   String get language => inner.language;
   @override
+  String languageOf(String url) => inner.languageOf(url);
+  @override
+  LinkKind linkKind(String url) => inner.linkKind(url);
+  @override
   Map<String, String> get categories => inner.categories;
   @override
   String? get loginUrl => inner.loginUrl;

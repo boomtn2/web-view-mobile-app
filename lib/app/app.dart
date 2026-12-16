@@ -76,7 +76,7 @@ class _AppState extends State<App> {
         // ChatGPT web cần mở khung chat trên màn hình: chỉ dùng bản đã dịch sẵn.
         TranslateEngine.chatgpt => (translator: d.translator, background: false),
       },
-      sourceLanguageOf: (url) => d.plugins.sourceForUrl(url).language,
+      sourceLanguageOf: (url) => d.plugins.sourceForUrl(url).languageOf(url),
     );
     // Hai trình nghe dùng chung một dịch vụ nền / thông báo.
     final audio = context.read<AudioBookPlayer>();

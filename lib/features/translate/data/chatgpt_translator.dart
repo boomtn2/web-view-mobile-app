@@ -30,7 +30,7 @@ class ChatGptTranslator implements ChapterTranslator {
 
   /// Số ký tự tối đa gửi trong một lượt theo ngôn ngữ nguồn (chương dài sẽ
   /// được chia nhỏ). Chữ Hán dịch ra dài hơn nhiều nên mỗi lượt ít hơn.
-  static const Map<String, int> maxCharsPerPart = {'vi': 3000, 'zh': 1500};
+  static const Map<String, int> maxCharsPerPart = {'vi': 3000, 'zh': 1500, 'en': 3000};
   static const Duration _partTimeout = Duration(minutes: 5);
   static const Duration _readyTimeout = Duration(seconds: 60);
   // Lâu hơn sendScript (tối đa ~4 lần x 13 giây).

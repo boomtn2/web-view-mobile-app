@@ -63,7 +63,7 @@ class TtsEngine {
     _sherpa.onError = (m) => onError?.call(m);
   }
 
-  static const _locales = {'vi': 'vi-VN', 'zh': 'zh-CN'};
+  static const _locales = {'vi': 'vi-VN', 'zh': 'zh-CN', 'en': 'en-US'};
 
   /// Giọng sherpa-onnx đã tải / đang tải.
   final SherpaVoiceManager sherpaVoices;

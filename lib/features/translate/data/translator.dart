@@ -48,7 +48,7 @@ abstract interface class ChapterTranslator {
 }
 
 /// Yêu cầu gửi kèm văn bản, theo ngôn ngữ nguồn ('vi' là bản convert Hán
-/// Việt, 'zh' là tiếng Trung). Người dùng sửa được trong màn hình đọc.
+/// Việt, 'zh' là tiếng Trung, 'en' là tiếng Anh / ngoại ngữ khác). Người dùng sửa được trong màn hình đọc.
 abstract final class TranslatePrompts {
   static final Map<String, String> prompts = {
     'vi':
@@ -65,6 +65,12 @@ abstract final class TranslatePrompts {
         'xưng hô phù hợp ngữ cảnh; không thêm bớt tình tiết. Giữ nguyên cách '
         'chia đoạn (mỗi đoạn một dòng). Chỉ trả về bản dịch, không giải thích, '
         'không thêm tiêu đề.',
+    'en':
+        'Bạn là dịch giả văn học. Hãy dịch đoạn văn dưới đây (tiếng Anh hoặc '
+        'ngoại ngữ khác) sang tiếng Việt tự nhiên, mượt mà, đúng văn phong của '
+        'tác phẩm; giữ nguyên tên riêng, không thêm bớt nội dung. Giữ nguyên '
+        'cách chia đoạn (mỗi đoạn một dòng). Chỉ trả về bản dịch, không giải '
+        'thích, không thêm tiêu đề.',
   };
 
   static String forLanguage(String language) => prompts[language] ?? prompts['vi']!;

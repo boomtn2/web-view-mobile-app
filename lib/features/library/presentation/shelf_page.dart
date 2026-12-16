@@ -7,7 +7,10 @@ import '../../../app/locale_cubit.dart';
 import '../../../core/widgets/paper/paper.dart';
 
 import '../../../core/widgets/book_cover.dart';
+import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/empty_view.dart';
+import '../../ebook/data/local_book_source.dart';
+import '../../ebook/presentation/add_book.dart';
 import '../domain/library_book.dart';
 import 'book_navigation.dart';
 import 'download_cubit.dart';
@@ -25,6 +28,11 @@ class ShelfPage extends StatelessWidget {
         seal: '藏',
         title: Text(context.l10n.navShelf),
         actions: [
+          IconButton(
+            tooltip: context.l10n.addBook,
+            icon: const Icon(Icons.add),
+            onPressed: () => showAddBookSheet(context),
+          ),
           IconButton(
             tooltip: context.l10n.language,
             icon: const Icon(Icons.translate),
@@ -98,6 +106,12 @@ class _ShelfItem extends StatelessWidget {
               title: Text(context.l10n.removeFromShelf),
               onTap: () => Navigator.pop(context, 'remove'),
             ),
+            if (LocalBookSource.isLocal(b.url))
+              ListTile(
+                leading: const Icon(Icons.delete_forever_outlined),
+                title: Text(context.l10n.deleteEbook),
+                onTap: () => Navigator.pop(context, 'ebook'),
+              ),
             if (b.downloaded.isNotEmpty)
               ListTile(
                 leading: const Icon(Icons.delete_outline),
@@ -116,6 +130,14 @@ class _ShelfItem extends StatelessWidget {
         context.read<LibraryCubit>().removeFromShelf(b.url);
       case 'delete':
         await context.read<DownloadCubit>().deleteBook(b.url);
+      case 'ebook':
+        final ok = await confirm(context, title: context.l10n.deleteEbook, message: b.title);
+        if (!ok || !context.mounted) return;
+        context.read<LibraryCubit>()
+          ..removeFromShelf(b.url)
+          ..removeHistory(b.url);
+        await LocalBookSource.instance.delete(b.url);
+        if (context.mounted) showToast(context, context.l10n.ebookDeleted);
     }
   }
 

@@ -5,6 +5,7 @@
 library;
 
 import '../../../l10n/l10n.dart';
+import 'novel_source.dart';
 
 /// Phiên bản định dạng plugin mà app hiểu. Plugin có `api` lớn hơn sẽ bị từ chối.
 const int pluginApiVersion = 1;
@@ -200,6 +201,39 @@ class SearchFilters {
   }
 }
 
+/// Mẫu đường dẫn (regex khớp với phần path của URL) để biết link người dùng
+/// dán vào là trang truyện, chương hay danh sách. Không khớp mẫu nào: truyện.
+class LinkPatterns {
+  const LinkPatterns({this.book, this.chapter, this.list});
+
+  factory LinkPatterns.fromJson(Map<String, dynamic> j) {
+    RegExp? re(String key) {
+      final v = _str(j, key);
+      if (v.isEmpty) return null;
+      try {
+        return RegExp(v);
+      } on FormatException {
+        throw FormatException(tr.errMustBeString('links.$key'));
+      }
+    }
+
+    return LinkPatterns(book: re('book'), chapter: re('chapter'), list: re('list'));
+  }
+
+  final RegExp? book;
+  final RegExp? chapter;
+  final RegExp? list;
+
+  LinkKind kindOf(String url) {
+    final path = Uri.tryParse(url)?.path ?? '';
+    final p = path.isEmpty ? '/' : path;
+    if (chapter?.hasMatch(p) ?? false) return LinkKind.chapter;
+    if (book?.hasMatch(p) ?? false) return LinkKind.book;
+    if (list?.hasMatch(p) ?? false) return LinkKind.list;
+    return LinkKind.book;
+  }
+}
+
 class PluginManifest {
   const PluginManifest({
     required this.id,
@@ -218,6 +252,7 @@ class PluginManifest {
     this.searchUrl,
     this.searchHint,
     this.searchFilters,
+    this.links = const LinkPatterns(),
     this.maxChapterPages = 10,
     this.maxTocPages = 50,
     this.audio = false,
@@ -288,6 +323,7 @@ class PluginManifest {
     }
     final filtersRaw = j['searchFilters'];
     final searchFilters = filtersRaw is Map ? SearchFilters.fromJson(Map<String, dynamic>.from(filtersRaw)) : null;
+    final linksRaw = j['links'];
     final limits = j['limits'] is Map ? Map<String, dynamic>.from(j['limits'] as Map) : const <String, dynamic>{};
 
     return PluginManifest(
@@ -307,6 +343,7 @@ class PluginManifest {
       searchUrl: searchUrl.isEmpty ? null : _httpUrl(searchUrl, 'searchUrl'),
       searchHint: _str(j, 'searchHint').isEmpty ? null : _str(j, 'searchHint'),
       searchFilters: searchFilters,
+      links: linksRaw is Map ? LinkPatterns.fromJson(Map<String, dynamic>.from(linksRaw)) : const LinkPatterns(),
       maxChapterPages: _int(limits, 'chapterPages', 10).clamp(1, 100),
       maxTocPages: _int(limits, 'tocPages', 50).clamp(1, 500),
       audio: j['audio'] == true,
@@ -342,6 +379,9 @@ class PluginManifest {
 
   /// Bộ lọc tìm kiếm (thể loại, tag…) để app tự dựng URL; null nếu không có.
   final SearchFilters? searchFilters;
+
+  /// Nhận dạng link dán vào (xem [LinkPatterns]).
+  final LinkPatterns links;
   final int maxChapterPages;
   final int maxTocPages;
 

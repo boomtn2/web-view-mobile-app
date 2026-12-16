@@ -55,7 +55,7 @@ class CodexHostTranslator implements ChapterTranslator {
 
   /// Codex nhận ngữ cảnh dài; chỉ chia khi chương rất dài để mỗi lượt không
   /// chạy quá lâu. Chữ Hán dịch ra dài hơn nên mỗi lượt ít hơn.
-  static const Map<String, int> maxCharsPerPart = {'vi': 12000, 'zh': 6000};
+  static const Map<String, int> maxCharsPerPart = {'vi': 12000, 'zh': 6000, 'en': 12000};
   static const Duration _connectTimeout = Duration(seconds: 8);
 
   final ValueNotifier<CodexHostConfig> config = ValueNotifier(CodexHostConfig.defaults);

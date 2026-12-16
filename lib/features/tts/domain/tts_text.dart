@@ -94,18 +94,23 @@ bool _isLetterOrDigit(int r) =>
     (r >= 0x61 && r <= 0x7A) ||
     r >= 0xC0 && !(r >= 0x2000 && r <= 0x2BFF) && !(r >= 0x3000 && r <= 0x303F) && !(r >= 0xFF00 && r <= 0xFF20);
 
-/// Ngôn ngữ đọc cho văn bản: 'zh' nếu phần lớn là chữ Hán, còn lại 'vi'.
+/// Ngôn ngữ đọc cho văn bản: 'zh' nếu phần lớn là chữ Hán; 'en' nếu là chữ
+/// Latinh gần như không có dấu tiếng Việt (ebook tiếng Anh chưa dịch); còn lại 'vi'.
 String detectSpeechLanguage(Iterable<String> paragraphs) {
-  var han = 0, latin = 0, seen = 0;
+  var han = 0, latin = 0, vi = 0, seen = 0;
   for (final p in paragraphs) {
     for (final r in p.runes) {
       if (r >= 0x4E00 && r <= 0x9FFF) {
         han++;
       } else if ((r >= 0x41 && r <= 0x7A) || (r >= 0xC0 && r <= 0x1EFF)) {
         latin++;
+        if (r >= 0xC0) vi++;
       }
     }
     if (++seen >= 20) break; // vài đoạn đầu là đủ
   }
-  return han > latin ? 'zh' : 'vi';
+  if (han > latin) return 'zh';
+  // Tiếng Việt có dấu ở khoảng 1/4 số chữ cái; tiếng Anh gần như không có.
+  if (latin >= 40 && vi < latin * 0.01) return 'en';
+  return 'vi';
 }
