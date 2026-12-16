@@ -12,10 +12,7 @@ class TranslateException implements Exception {
 /// Máy dịch người dùng chọn.
 enum TranslateEngine {
   codex('Codex Host'),
-  chatgpt('ChatGPT web'),
-
-  /// Bản thử dịch offline zh→vi (chỉ debug Android, xem OfflineTranslator).
-  offline('Offline (thử)');
+  chatgpt('ChatGPT web');
 
   const TranslateEngine(this.label);
   final String label;

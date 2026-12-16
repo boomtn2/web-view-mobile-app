@@ -26,7 +26,6 @@ import '../features/source/presentation/plugins_cubit.dart';
 import '../features/source/presentation/plugins_page.dart';
 import '../features/translate/data/chatgpt_translator.dart';
 import '../features/translate/data/codex_host_translator.dart';
-import '../features/translate/offline/offline_translator.dart';
 import '../features/translate/data/translator.dart';
 import '../features/translate/presentation/translate_cubit.dart';
 import 'home_shell.dart';
@@ -117,7 +116,6 @@ GoRouter createRouter() => GoRouter(
                   () => switch (settings.state.translateEngine) {
                     TranslateEngine.codex => codex,
                     TranslateEngine.chatgpt => gpt,
-                    TranslateEngine.offline => OfflineTranslator.instance,
                   },
                   enabled: settings.state.translate,
                 );

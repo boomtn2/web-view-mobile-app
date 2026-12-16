@@ -1103,12 +1103,6 @@ abstract class AppLocalizations {
   /// **'Điều khiển chatgpt.com trong app (cần đăng nhập)'**
   String get engineChatgptDesc;
 
-  /// No description provided for @engineOfflineDesc.
-  ///
-  /// In vi, this message translates to:
-  /// **'Dịch tiếng Trung → Việt ngay trên máy (HachimiMT, bản thử)'**
-  String get engineOfflineDesc;
-
   /// No description provided for @translatingShort.
   ///
   /// In vi, this message translates to:

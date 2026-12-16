@@ -11,7 +11,6 @@ import '../../../core/widgets/error_view.dart';
 import '../../audiobook/presentation/audio_book_player.dart';
 import '../../source/domain/book.dart';
 import '../../translate/data/translator.dart';
-import '../../translate/offline/offline_translator.dart';
 import '../../translate/presentation/codex_host_dialog.dart';
 import '../../translate/presentation/translate_cubit.dart';
 import '../../tts/presentation/tts_player.dart';
@@ -318,17 +317,15 @@ class _ReaderPageState extends State<ReaderPage> {
         title: Text(context.l10n.translateEngine),
         children: [
           for (final e in TranslateEngine.values)
-            if (e != TranslateEngine.offline || OfflineTranslator.available || e == current)
-              ListTile(
-                leading: Icon(e == current ? Icons.radio_button_checked : Icons.radio_button_unchecked),
-                title: Text(e.label),
-                subtitle: Text(switch (e) {
-                  TranslateEngine.codex => context.l10n.engineCodexDesc,
-                  TranslateEngine.chatgpt => context.l10n.engineChatgptDesc,
-                  TranslateEngine.offline => context.l10n.engineOfflineDesc,
-                }),
-                onTap: () => Navigator.pop(c, e),
-              ),
+            ListTile(
+              leading: Icon(e == current ? Icons.radio_button_checked : Icons.radio_button_unchecked),
+              title: Text(e.label),
+              subtitle: Text(switch (e) {
+                TranslateEngine.codex => context.l10n.engineCodexDesc,
+                TranslateEngine.chatgpt => context.l10n.engineChatgptDesc,
+              }),
+              onTap: () => Navigator.pop(c, e),
+            ),
         ],
       ),
     );

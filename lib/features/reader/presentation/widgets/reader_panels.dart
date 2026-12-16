@@ -94,20 +94,16 @@ class _TranslateBar extends StatelessWidget {
     } else if (state.error != null) {
       status = Text(state.error.toString(), style: TextStyle(color: theme.colorScheme.error));
       actions = [
-        if (codex) TextButton(onPressed: onCodexSettings, child: Text(context.l10n.settings)),
-        if (engine == TranslateEngine.chatgpt)
-          TextButton(onPressed: () => cubit.setPanelOpen(true), child: Text(context.l10n.openChatgpt)),
+        codex
+            ? TextButton(onPressed: onCodexSettings, child: Text(context.l10n.settings))
+            : TextButton(onPressed: () => cubit.setPanelOpen(true), child: Text(context.l10n.openChatgpt)),
         TextButton(onPressed: retranslate, child: Text(context.l10n.retranslate)),
       ];
     } else {
       final p = state.progress;
       status = Text(
         switch (p) {
-          null => switch (engine) {
-            TranslateEngine.codex => context.l10n.sendingToCodex,
-            TranslateEngine.chatgpt => context.l10n.openingChatgpt,
-            TranslateEngine.offline => context.l10n.translating,
-          },
+          null => codex ? context.l10n.sendingToCodex : context.l10n.openingChatgpt,
           _ when p.totalParts > 1 => context.l10n.translatingPart(p.part, p.totalParts),
           _ => context.l10n.translating,
         },

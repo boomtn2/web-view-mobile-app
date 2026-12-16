@@ -168,7 +168,6 @@
   "translateEngine": "Translation engine",
   "engineCodexDesc": "Via Codex Host running on your computer",
   "engineChatgptDesc": "Drives chatgpt.com inside the app (sign-in required)",
-  "engineOfflineDesc": "Chinese → Vietnamese on device (HachimiMT, test build)",
   "translatingShort": "translating",
   "openingNextChapter": "Opening next chapter…",
   "openingPrevChapter": "Opening previous chapter…",

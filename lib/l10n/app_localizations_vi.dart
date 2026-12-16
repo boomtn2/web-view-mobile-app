@@ -623,10 +623,6 @@ class AppLocalizationsVi extends AppLocalizations {
       'Điều khiển chatgpt.com trong app (cần đăng nhập)';
 
   @override
-  String get engineOfflineDesc =>
-      'Dịch tiếng Trung → Việt ngay trên máy (HachimiMT, bản thử)';
-
-  @override
   String get translatingShort => 'đang dịch';
 
   @override

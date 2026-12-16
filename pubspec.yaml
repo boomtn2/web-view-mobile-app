@@ -84,8 +84,6 @@ flutter:
     # Giọng đọc tiếng Việt sherpa-onnx có sẵn trong app: Piper cộng đồng Hoài My, Nam Minh (int8).
     - assets/tts/piper-hoaimy-int8/
     - assets/tts/piper-namminh-int8/
-    # Model dịch offline zh→vi HachimiMT (ONNX int8, ~82MB, CC-BY-4.0) để thử, chỉ dùng ở bản debug Android. Xoá dòng này trước khi phát hành.
-    - assets/translate/hachimi-zh-vi-int8/
 
   # To add assets to your application, add an assets section, like this:
   # assets:

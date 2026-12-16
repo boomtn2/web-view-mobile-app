@@ -679,10 +679,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Drives chatgpt.com inside the app (sign-in required)';
 
   @override
-  String get engineOfflineDesc =>
-      'Chinese → Vietnamese on device (HachimiMT, test build)';
-
-  @override
   String get translatingShort => 'translating';
 
   @override
