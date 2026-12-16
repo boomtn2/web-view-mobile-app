@@ -566,6 +566,32 @@ class ScrollReaderViewState extends State<ScrollReaderView> {
     );
   }
 
+  /// Nút sang chương trước / sau ở cuối chương. Chữ hệ thống rất to thì xếp chồng để nhãn không bị ngắt giữa từ.
+  Widget _chapterButtons(BuildContext context, ButtonStyle buttonStyle) {
+    final prev = OutlinedButton.icon(
+      style: buttonStyle,
+      icon: const Icon(Icons.chevron_left),
+      label: Text(context.l10n.previousChapter),
+      onPressed: widget.onPrevChapter,
+    );
+    final next = FilledButton.icon(
+      iconAlignment: IconAlignment.end,
+      icon: const Icon(Icons.chevron_right),
+      label: Text(context.l10n.nextChapter),
+      onPressed: widget.onNextChapter,
+    );
+    if (MediaQuery.textScalerOf(context).scale(16) / 16 > 1.4) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [next, const SizedBox(height: 12), prev]);
+    }
+    return Row(
+      children: [
+        Expanded(child: prev),
+        const SizedBox(width: 12),
+        Expanded(child: next),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = widget.settings;
@@ -603,8 +629,8 @@ class ScrollReaderViewState extends State<ScrollReaderView> {
                         ),
                       const SizedBox(height: 24),
                       if (widget.streaming)
-                        SizedBox(
-                          height: 48,
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 48),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
@@ -613,32 +639,14 @@ class ScrollReaderViewState extends State<ScrollReaderView> {
                                 child: CircularProgressIndicator(strokeWidth: 2, color: theme.secondaryText),
                               ),
                               const SizedBox(width: 12),
-                              Text(context.l10n.translatingMore, style: TextStyle(color: theme.secondaryText)),
+                              Flexible(
+                                child: Text(context.l10n.translatingMore, style: TextStyle(color: theme.secondaryText)),
+                              ),
                             ],
                           ),
                         )
                       else
-                        Row(
-                          children: [
-                            Expanded(
-                              child: OutlinedButton.icon(
-                                style: buttonStyle,
-                                icon: const Icon(Icons.chevron_left),
-                                label: Text(context.l10n.previousChapter),
-                                onPressed: widget.onPrevChapter,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: FilledButton.icon(
-                                iconAlignment: IconAlignment.end,
-                                icon: const Icon(Icons.chevron_right),
-                                label: Text(context.l10n.nextChapter),
-                                onPressed: widget.onNextChapter,
-                              ),
-                            ),
-                          ],
-                        ),
+                        _chapterButtons(context, buttonStyle),
                       const SizedBox(height: 48),
                     ],
                   ),

@@ -228,15 +228,20 @@ class _ThemeSwatch extends StatelessWidget {
           border: Border.all(color: selected ? accent : const Color(0x664A2618), width: selected ? 3 : 1),
         ),
         alignment: Alignment.center,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Aa',
-              style: TextStyle(color: theme.text, fontSize: 18, fontWeight: FontWeight.w600),
-            ),
-            Text(context.l10n.readerThemeName(theme.id), style: TextStyle(color: theme.text, fontSize: 10)),
-          ],
+        padding: const EdgeInsets.all(4),
+        // Ô cố định 64×64: chữ hệ thống to thì thu nhỏ cho vừa thay vì tràn.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'Aa',
+                style: TextStyle(color: theme.text, fontSize: 18, fontWeight: FontWeight.w600),
+              ),
+              Text(context.l10n.readerThemeName(theme.id), style: TextStyle(color: theme.text, fontSize: 10)),
+            ],
+          ),
         ),
       ),
     );

@@ -212,15 +212,21 @@ class _NavItemState extends State<_NavItem> with SingleTickerProviderStateMixin 
               ),
             ),
             const SizedBox(height: 4),
-            Text(
-              item.label,
-              maxLines: 1,
-              style: TextStyle(
-                fontFamily: Paper.serif,
-                fontSize: 12,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                color: selected ? Paper.cinnabarDeep : Paper.inkSoft,
-                letterSpacing: 0.4,
+            // Thanh cao cố định: cỡ chữ hệ thống lớn thì thu nhỏ nhãn cho vừa thay vì tràn.
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  item.label,
+                  maxLines: 1,
+                  style: TextStyle(
+                    fontFamily: Paper.serif,
+                    fontSize: 12,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                    color: selected ? Paper.cinnabarDeep : Paper.inkSoft,
+                    letterSpacing: 0.4,
+                  ),
+                ),
               ),
             ),
           ],

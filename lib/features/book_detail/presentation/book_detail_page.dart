@@ -363,30 +363,40 @@ class _ReadButtons extends StatelessWidget {
     final first = book.firstChapterUrl ?? book.index.chapters.firstOrNull?.url;
     // Chỗ đọc dở đọc lúc bấm: không dựng lại nút theo từng lần cuộn trang.
     double lastProgress() => context.read<LibraryCubit>().state.book(book.url)?.lastProgress ?? 0;
+    if (lastUrl != null) {
+      final resume = PaperButton(
+        icon: const Icon(Icons.play_arrow),
+        label: Text(context.l10n.continueReading(lastTitle ?? ''), maxLines: 1, overflow: TextOverflow.ellipsis),
+        onPressed: () => _openChapter(context, book, lastUrl, progress: lastProgress()),
+      );
+      final restart = first == null
+          ? null
+          : PaperButton.plain(onPressed: () => _openChapter(context, book, first), label: Text(context.l10n.fromStart));
+      // Chữ hệ thống rất to: hai nút chung một hàng thì "Đọc tiếp" bị cắt cụt, xếp chồng cho đủ chỗ.
+      final stacked = MediaQuery.textScalerOf(context).scale(16) / 16 > 1.4;
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: stacked
+            ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  resume,
+                  if (restart != null) ...[const SizedBox(height: 8), restart],
+                ],
+              )
+            : Row(
+                children: [
+                  Expanded(child: resume),
+                  if (restart != null) ...[const SizedBox(width: 8), restart],
+                ],
+              ),
+      );
+    }
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
-          if (lastUrl != null) ...[
-            Expanded(
-              child: PaperButton(
-                icon: const Icon(Icons.play_arrow),
-                label: Text(
-                  context.l10n.continueReading(lastTitle ?? ''),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                onPressed: () => _openChapter(context, book, lastUrl, progress: lastProgress()),
-              ),
-            ),
-            if (first != null) ...[
-              const SizedBox(width: 8),
-              PaperButton.plain(
-                onPressed: () => _openChapter(context, book, first),
-                label: Text(context.l10n.fromStart),
-              ),
-            ],
-          ] else if (first != null)
+          if (first != null)
             Expanded(
               child: PaperButton(
                 icon: const Icon(Icons.chrome_reader_mode),

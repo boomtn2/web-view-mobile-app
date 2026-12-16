@@ -274,11 +274,14 @@ class PaperTile extends StatelessWidget {
             children: [
               Icon(icon, color: fg, size: 22),
               const SizedBox(height: 3),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: fg, fontFamily: Paper.serif, fontSize: 12, fontWeight: FontWeight.w600),
+              // Ô rộng cố định: chữ to (cỡ chữ hệ thống lớn) thì thu nhỏ nhãn cho vừa, không cắt cụt.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: TextStyle(color: fg, fontFamily: Paper.serif, fontSize: 12, fontWeight: FontWeight.w600),
+                ),
               ),
             ],
           ),

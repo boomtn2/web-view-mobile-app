@@ -509,8 +509,11 @@ class _ReaderPageState extends State<ReaderPage> {
     return LayoutBuilder(
       builder: (context, c) {
         final size = c.biggest;
+        final scaler = MediaQuery.textScalerOf(context);
         final geometry = PageGeometry(
           padding: EdgeInsets.fromLTRB(s.horizontalPadding, insets.top, s.horizontalPadding, insets.bottom),
+          // Dòng trạng thái chữ 12: cao theo cỡ chữ hệ thống để không bị cắt.
+          footerHeight: math.max(28, scaler.scale(12) * 1.4 + 10),
         );
         final layout = PageLayout(
           body: s.bodyStyle(),
@@ -518,9 +521,10 @@ class _ReaderPageState extends State<ReaderPage> {
           align: s.textAlign,
           paragraphSpacing: s.paragraphSpacing,
           titleSpacing: 24,
-          scaler: MediaQuery.textScalerOf(context),
+          scaler: scaler,
         );
-        final layoutKey = '$viewFor|${s.layoutKey}|$size';
+        // Lề (thanh hệ thống hiện ra) và cỡ chữ hệ thống đổi thì chia lại trang, nếu không chữ sẽ tràn.
+        final layoutKey = '$viewFor|${s.layoutKey}|$size|${geometry.padding}|${layout.scaler}';
         final key = '$layoutKey|${identityHashCode(paragraphs)}';
         if (key != _pagesKey) {
           final area = geometry.contentSize(size);

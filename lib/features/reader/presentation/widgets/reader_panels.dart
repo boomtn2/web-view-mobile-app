@@ -92,7 +92,23 @@ class _TranslateBar extends StatelessWidget {
         TextButton(onPressed: () => retranslate(force: true), child: Text(context.l10n.retranslate)),
       ];
     } else if (state.error != null) {
-      status = Text(state.error.toString(), style: TextStyle(color: theme.colorScheme.error));
+      final message = state.error.toString();
+      // Báo lỗi dài bị cắt: bấm vào để xem đủ.
+      status = GestureDetector(
+        onTap: () => showDialog<void>(
+          context: context,
+          builder: (c) => AlertDialog(
+            content: SingleChildScrollView(child: SelectableText(message)),
+            actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(context.l10n.ok))],
+          ),
+        ),
+        child: Text(
+          message,
+          style: TextStyle(color: theme.colorScheme.error),
+          maxLines: 4,
+          overflow: TextOverflow.ellipsis,
+        ),
+      );
       actions = [
         codex
             ? TextButton(onPressed: onCodexSettings, child: Text(context.l10n.settings))
@@ -120,12 +136,24 @@ class _TranslateBar extends StatelessWidget {
         children: [
           Padding(
             padding: const EdgeInsets.only(left: 16, right: 8),
-            child: Row(
-              children: [
-                Expanded(child: status),
-                ...actions,
-              ],
-            ),
+            // Báo lỗi dài: chữ một dòng riêng, nút xuống dưới. Còn lại chữ bên trái, nút bên phải
+            // (chiếm tối đa nửa thanh, chữ to thì nút xuống dòng thay vì ép chữ thành cột hẹp).
+            child: state.error != null && state.translated == null
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(padding: const EdgeInsets.only(top: 8, right: 8), child: status),
+                      Wrap(alignment: WrapAlignment.end, children: actions),
+                    ],
+                  )
+                : Row(
+                    children: [
+                      Expanded(child: status),
+                      Flexible(
+                        child: Wrap(alignment: WrapAlignment.end, children: actions),
+                      ),
+                    ],
+                  ),
           ),
           // Luôn chừa 2px: thanh tiến trình ẩn/hiện không làm khung đọc đổi
           // kích thước (đổi kích thước là phải chia lại trang, màn hình giật).
