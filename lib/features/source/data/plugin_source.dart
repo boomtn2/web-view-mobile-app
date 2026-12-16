@@ -1,3 +1,6 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_inappwebview/flutter_inappwebview.dart';
+
 import '../../../core/error/exceptions.dart';
 import '../../../core/webview/webview_engine.dart';
 import '../domain/book.dart';
@@ -45,6 +48,57 @@ class PluginSource extends NovelSource {
     return _engine.eval('$jsCommon\n$lib\n$code', args);
   }
 
+  /// Mở [url] trong WebView ngầm, chép cookie đăng nhập trước (nếu plugin cần).
+  Future<void> _open(String url, {bool force = false}) async {
+    await _syncLoginCookies();
+    await _engine.open(url, force: force);
+  }
+
+  /// Trang đăng nhập ở tên miền khác (WikiCV đăng nhập qua forum.dichtienghoa.com):
+  /// lấy cookie phiên ở trang đó, giải mã URL (`s%3A...` → `s:...`), đặt trong dấu nháy kép
+  /// (`"s:..."`, giống cookie wikicv.org tạo khi đăng nhập bằng trình duyệt) rồi đặt cho [baseUrl].
+  /// Cookie HttpOnly nên phải đọc qua [CookieManager], script trong trang không đọc được.
+  Future<void> _syncLoginCookies() async {
+    final login = _m.loginCookies;
+    if (login == null) return;
+    try {
+      final cookies = CookieManager.instance();
+      final target = WebUri('$baseUrl/');
+      final source = await cookies.getCookies(url: WebUri(login.from));
+      for (final name in login.names) {
+        final c = source.where((c) => c.name == name).firstOrNull;
+        final raw = c?.value?.toString();
+        if (raw == null || raw.isEmpty) continue;
+        final value = '"${_decode(raw)}"';
+        final current = await cookies.getCookie(url: target, name: name);
+        if (current?.value?.toString() == value) continue;
+        await cookies.setCookie(
+          url: target,
+          name: name,
+          value: value,
+          path: '/',
+          expiresDate: c?.expiresDate,
+          isSecure: target.scheme == 'https',
+          isHttpOnly: true,
+          sameSite: HTTPCookieSameSitePolicy.LAX,
+        );
+        _engine.invalidate();
+      }
+    } catch (e) {
+      debugPrint('Không chép được cookie đăng nhập cho $name: $e');
+    }
+  }
+
+  static String _decode(String v) {
+    // Bỏ nháy kép nếu trang nguồn đã đặt sẵn.
+    if (v.length >= 2 && v.startsWith('"') && v.endsWith('"')) v = v.substring(1, v.length - 1);
+    try {
+      return Uri.decodeComponent(v);
+    } on ArgumentError {
+      return v;
+    }
+  }
+
   Never _login(String fallbackUrl) => throw LoginRequiredException(loginUrl ?? fallbackUrl);
 
   Future<BookListPage> _readBookList(String url) async {
@@ -56,7 +110,7 @@ class PluginSource extends NovelSource {
 
   @override
   Future<BookListPage> fetchBookList(String url) => _engine.serial(() async {
-    await _engine.open(url, force: true);
+    await _open(url, force: true);
     return _readBookList(url);
   });
 
@@ -71,14 +125,14 @@ class PluginSource extends NovelSource {
       return Future.error(SourceException(tr.errNoSearch(name)));
     }
     return _engine.serial(() async {
-      await _engine.open('$baseUrl/', force: true);
+      await _open('$baseUrl/', force: true);
       final form = await _run(ScriptRole.search, {'query': q});
       if (form['ok'] != true) {
         throw SourceException(tr.errNoSearchBox(name));
       }
       final url = form['url'] as String?;
       if (url != null && url.isNotEmpty) {
-        await _engine.open(url, force: true);
+        await _open(url, force: true);
       } else {
         await _engine.runAndWaitForNavigation(
           '$jsCommon\n${plugin.scripts[ScriptRole.lib] ?? ''}\n${plugin.scripts[ScriptRole.searchSubmit]}',
@@ -91,7 +145,7 @@ class PluginSource extends NovelSource {
 
   @override
   Future<BookDetail> fetchBook(String bookUrl) => _engine.serial(() async {
-    await _engine.open(bookUrl, force: true);
+    await _open(bookUrl, force: true);
     final json = await _run(ScriptRole.bookDetail);
     if (json['loginRequired'] == true) _login(bookUrl);
     var detail = BookDetail.fromJson(json);
@@ -118,7 +172,7 @@ class PluginSource extends NovelSource {
     final seen = <String>{};
     String? url = tocUrl;
     for (var i = 0; url != null && i < _m.maxTocPages && seen.add(url); i++) {
-      await _engine.open(url, force: true);
+      await _open(url, force: true);
       final json = await _run(ScriptRole.toc);
       chapters.addAll(ChapterIndex.fromJson(json).chapters);
       final next = json['nextPageUrl'] as String?;
@@ -135,7 +189,7 @@ class PluginSource extends NovelSource {
   Future<ChapterIndex> fetchChapterIndex(String bookUrl, IndexPage page) {
     if (!_has(ScriptRole.tocPage)) return super.fetchChapterIndex(bookUrl, page);
     return _engine.serial(() async {
-      await _engine.open(bookUrl);
+      await _open(bookUrl);
       return ChapterIndex.fromJson(await _run(ScriptRole.tocPage, {'start': page.start, 'size': page.size}));
     });
   }
@@ -145,7 +199,7 @@ class PluginSource extends NovelSource {
   /// không có `nextPageSameChapter`), trang đó thực ra là chương sau.
   @override
   Future<ChapterContent> fetchChapter(String chapterUrl) => _engine.serial(() async {
-    await _engine.open(chapterUrl, force: true);
+    await _open(chapterUrl, force: true);
     final first = await _run(ScriptRole.chapter);
     final key = first['chapterKey'] as String?;
     final paragraphs = _paragraphs(first);
@@ -157,7 +211,7 @@ class PluginSource extends NovelSource {
       final candidate = _url(page['nextPageUrl']);
       if (candidate == null || !visited.add(candidate)) break;
       final sure = page['nextPageSameChapter'] == true;
-      await _engine.open(candidate, force: true);
+      await _open(candidate, force: true);
       final more = await _run(ScriptRole.chapter);
       final moreKey = more['chapterKey'] as String?;
       if (!sure && key != null && moreKey != null && moreKey != key) {

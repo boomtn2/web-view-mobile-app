@@ -49,6 +49,7 @@ trong đó được cài tự động ở lần chạy đầu tiên.
 | `hosts` | | Tên miền thuộc nguồn (tên miền con tự tính). Mặc định lấy từ `baseUrl`. |
 | `categories` | | `{ "Tên tab": "URL" }`, theo thứ tự. Mặc định chỉ có trang chủ. |
 | `loginUrl` | | Trang đăng nhập (nếu có tài khoản). |
+| `loginCookies` | | `{ "from": "URL", "names": ["tên cookie"] }`: đăng nhập ở trang khác, xem [Đăng nhập qua trang khác](#đăng-nhập-qua-trang-khác). |
 | `searchUrl` | | URL tìm kiếm có `{query}`. Không có thì dùng script `search`. |
 | `searchHint` | | Gợi ý trong ô tìm kiếm. |
 | `limits` | | `{ "chapterPages": 10, "tocPages": 50 }`: giới hạn số trang đi qua. |
@@ -94,6 +95,23 @@ và nội dung `lib` của plugin. Tên file chỉ gồm chữ, số, `_ - .` v�
 `loginRequired: true` khiến app hiện nút đăng nhập (mở `loginUrl`). Trang có
 Cloudflare được app tự chờ; không qua được thì app mở trình duyệt cho người
 dùng xác minh.
+
+## Đăng nhập qua trang khác
+
+Có trang dùng chung tài khoản với một trang khác và tự đăng nhập không được
+(ví dụ WikiCV dùng tài khoản diễn đàn forum.dichtienghoa.com). Khi đó cho
+`loginUrl` trỏ tới trang đăng nhập kia và khai báo cookie cần chép:
+
+```json
+"loginUrl": "https://forum.dichtienghoa.com/login",
+"loginCookies": { "from": "https://forum.dichtienghoa.com/", "names": ["express.sid"] }
+```
+
+Trước mỗi lần tải trang của plugin, app đọc các cookie trong `names` của
+trang `from` (đọc được cả cookie HttpOnly), giải mã URL giá trị (`s%3A…` →
+`"s:…"`, trong dấu nháy kép giống cookie trình duyệt tạo) rồi đặt cho `baseUrl` (HttpOnly,
+Secure). Cookie của `baseUrl` chỉ bị ghi đè khi giá trị
+khác đi (đăng nhập lại, đổi tài khoản).
 
 ## Truyện audio
 

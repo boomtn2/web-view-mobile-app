@@ -1,13 +1,14 @@
 {
   "id": "wikicv",
   "name": "WikiCV",
-  "version": 1,
+  "version": 2,
   "api": 1,
-  "description": "Truyện convert Hán Việt. Tìm kiếm cần đăng nhập.",
+  "description": "Truyện convert Hán Việt. Tìm kiếm cần đăng nhập (bằng tài khoản forum.dichtienghoa.com).",
   "language": "vi",
   "baseUrl": "https://wikicv.org",
   "hosts": ["wikicv.org"],
-  "loginUrl": "https://wikicv.org/",
+  "loginUrl": "https://forum.dichtienghoa.com/login",
+  "loginCookies": { "from": "https://forum.dichtienghoa.com/", "names": ["express.sid"] },
   "searchUrl": "https://wikicv.org/tim-kiem?q={query}",
   "categories": {
     "Trang chủ": "https://wikicv.org/",

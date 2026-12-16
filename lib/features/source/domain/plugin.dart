@@ -52,6 +52,15 @@ String _httpUrl(String value, String key) {
   return value;
 }
 
+/// Cookie lấy từ trang đăng nhập [from] (giá trị đã giải mã URL) để dùng cho
+/// trang của plugin. Xem `loginCookies` trong plugins/README.md.
+class LoginCookies {
+  const LoginCookies({required this.from, required this.names});
+
+  final String from;
+  final List<String> names;
+}
+
 class PluginManifest {
   const PluginManifest({
     required this.id,
@@ -66,6 +75,7 @@ class PluginManifest {
     this.description = '',
     this.author = '',
     this.loginUrl,
+    this.loginCookies,
     this.searchUrl,
     this.searchHint,
     this.maxChapterPages = 10,
@@ -124,6 +134,18 @@ class PluginManifest {
       throw FormatException(tr.errSearchUrlQuery('{query}'));
     }
     final loginUrl = _str(j, 'loginUrl');
+    final cookiesRaw = j['loginCookies'];
+    LoginCookies? loginCookies;
+    if (cookiesRaw is Map) {
+      final from = _str(Map<String, dynamic>.from(cookiesRaw), 'from', required: true);
+      final names = [
+        if (cookiesRaw['names'] is List)
+          for (final n in cookiesRaw['names'] as List)
+            if (n is String && n.trim().isNotEmpty) n.trim(),
+      ];
+      if (names.isEmpty) throw FormatException(tr.errPluginMissingKey('loginCookies.names'));
+      loginCookies = LoginCookies(from: _httpUrl(from, 'loginCookies.from'), names: names);
+    }
     final limits = j['limits'] is Map ? Map<String, dynamic>.from(j['limits'] as Map) : const <String, dynamic>{};
 
     return PluginManifest(
@@ -139,6 +161,7 @@ class PluginManifest {
       description: _str(j, 'description'),
       author: _str(j, 'author'),
       loginUrl: loginUrl.isEmpty ? null : _httpUrl(loginUrl, 'loginUrl'),
+      loginCookies: loginCookies,
       searchUrl: searchUrl.isEmpty ? null : _httpUrl(searchUrl, 'searchUrl'),
       searchHint: _str(j, 'searchHint').isEmpty ? null : _str(j, 'searchHint'),
       maxChapterPages: _int(limits, 'chapterPages', 10).clamp(1, 100),
@@ -165,6 +188,10 @@ class PluginManifest {
   /// Vai trò → tên file script (cùng thư mục với plugin.json).
   final Map<String, String> scripts;
   final String? loginUrl;
+
+  /// Đăng nhập ở trang khác (vd. diễn đàn dùng chung tài khoản): chép cookie
+  /// từ trang đó sang [baseUrl] trước khi tải trang.
+  final LoginCookies? loginCookies;
 
   /// URL tìm kiếm có `{query}`; nếu không có thì dùng script `search`.
   final String? searchUrl;

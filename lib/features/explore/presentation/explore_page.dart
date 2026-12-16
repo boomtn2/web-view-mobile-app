@@ -41,14 +41,34 @@ class ExplorePage extends StatelessWidget {
   }
 }
 
-class _SourceView extends StatelessWidget {
+class _SourceView extends StatefulWidget {
   const _SourceView({super.key, required this.source, required this.sources});
 
   final NovelSource source;
   final List<NovelSource> sources;
 
   @override
+  State<_SourceView> createState() => _SourceViewState();
+}
+
+class _SourceViewState extends State<_SourceView> {
+  /// Tăng sau khi đăng nhập: dựng lại các tab để tải lại danh sách.
+  int _session = 0;
+
+  Future<void> _signIn(String url) async {
+    final source = widget.source;
+    if (!await openBrowser(context, url: url, title: source.name)) return;
+    // Bấm "Xong": bỏ bản đệm (lúc chưa đăng nhập) rồi tải lại.
+    for (final u in source.categories.values) {
+      source.invalidate(u);
+    }
+    if (mounted) setState(() => _session++);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final source = widget.source;
+    final sources = widget.sources;
     final categories = source.categories;
     final loginUrl = source.loginUrl;
     return DefaultTabController(
@@ -89,7 +109,7 @@ class _SourceView extends StatelessWidget {
             IconButton(
               tooltip: loginUrl != null ? context.l10n.signIn : context.l10n.openWebsite,
               icon: Icon(loginUrl != null ? Icons.account_circle : Icons.open_in_browser),
-              onPressed: () => openBrowser(context, url: loginUrl ?? '${source.baseUrl}/', title: source.name),
+              onPressed: () => _signIn(loginUrl ?? '${source.baseUrl}/'),
             ),
           ],
           bottom: categories.length > 1
@@ -101,7 +121,10 @@ class _SourceView extends StatelessWidget {
               : null,
         ),
         body: TabBarView(
-          children: [for (final url in categories.values) BookListView(source: source, url: url)],
+          children: [
+            for (final url in categories.values)
+              BookListView(key: ValueKey('$_session|$url'), source: source, url: url),
+          ],
         ),
       ),
     );
