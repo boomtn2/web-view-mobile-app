@@ -33,6 +33,8 @@ class ChatGptTranslator implements ChapterTranslator {
   static const Map<String, int> maxCharsPerPart = {'vi': 3000, 'zh': 1500};
   static const Duration _partTimeout = Duration(minutes: 5);
   static const Duration _readyTimeout = Duration(seconds: 60);
+  // Lâu hơn sendScript (tối đa ~4 lần x 13 giây).
+  static const Duration _callTimeout = Duration(seconds: 90);
 
   /// Bản dịch đã có, theo URL chương.
   final Map<String, List<String>> _cache = {};
@@ -142,7 +144,7 @@ class ChatGptTranslator implements ChapterTranslator {
   Future<void> _openNewChat() async {
     final c = _requireController();
     final load = _pageLoad = Completer<void>();
-    await c.loadUrl(urlRequest: URLRequest(url: WebUri(homeUrl)));
+    await c.loadUrl(urlRequest: URLRequest(url: WebUri(homeUrl))).timeout(_callTimeout, onTimeout: () {});
     await load.future.timeout(const Duration(seconds: 45), onTimeout: () {});
 
     final end = DateTime.now().add(_readyTimeout);
@@ -171,6 +173,8 @@ class ChatGptTranslator implements ChapterTranslator {
       final s = await _state();
       final count = s['assistantCount'] as int? ?? 0;
       if (count <= before) continue;
+      final failed = s['failed'] as String?;
+      if (failed != null && failed.isNotEmpty) throw ChatGptException(failed.split('\n').first);
 
       final text = s['lastText'] as String? ?? '';
       if (text != last) {
@@ -198,7 +202,10 @@ class ChatGptTranslator implements ChapterTranslator {
   Future<Map<String, dynamic>> _state() => _eval(stateScript);
 
   Future<Map<String, dynamic>> _eval(String body, [Map<String, dynamic> args = const {}]) async {
-    final result = await _requireController().callAsyncJavaScript(functionBody: body, arguments: args);
+    // Không để lệnh gọi WebView treo mãi (trang bị kẹt) làm thanh dịch đứng ở "Đang mở ChatGPT...".
+    final result = await _requireController()
+        .callAsyncJavaScript(functionBody: body, arguments: args)
+        .timeout(_callTimeout, onTimeout: () => throw ChatGptException(tr.errChatgptJs('timeout')));
     if (result == null || result.error != null) {
       throw ChatGptException(tr.errChatgptJs('${result?.error}'));
     }
