@@ -59,17 +59,29 @@ class PluginRepositoryImpl implements PluginRepository {
     await _reload();
 
     final seeded = File(_path('.seeded'));
-    if (await seeded.exists()) return;
+    final firstRun = !await seeded.exists();
+    var changed = false;
     try {
       final index = await fetchRepo(PluginRepository.builtinRepo);
       for (final e in index.entries) {
-        if (!_plugins.any((p) => p.manifest.id == e.id)) await _install(e.url);
+        final installed = _plugins.where((p) => p.manifest.id == e.id).firstOrNull;
+        // Lần đầu: cài hết. Về sau: plugin cài từ bản đi kèm app thì tự nâng
+        // cấp khi app mang bản mới hơn (plugin người dùng gỡ thì không cài lại).
+        final upgrade = installed != null && installed.installedFrom == e.url && e.version > installed.manifest.version;
+        if ((firstRun && installed == null) || upgrade) {
+          try {
+            await _install(e.url);
+            changed = true;
+          } catch (err) {
+            debugPrint('Không cài được plugin có sẵn "${e.id}": $err');
+          }
+        }
       }
     } catch (e) {
       debugPrint('Không cài được plugin có sẵn: $e');
     }
-    await seeded.writeAsString('1');
-    await _reload();
+    if (firstRun) await seeded.writeAsString('1');
+    if (changed) await _reload();
   }
 
   /// Dùng trong test: đặt sẵn danh sách plugin, không đụng tới ổ đĩa.

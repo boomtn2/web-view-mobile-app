@@ -106,6 +106,12 @@ class _SourceViewState extends State<_SourceView> {
               icon: const Icon(Icons.search),
               onPressed: () => context.push(Routes.search(source.id)),
             ),
+            if (source.searchFilters != null)
+              IconButton(
+                tooltip: context.l10n.filterSearch,
+                icon: const Icon(Icons.tune),
+                onPressed: () => context.push(Routes.filterSearch(source.id)),
+              ),
             IconButton(
               tooltip: loginUrl != null ? context.l10n.signIn : context.l10n.openWebsite,
               icon: Icon(loginUrl != null ? Icons.account_circle : Icons.open_in_browser),

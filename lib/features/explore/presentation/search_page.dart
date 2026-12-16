@@ -1,8 +1,10 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/paper/paper.dart';
 
+import '../../../app/routes.dart';
 import '../../../core/widgets/error_view.dart';
 import 'book_tile.dart';
 import 'search_cubit.dart';
@@ -42,7 +44,15 @@ class _SearchPageState extends State<SearchPage> {
           decoration: InputDecoration(hintText: source.searchHint, border: InputBorder.none),
           onSubmitted: (_) => _search(),
         ),
-        actions: [IconButton(icon: const Icon(Icons.search), onPressed: _search)],
+        actions: [
+          IconButton(icon: const Icon(Icons.search), onPressed: _search),
+          if (source.searchFilters != null)
+            IconButton(
+              icon: const Icon(Icons.tune),
+              tooltip: context.l10n.filterSearch,
+              onPressed: () => context.push(Routes.filterSearch(source.id)),
+            ),
+        ],
       ),
       body: BlocBuilder<SearchCubit, SearchState>(
         builder: (context, state) {

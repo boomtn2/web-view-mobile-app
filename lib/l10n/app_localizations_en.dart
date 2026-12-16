@@ -1339,4 +1339,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sherpaBundled => 'Built into the app';
+
+  @override
+  String get filterSearch => 'Filter books';
+
+  @override
+  String filterSearchOn(String source) {
+    return 'Filter · $source';
+  }
+
+  @override
+  String get filterAny => 'Any';
+
+  @override
+  String get filterClear => 'Clear';
+
+  @override
+  String get filterApply => 'Find books';
+
+  @override
+  String filterApplyCount(int count) {
+    return 'Find books ($count)';
+  }
+
+  @override
+  String get filterTagHint => 'Tap once to include, tap again to exclude.';
+
+  @override
+  String get filterTagSearch => 'Find a tag…';
+
+  @override
+  String get filterNoTagMatch => 'No matching tags.';
+
+  @override
+  String filterExcluded(String label) {
+    return 'Not: $label';
+  }
+
+  @override
+  String get filterResults => 'Filter results';
 }

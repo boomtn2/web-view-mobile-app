@@ -52,6 +52,7 @@ trong đó được cài tự động ở lần chạy đầu tiên.
 | `loginCookies` | | `{ "from": "URL", "names": ["tên cookie"] }`: đăng nhập ở trang khác, xem [Đăng nhập qua trang khác](#đăng-nhập-qua-trang-khác). |
 | `searchUrl` | | URL tìm kiếm có `{query}`. Không có thì dùng script `search`. |
 | `searchHint` | | Gợi ý trong ô tìm kiếm. |
+| `searchFilters` | | Bộ lọc tìm kiếm (thể loại, tag…), xem [Tìm theo bộ lọc](#tìm-theo-bộ-lọc). |
 | `limits` | | `{ "chapterPages": 10, "tocPages": 50 }`: giới hạn số trang đi qua. |
 | `audio` | | `true` nếu là truyện audio (chương là file mp3…), xem [Truyện audio](#truyện-audio). |
 | `scripts` | ✓ | `{ "vai trò": "tên file.js" }`, xem dưới. |
@@ -112,6 +113,38 @@ trang `from` (đọc được cả cookie HttpOnly), giải mã URL giá trị (
 `"s:…"`, trong dấu nháy kép giống cookie trình duyệt tạo) rồi đặt cho `baseUrl` (HttpOnly,
 Secure). Cookie của `baseUrl` chỉ bị ghi đè khi giá trị
 khác đi (đăng nhập lại, đổi tài khoản).
+
+## Tìm theo bộ lọc
+
+Trang có form tìm kiếm nâng cao (tình trạng, thể loại, tag…) khai báo sẵn các
+lựa chọn trong `searchFilters`. App hiện nút lọc ở màn Khám phá / Tìm kiếm,
+dựng URL từ các lựa chọn rồi tải trang bằng script `bookList` (có phân trang,
+báo cần đăng nhập như danh sách thường).
+
+```json
+"searchFilters": {
+  "url": "https://wikicv.org/tim-kiem?qs=1&tf=0",
+  "query": "q",
+  "groups": [
+    { "key": "genre", "title": "Loại hình", "options": [["Tình cảm", "5794…a2"], ["Tiên hiệp", "…"]] },
+    { "key": "tag", "title": "Tag", "exclude": "ntag",
+      "sections": [{ "title": "Thế giới", "options": [["Dị thế", "…"]] }] },
+    { "key": "tc", "title": "Độ dài (chương)", "single": true, "options": [["1 - 20", "1"]] }
+  ]
+}
+```
+
+- `url`: URL gốc, có thể kèm tham số cố định. `query`: tên tham số từ khoá
+  (bỏ đi nếu trang không tìm theo chữ).
+- Mỗi nhóm: `key` là tên tham số; `options` là các cặp `[nhãn, giá trị]`, hoặc
+  `sections` để chia nhóm dài thành các mục gập lại được (có ô tìm, gõ không
+  dấu cũng ra). Chọn nhiều giá trị thì lặp tham số: `genre=a&genre=b`.
+- `single: true`: chỉ chọn một (hoặc "Bất kỳ" = không gửi tham số).
+- `exclude`: tên tham số cho giá trị bị loại trừ; người dùng chạm lần hai để
+  loại (`ntag=…`).
+
+Bản plugin đi kèm app (kho `asset:`) tự được cập nhật khi app mang
+`version` mới hơn.
 
 ## Truyện audio
 

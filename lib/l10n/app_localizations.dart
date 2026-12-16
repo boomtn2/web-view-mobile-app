@@ -2188,6 +2188,72 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Có sẵn trong app'**
   String get sherpaBundled;
+
+  /// No description provided for @filterSearch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lọc truyện'**
+  String get filterSearch;
+
+  /// No description provided for @filterSearchOn.
+  ///
+  /// In vi, this message translates to:
+  /// **'Lọc truyện · {source}'**
+  String filterSearchOn(String source);
+
+  /// No description provided for @filterAny.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bất kỳ'**
+  String get filterAny;
+
+  /// No description provided for @filterClear.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá lọc'**
+  String get filterClear;
+
+  /// No description provided for @filterApply.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm truyện'**
+  String get filterApply;
+
+  /// No description provided for @filterApplyCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm truyện ({count})'**
+  String filterApplyCount(int count);
+
+  /// No description provided for @filterTagHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chạm một lần để chọn, chạm lần nữa để loại trừ.'**
+  String get filterTagHint;
+
+  /// No description provided for @filterTagSearch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tìm tag…'**
+  String get filterTagSearch;
+
+  /// No description provided for @filterNoTagMatch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không có tag nào khớp.'**
+  String get filterNoTagMatch;
+
+  /// No description provided for @filterExcluded.
+  ///
+  /// In vi, this message translates to:
+  /// **'Loại: {label}'**
+  String filterExcluded(String label);
+
+  /// No description provided for @filterResults.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kết quả lọc'**
+  String get filterResults;
 }
 
 class _AppLocalizationsDelegate

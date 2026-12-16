@@ -348,5 +348,16 @@
   "voiceAutoSubtitle": "Device voice if available, otherwise a downloaded AI voice",
   "ttsSherpaVoiceMissing": "The selected AI voice isn't downloaded, using the default voice.",
   "ttsSherpaLoadFailed": "Couldn't load the AI voice: {error}",
-  "sherpaBundled": "Built into the app"
+  "sherpaBundled": "Built into the app",
+  "filterSearch": "Filter books",
+  "filterSearchOn": "Filter · {source}",
+  "filterAny": "Any",
+  "filterClear": "Clear",
+  "filterApply": "Find books",
+  "filterApplyCount": "Find books ({count})",
+  "filterTagHint": "Tap once to include, tap again to exclude.",
+  "filterTagSearch": "Find a tag…",
+  "filterNoTagMatch": "No matching tags.",
+  "filterExcluded": "Not: {label}",
+  "filterResults": "Filter results"
 }

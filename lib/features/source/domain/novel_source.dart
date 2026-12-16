@@ -1,5 +1,6 @@
 import '../../../core/error/exceptions.dart';
 import 'book.dart';
+import 'plugin.dart';
 import '../../../l10n/l10n.dart';
 
 /// Một trang web truyện: lấy danh sách, tìm kiếm, thông tin truyện, mục lục
@@ -25,6 +26,9 @@ abstract class NovelSource {
 
   /// Truyện audio: chương là file âm thanh (mp3…) để nghe, không phải chữ để đọc.
   bool get audio => false;
+
+  /// Bộ lọc tìm kiếm nâng cao (thể loại, tag…); null nếu nguồn không có.
+  SearchFilters? get searchFilters => null;
 
   /// Host thuộc nguồn này (để biết một URL thuộc nguồn nào).
   bool ownsHost(String host);

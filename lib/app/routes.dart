@@ -25,6 +25,13 @@ abstract final class Routes {
 
   static String search(String sourceId) => _q('/search', {'source': sourceId});
 
+  /// Tìm theo bộ lọc (thể loại, tag…) của nguồn.
+  static String filterSearch(String sourceId) => _q('/filter', {'source': sourceId});
+
+  /// Kết quả của một URL tìm kiếm đã dựng từ bộ lọc.
+  static String filterResults(String sourceId, String url, String title) =>
+      _q('/filter-results', {'source': sourceId, 'url': url, 'title': title});
+
   /// Danh sách "Xem tất cả" của một nhóm truyện.
   static String bookList(String sourceId, String url, String title) =>
       _q('$explore/list', {'source': sourceId, 'url': url, 'title': title});

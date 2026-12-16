@@ -10,6 +10,7 @@ import '../features/book_detail/presentation/book_detail_page.dart';
 import '../features/browser/browser_page.dart';
 import '../features/explore/presentation/book_list_view.dart';
 import '../features/explore/presentation/explore_page.dart';
+import '../features/explore/presentation/filter_search_page.dart';
 import '../features/explore/presentation/search_cubit.dart';
 import '../features/explore/presentation/search_page.dart';
 import '../features/library/domain/chapter_repository.dart';
@@ -133,6 +134,25 @@ GoRouter createRouter() => GoRouter(
         state.uri.queryParameters['source'],
         (source) => BlocProvider(create: (_) => SearchCubit(source), child: const SearchPage()),
       ),
+    ),
+    GoRoute(
+      path: '/filter',
+      builder: (context, state) =>
+          _withSource(context, state.uri.queryParameters['source'], (source) => FilterSearchPage(source: source)),
+    ),
+    GoRoute(
+      path: '/filter-results',
+      builder: (context, state) {
+        final q = state.uri.queryParameters;
+        return _withSource(
+          context,
+          q['source'],
+          (source) => Scaffold(
+            appBar: PaperAppBar(title: Text(q['title'] ?? '')),
+            body: BookListView(source: source, url: q['url']!),
+          ),
+        );
+      },
     ),
     GoRoute(path: Routes.plugins, builder: (_, _) => const PluginsPage()),
     GoRoute(

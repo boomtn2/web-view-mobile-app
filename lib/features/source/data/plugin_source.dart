@@ -36,6 +36,8 @@ class PluginSource extends NovelSource {
   @override
   bool get audio => _m.audio;
   @override
+  SearchFilters? get searchFilters => _m.searchFilters;
+  @override
   bool ownsHost(String host) => _m.ownsHost(host);
 
   bool _has(String role) => plugin.scripts.containsKey(role);

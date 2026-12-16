@@ -1280,4 +1280,43 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get sherpaBundled => 'Có sẵn trong app';
+
+  @override
+  String get filterSearch => 'Lọc truyện';
+
+  @override
+  String filterSearchOn(String source) {
+    return 'Lọc truyện · $source';
+  }
+
+  @override
+  String get filterAny => 'Bất kỳ';
+
+  @override
+  String get filterClear => 'Xoá lọc';
+
+  @override
+  String get filterApply => 'Tìm truyện';
+
+  @override
+  String filterApplyCount(int count) {
+    return 'Tìm truyện ($count)';
+  }
+
+  @override
+  String get filterTagHint => 'Chạm một lần để chọn, chạm lần nữa để loại trừ.';
+
+  @override
+  String get filterTagSearch => 'Tìm tag…';
+
+  @override
+  String get filterNoTagMatch => 'Không có tag nào khớp.';
+
+  @override
+  String filterExcluded(String label) {
+    return 'Loại: $label';
+  }
+
+  @override
+  String get filterResults => 'Kết quả lọc';
 }

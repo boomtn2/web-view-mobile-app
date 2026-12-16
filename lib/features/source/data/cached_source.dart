@@ -1,6 +1,7 @@
 import '../../../core/storage/disk_cache.dart';
 import '../domain/book.dart';
 import '../domain/novel_source.dart';
+import '../domain/plugin.dart';
 
 /// Bọc một nguồn truyện bằng bộ nhớ đệm trên đĩa (hạn [DiskCache.data],
 /// 1 ngày): danh sách, kết quả tìm kiếm, thông tin truyện và trang mục lục
@@ -36,6 +37,8 @@ class CachedSource extends NovelSource {
   String get searchHint => inner.searchHint;
   @override
   bool get audio => inner.audio;
+  @override
+  SearchFilters? get searchFilters => inner.searchFilters;
   @override
   bool ownsHost(String host) => inner.ownsHost(host);
 

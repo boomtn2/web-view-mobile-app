@@ -12,6 +12,7 @@ import '../../core/webview/web_error.dart';
 import '../../core/webview/webview_engine.dart';
 import '../../core/widgets/paper/paper.dart';
 import '../../l10n/l10n.dart';
+import 'google_sign_in.dart';
 
 /// Trình duyệt hiển thị để người dùng tự đăng nhập hoặc xác minh Cloudflare.
 /// Cookie dùng chung với WebView ngầm của [WebViewEngine].
@@ -82,10 +83,20 @@ class _BrowserPageState extends State<BrowserPage> {
   // --------------------------------------------------------------------------
   // WebView
 
+  /// Cài đặt của WebView hiện tại; giữ lại để đổi user agent mà không đụng tới
+  /// các cài đặt khác.
+  late InAppWebViewSettings _settings;
+
+  /// User agent mặc định của WebView (lấy khi cần lần đầu).
+  String? _defaultUa;
+
+  /// Đang dùng user agent trình duyệt cho trang đăng nhập Google.
+  bool _googleUa = false;
+
   Widget _createWebView(String url) => InAppWebView(
     key: ValueKey(_generation),
     initialUrlRequest: URLRequest(url: WebUri(url)),
-    initialSettings: InAppWebViewSettings(
+    initialSettings: _settings = InAppWebViewSettings(
       javaScriptEnabled: true,
       domStorageEnabled: true,
       // Không tự phát video/âm thanh (quảng cáo video), tiết kiệm pin và mạng.
@@ -96,6 +107,8 @@ class _BrowserPageState extends State<BrowserPage> {
       supportMultipleWindows: true,
       allowsBackForwardNavigationGestures: true,
       contentBlockers: _adBlock ? AdBlock.contentBlockers() : const [],
+      // Không gửi X-Requested-With (tên gói app): Google dùng nó để nhận ra WebView.
+      requestedWithHeaderOriginAllowList: const {},
     ),
     initialUserScripts: UnmodifiableListView(_adBlock ? AdBlock.userScripts() : const <UserScript>[]),
     onWebViewCreated: (c) => _controller = c,
@@ -184,7 +197,29 @@ class _BrowserPageState extends State<BrowserPage> {
       _notify(context.l10n.blockedAdRedirect);
       return NavigationActionPolicy.CANCEL;
     }
+    // Vào/ra trang đăng nhập Google: đổi user agent rồi tải lại bằng user agent
+    // mới (yêu cầu đang chờ đã mang user agent cũ). Chỉ tải lại được GET.
+    if (action.isForMainFrame && await _switchUserAgent(c, url)) {
+      final method = action.request.method?.toUpperCase() ?? 'GET';
+      if (method == 'GET') {
+        unawaited(c.loadUrl(urlRequest: URLRequest(url: url)));
+        return NavigationActionPolicy.CANCEL;
+      }
+    }
     return NavigationActionPolicy.ALLOW;
+  }
+
+  /// Dùng user agent trình duyệt trên trang Google, mặc định ở trang khác.
+  /// Trả về true nếu vừa đổi.
+  Future<bool> _switchUserAgent(InAppWebViewController c, Uri url) async {
+    final google = GoogleSignIn.isAuthPage(url);
+    if (google == _googleUa) return false;
+    final base = _defaultUa ??= await InAppWebViewController.getDefaultUserAgent();
+    if (base.isEmpty) return false;
+    _googleUa = google;
+    _settings.userAgent = google ? GoogleSignIn.userAgent(base) : base;
+    await c.setSettings(settings: _settings);
+    return true;
   }
 
   /// Trang mở cửa sổ mới (target=_blank, window.open sau khi bấm): mở ngay
@@ -197,6 +232,7 @@ class _BrowserPageState extends State<BrowserPage> {
       _notify(context.l10n.blockedPopup);
       return false;
     }
+    await _switchUserAgent(c, url);
     await c.loadUrl(urlRequest: URLRequest(url: url));
     return false;
   }
@@ -252,6 +288,7 @@ class _BrowserPageState extends State<BrowserPage> {
         _dead = false;
         _error = null;
         _generation++;
+        _googleUa = false;
         _webView = _createWebView(url);
       });
       return;

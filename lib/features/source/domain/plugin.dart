@@ -61,6 +61,145 @@ class LoginCookies {
   final List<String> names;
 }
 
+/// Một lựa chọn trong bộ lọc: [label] hiển thị, [value] gửi lên URL.
+class FilterOption {
+  const FilterOption(this.label, this.value);
+
+  final String label;
+  final String value;
+}
+
+/// Nhóm con của một bộ lọc (vd. các nhóm tag); [title] có thể rỗng.
+class FilterSection {
+  const FilterSection(this.title, this.options);
+
+  final String title;
+  final List<FilterOption> options;
+}
+
+/// Một tham số lọc trên URL tìm kiếm, vd. `genre=a&genre=b`.
+class FilterGroup {
+  const FilterGroup({
+    required this.key,
+    required this.title,
+    required this.sections,
+    this.single = false,
+    this.excludeKey,
+  });
+
+  /// Tên tham số trên URL.
+  final String key;
+  final String title;
+  final List<FilterSection> sections;
+
+  /// Chỉ được chọn một giá trị (hoặc không chọn).
+  final bool single;
+
+  /// Tham số dùng cho giá trị bị loại trừ (vd. `ntag`); null nếu không hỗ trợ.
+  final String? excludeKey;
+
+  Iterable<FilterOption> get options => sections.expand((s) => s.options);
+}
+
+/// Bộ lọc tìm kiếm khai báo sẵn trong plugin (`searchFilters`): app tự dựng URL
+/// từ lựa chọn của người dùng rồi tải trang bằng script `bookList`.
+class SearchFilters {
+  const SearchFilters({required this.url, required this.groups, this.queryKey});
+
+  factory SearchFilters.fromJson(Map<String, dynamic> j) {
+    final url = _httpUrl(_str(j, 'url', required: true), 'searchFilters.url');
+    final query = _str(j, 'query');
+    final groups = <FilterGroup>[];
+    List<FilterOption> opts(Object? raw) => [
+      if (raw is List)
+        for (final o in raw)
+          if (o is List && o.length >= 2 && o[0] is String && o[1] is String && '${o[1]}'.isNotEmpty)
+            FilterOption((o[0] as String).trim(), o[1] as String),
+    ];
+    for (final g in (j['groups'] is List ? j['groups'] as List : const [])) {
+      if (g is! Map) continue;
+      final m = Map<String, dynamic>.from(g);
+      final key = _str(m, 'key', required: true);
+      final sections = <FilterSection>[
+        if (m['options'] != null) FilterSection('', opts(m['options'])),
+        if (m['sections'] is List)
+          for (final s in m['sections'] as List)
+            if (s is Map) FilterSection(_str(Map<String, dynamic>.from(s), 'title'), opts(s['options'])),
+      ]..removeWhere((s) => s.options.isEmpty);
+      if (sections.isEmpty) continue;
+      final exclude = _str(m, 'exclude');
+      groups.add(
+        FilterGroup(
+          key: key,
+          title: _str(m, 'title').isEmpty ? key : _str(m, 'title'),
+          sections: sections,
+          single: m['single'] == true,
+          excludeKey: exclude.isEmpty ? null : exclude,
+        ),
+      );
+    }
+    if (groups.isEmpty) throw FormatException(tr.errPluginMissingKey('searchFilters.groups'));
+    return SearchFilters(url: url, groups: groups, queryKey: query.isEmpty ? null : query);
+  }
+
+  /// URL gốc, có thể đã kèm tham số cố định (vd. `?qs=1`).
+  final String url;
+  final List<FilterGroup> groups;
+
+  /// Tham số chứa từ khoá; null nếu trang không tìm theo chữ.
+  final String? queryKey;
+
+  /// Dựng URL tìm kiếm. [include]/[exclude]: khoá nhóm → các giá trị đã chọn.
+  /// Giá trị lặp lại thành nhiều tham số cùng tên, giữ thứ tự khai báo nhóm.
+  String buildUrl({
+    String query = '',
+    Map<String, Set<String>> include = const {},
+    Map<String, Set<String>> exclude = const {},
+  }) {
+    final base = Uri.parse(url);
+    final params = <MapEntry<String, String>>[
+      for (final e in base.queryParametersAll.entries)
+        for (final v in e.value) MapEntry(e.key, v),
+    ];
+    void put(String key, String value) {
+      params.removeWhere((p) => p.key == key);
+      params.add(MapEntry(key, value));
+    }
+
+    final taken = <String>{};
+    for (final g in groups) {
+      final inc = include[g.key] ?? const <String>{};
+      final valid = g.options.map((o) => o.value).toSet();
+      final chosen = [
+        for (final v in inc)
+          if (valid.contains(v)) v,
+      ];
+      if (g.single) {
+        if (chosen.isNotEmpty) put(g.key, chosen.first);
+      } else {
+        params.removeWhere((p) => p.key == g.key && !taken.contains(g.key));
+        taken.add(g.key);
+        for (final v in chosen) {
+          params.add(MapEntry(g.key, v));
+        }
+      }
+      final ex = g.excludeKey;
+      if (ex != null) {
+        params.removeWhere((p) => p.key == ex && !taken.contains(ex));
+        taken.add(ex);
+        for (final v in exclude[g.key] ?? const <String>{}) {
+          if (valid.contains(v) && !inc.contains(v)) params.add(MapEntry(ex, v));
+        }
+      }
+    }
+    final q = queryKey;
+    if (q != null) put(q, query.trim());
+
+    final qs = params.map((p) => '${Uri.encodeQueryComponent(p.key)}=${Uri.encodeQueryComponent(p.value)}').join('&');
+    return base.replace(query: qs.isEmpty ? null : qs).toString();
+  }
+}
+
 class PluginManifest {
   const PluginManifest({
     required this.id,
@@ -78,6 +217,7 @@ class PluginManifest {
     this.loginCookies,
     this.searchUrl,
     this.searchHint,
+    this.searchFilters,
     this.maxChapterPages = 10,
     this.maxTocPages = 50,
     this.audio = false,
@@ -146,6 +286,8 @@ class PluginManifest {
       if (names.isEmpty) throw FormatException(tr.errPluginMissingKey('loginCookies.names'));
       loginCookies = LoginCookies(from: _httpUrl(from, 'loginCookies.from'), names: names);
     }
+    final filtersRaw = j['searchFilters'];
+    final searchFilters = filtersRaw is Map ? SearchFilters.fromJson(Map<String, dynamic>.from(filtersRaw)) : null;
     final limits = j['limits'] is Map ? Map<String, dynamic>.from(j['limits'] as Map) : const <String, dynamic>{};
 
     return PluginManifest(
@@ -164,6 +306,7 @@ class PluginManifest {
       loginCookies: loginCookies,
       searchUrl: searchUrl.isEmpty ? null : _httpUrl(searchUrl, 'searchUrl'),
       searchHint: _str(j, 'searchHint').isEmpty ? null : _str(j, 'searchHint'),
+      searchFilters: searchFilters,
       maxChapterPages: _int(limits, 'chapterPages', 10).clamp(1, 100),
       maxTocPages: _int(limits, 'tocPages', 50).clamp(1, 500),
       audio: j['audio'] == true,
@@ -196,6 +339,9 @@ class PluginManifest {
   /// URL tìm kiếm có `{query}`; nếu không có thì dùng script `search`.
   final String? searchUrl;
   final String? searchHint;
+
+  /// Bộ lọc tìm kiếm (thể loại, tag…) để app tự dựng URL; null nếu không có.
+  final SearchFilters? searchFilters;
   final int maxChapterPages;
   final int maxTocPages;
 

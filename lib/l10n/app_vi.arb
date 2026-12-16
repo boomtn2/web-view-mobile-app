@@ -947,5 +947,37 @@
       }
     }
   },
-  "sherpaBundled": "Có sẵn trong app"
+  "sherpaBundled": "Có sẵn trong app",
+  "filterSearch": "Lọc truyện",
+  "filterSearchOn": "Lọc truyện · {source}",
+  "@filterSearchOn": {
+    "placeholders": {
+      "source": {
+        "type": "String"
+      }
+    }
+  },
+  "filterAny": "Bất kỳ",
+  "filterClear": "Xoá lọc",
+  "filterApply": "Tìm truyện",
+  "filterApplyCount": "Tìm truyện ({count})",
+  "@filterApplyCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "filterTagHint": "Chạm một lần để chọn, chạm lần nữa để loại trừ.",
+  "filterTagSearch": "Tìm tag…",
+  "filterNoTagMatch": "Không có tag nào khớp.",
+  "filterExcluded": "Loại: {label}",
+  "@filterExcluded": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "filterResults": "Kết quả lọc"
 }
