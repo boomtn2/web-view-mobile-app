@@ -113,13 +113,14 @@ class OfflineTranslator implements ChapterTranslator {
   }
 }
 
-/// Tách đoạn dài thành các câu ngắn hơn [maxChars] (theo 。！？…; và dấu ngoặc đóng đi kèm).
+/// Tách đoạn dài thành các câu ngắn hơn [maxChars] (theo 。！？ và dấu ngoặc đóng đi kèm; không tách ở ；…
+/// vì câu sau chúng vẫn nối tiếp, dịch riêng sẽ bị viết hoa đầu câu).
 @visibleForTesting
 List<String> splitSentences(String text, int maxChars) {
   final t = text.trim();
   if (t.isEmpty) return const [];
   if (t.length <= maxChars) return [t];
-  final sentences = RegExp(r'[^。！？!?；;…]*(?:[。！？!?；;]+|…+|$)[」』”’"）)]*')
+  final sentences = RegExp(r'[^。！？!?]*(?:[。！？!?]+|$)[」』”’"）)]*')
       .allMatches(t)
       .map((m) => m[0]!.trim())
       .where((s) => s.isNotEmpty);
@@ -134,7 +135,7 @@ List<String> splitSentences(String text, int maxChars) {
     cur += s;
     // Một câu tự nó quá dài: cắt cứng theo dấu phẩy / độ dài.
     while (cur.length > maxChars * 2) {
-      var cut = cur.lastIndexOf(RegExp(r'[，,、]'), maxChars);
+      var cut = cur.lastIndexOf(RegExp(r'[；;，,、]'), maxChars);
       if (cut <= 0) cut = maxChars - 1;
       out.add(cur.substring(0, cut + 1));
       cur = cur.substring(cut + 1);

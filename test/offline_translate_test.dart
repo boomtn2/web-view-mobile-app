@@ -27,6 +27,9 @@ void main() {
     final long = '他说：“走吧！”${'甲' * 10}。${'乙' * 10}？${'丙' * 10}';
     expect(splitSentences(long, 12), ['他说：“走吧！”', '${'甲' * 10}。', '${'乙' * 10}？', '丙' * 10]);
     expect(splitSentences(long, 30).join(), long);
+    // Không tách ở ；… (câu sau vẫn nối tiếp).
+    final semi = '${'甲' * 8}；${'乙' * 8}……${'丙' * 8}。';
+    expect(splitSentences('$semi$semi', 30), [semi, semi]);
     final comma = List.filled(8, '一二三四五，').join();
     expect(splitSentences(comma, 10).every((s) => s.length <= 20), isTrue);
     expect(splitSentences(comma, 10).join(), comma);
