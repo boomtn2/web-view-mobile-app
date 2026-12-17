@@ -2111,6 +2111,48 @@ abstract class AppLocalizations {
   /// **'khuyên dùng'**
   String get sherpaRecommended;
 
+  /// No description provided for @quickContinue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đọc tiếp'**
+  String get quickContinue;
+
+  /// No description provided for @quickOpenLink.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mở link'**
+  String get quickOpenLink;
+
+  /// No description provided for @quickImportEbook.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập ebook'**
+  String get quickImportEbook;
+
+  /// No description provided for @quickSources.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nguồn truyện'**
+  String get quickSources;
+
+  /// No description provided for @quickOpenLinkHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Truyện, chương'**
+  String get quickOpenLinkHint;
+
+  /// No description provided for @quickImportEbookHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'PDF, EPUB, TXT…'**
+  String get quickImportEbookHint;
+
+  /// No description provided for @quickSourcesCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} nguồn'**
+  String quickSourcesCount(int count);
+
   /// No description provided for @showMore.
   ///
   /// In vi, this message translates to:

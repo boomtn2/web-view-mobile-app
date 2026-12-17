@@ -15,9 +15,11 @@ import '../domain/library_book.dart';
 import 'book_navigation.dart';
 import 'download_cubit.dart';
 import 'library_cubit.dart';
+import 'quick_menu.dart';
 import '../../../l10n/l10n.dart';
 
-/// Tủ sách: lưới bìa truyện, chạm để đọc tiếp, giữ để xem thêm.
+/// Màn hình chính: 6 chức năng chính ([QuickMenu]) rồi tủ sách — lưới bìa truyện,
+/// chạm để đọc tiếp, giữ để xem thêm.
 class ShelfPage extends StatelessWidget {
   const ShelfPage({super.key});
 
@@ -59,19 +61,29 @@ class _ShelfGrid extends StatelessWidget {
       buildWhen: (a, b) => !listEquals(a.shelf.map(_shelfView).toList(), b.shelf.map(_shelfView).toList()),
       builder: (context, state) {
         final books = state.shelf;
-        if (books.isEmpty) {
-          return EmptyView(icon: Icons.collections_bookmark_outlined, text: context.l10n.emptyShelf);
-        }
-        return GridView.builder(
-          padding: const EdgeInsets.all(12),
-          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-            maxCrossAxisExtent: 140,
-            childAspectRatio: 0.48,
-            crossAxisSpacing: 12,
-            mainAxisSpacing: 12,
-          ),
-          itemCount: books.length,
-          itemBuilder: (context, i) => _ShelfItem(key: ValueKey(books[i].url), book: books[i]),
+        return CustomScrollView(
+          slivers: [
+            const SliverToBoxAdapter(child: QuickMenu()),
+            if (books.isEmpty)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: EmptyView(icon: Icons.collections_bookmark_outlined, text: context.l10n.emptyShelf),
+              )
+            else
+              SliverPadding(
+                padding: const EdgeInsets.all(12),
+                sliver: SliverGrid.builder(
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 140,
+                    childAspectRatio: 0.48,
+                    crossAxisSpacing: 12,
+                    mainAxisSpacing: 12,
+                  ),
+                  itemCount: books.length,
+                  itemBuilder: (context, i) => _ShelfItem(key: ValueKey(books[i].url), book: books[i]),
+                ),
+              ),
+          ],
         );
       },
     );

@@ -1290,6 +1290,29 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sherpaRecommended => 'recommended';
 
   @override
+  String get quickContinue => 'Continue';
+
+  @override
+  String get quickOpenLink => 'Open link';
+
+  @override
+  String get quickImportEbook => 'Import ebook';
+
+  @override
+  String get quickSources => 'Sources';
+
+  @override
+  String get quickOpenLinkHint => 'Book, chapter';
+
+  @override
+  String get quickImportEbookHint => 'PDF, EPUB, TXT…';
+
+  @override
+  String quickSourcesCount(int count) {
+    return '$count sources';
+  }
+
+  @override
   String get showMore => 'Show more';
 
   @override

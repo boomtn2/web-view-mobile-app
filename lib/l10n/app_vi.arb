@@ -900,6 +900,20 @@
   "sherpaVoicesTitle": "Giọng AI offline",
   "sherpaVoicesHint": "Đọc tiếng Việt không cần mạng. Khi máy không có giọng Việt, app tự dùng giọng AI.",
   "sherpaRecommended": "khuyên dùng",
+  "quickContinue": "Đọc tiếp",
+  "quickOpenLink": "Mở link",
+  "quickImportEbook": "Nhập ebook",
+  "quickSources": "Nguồn truyện",
+  "quickOpenLinkHint": "Truyện, chương",
+  "quickImportEbookHint": "PDF, EPUB, TXT…",
+  "quickSourcesCount": "{count} nguồn",
+  "@quickSourcesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
   "showMore": "Xem thêm",
   "showLess": "Thu gọn",
   "sherpaHd": "Chất lượng cao, có nhấn nhá",

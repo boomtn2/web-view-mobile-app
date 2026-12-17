@@ -1231,6 +1231,29 @@ class AppLocalizationsVi extends AppLocalizations {
   String get sherpaRecommended => 'khuyên dùng';
 
   @override
+  String get quickContinue => 'Đọc tiếp';
+
+  @override
+  String get quickOpenLink => 'Mở link';
+
+  @override
+  String get quickImportEbook => 'Nhập ebook';
+
+  @override
+  String get quickSources => 'Nguồn truyện';
+
+  @override
+  String get quickOpenLinkHint => 'Truyện, chương';
+
+  @override
+  String get quickImportEbookHint => 'PDF, EPUB, TXT…';
+
+  @override
+  String quickSourcesCount(int count) {
+    return '$count nguồn';
+  }
+
+  @override
   String get showMore => 'Xem thêm';
 
   @override
