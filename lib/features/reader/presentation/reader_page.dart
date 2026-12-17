@@ -56,6 +56,12 @@ class _ReaderPageState extends State<ReaderPage> {
   /// Menu đang hiện.
   final _menu = ValueNotifier<bool>(false);
 
+  /// Chỗ ngón tay chạm xuống trang sách; null khi không cần theo dõi.
+  Offset? _touchDown;
+
+  /// Quãng ngón tay đi được thì coi là vuốt (bằng ngưỡng kéo của Flutter).
+  static const _swipeSlop = 18.0;
+
   // Kết quả chia trang (chế độ trượt / lật), tính lại khi chữ hoặc khung đổi.
   List<TextPage> _pages = const [];
   String? _pagesKey;
@@ -131,6 +137,18 @@ class _ReaderPageState extends State<ReaderPage> {
   void _setMenu(bool visible) {
     _menu.value = visible;
     _applySystemUi();
+  }
+
+  /// Vuốt trang (sang ngang hoặc cuộn) khi menu đang mở thì ẩn menu luôn; cú
+  /// vuốt vẫn lật / cuộn trang như thường. Dùng [Listener] nên không giành cử
+  /// chỉ với trang sách.
+  void _onPointerMove(PointerMoveEvent e) {
+    final from = _touchDown;
+    if (from == null || !_menu.value) return;
+    if ((e.position - from).distance > _swipeSlop) {
+      _touchDown = null;
+      _setMenu(false);
+    }
   }
 
   void _onTap(TapZone zone) {
@@ -236,6 +254,7 @@ class _ReaderPageState extends State<ReaderPage> {
   }
 
   void _onParagraphLongPress(int i) {
+    if (_menu.value) return _setMenu(false);
     final chapter = _reader.state.chapter;
     if (chapter == null) return;
     final paragraphs = _translate.state.paragraphsFor(chapter);
@@ -387,7 +406,13 @@ class _ReaderPageState extends State<ReaderPage> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    Builder(builder: _buildContent),
+                    Listener(
+                      onPointerDown: (e) => _touchDown = e.position,
+                      onPointerMove: _onPointerMove,
+                      onPointerUp: (_) => _touchDown = null,
+                      onPointerCancel: (_) => _touchDown = null,
+                      child: Builder(builder: _buildContent),
+                    ),
                     const ReaderDimOverlay(),
                     const ReaderLoadingBar(),
                     ReaderTranslateStatus(onCodexSettings: _openCodexSettings, onTurnOff: () => _setTranslate(false)),
@@ -397,7 +422,6 @@ class _ReaderPageState extends State<ReaderPage> {
                           ? ReaderMenu(
                               position: _position,
                               fraction: _fraction,
-                              onClose: () => _setMenu(false),
                               onListen: () {
                                 _setMenu(false);
                                 _listen();

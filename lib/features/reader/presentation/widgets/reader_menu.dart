@@ -19,13 +19,13 @@ enum ReaderMenuAction { reload, web, book, prompt, engine, codex, panel }
 /// Menu trình đọc (thanh trên + thanh dưới) phủ lên trang.
 ///
 /// Mỗi phần tự lắng nghe đúng dữ liệu nó cần, nên mở/đóng menu hay kéo thanh
-/// trang không làm dựng lại trang sách bên dưới.
+/// trang không làm dựng lại trang sách bên dưới. Vùng giữa không chắn: chạm
+/// hay vuốt trang sách bên dưới đều ẩn menu (xem `ReaderPage`).
 class ReaderMenu extends StatelessWidget {
   const ReaderMenu({
     super.key,
     required this.position,
     required this.fraction,
-    required this.onClose,
     required this.onListen,
     required this.onToggleTranslate,
     required this.onAction,
@@ -38,7 +38,6 @@ class ReaderMenu extends StatelessWidget {
 
   /// Vị trí trong chương lúc mở menu (chế độ cuộn).
   final double fraction;
-  final VoidCallback onClose;
   final VoidCallback onListen;
   final ValueChanged<bool> onToggleTranslate;
   final ValueChanged<ReaderMenuAction> onAction;
@@ -50,8 +49,6 @@ class ReaderMenu extends StatelessWidget {
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
     children: [
-      // Chạm ra ngoài menu để ẩn.
-      GestureDetector(behavior: HitTestBehavior.opaque, onTap: onClose),
       Align(
         alignment: Alignment.topCenter,
         child: _TopMenu(onListen: onListen, onToggleTranslate: onToggleTranslate, onAction: onAction),
