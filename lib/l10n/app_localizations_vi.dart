@@ -1254,6 +1254,12 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get recentRead => 'Đọc gần đây';
+
+  @override
+  String get recentListen => 'Nghe gần đây';
+
+  @override
   String get showMore => 'Xem thêm';
 
   @override

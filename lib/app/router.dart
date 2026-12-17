@@ -44,7 +44,16 @@ GoRouter createRouter() => GoRouter(
           routes: [GoRoute(path: Routes.shelf, builder: (_, _) => const ShelfPage())],
         ),
         StatefulShellBranch(
-          routes: [GoRoute(path: Routes.history, builder: (_, _) => const HistoryPage())],
+          routes: [
+            GoRoute(
+              path: Routes.history,
+              builder: (_, state) {
+                final listen = state.uri.queryParameters['tab'] == 'listen';
+                // Đổi tab qua URL: dựng lại để tab mở sẵn đúng.
+                return HistoryPage(key: ValueKey(listen), initialTab: listen ? 1 : 0);
+              },
+            ),
+          ],
         ),
         StatefulShellBranch(
           routes: [GoRoute(path: Routes.downloads, builder: (_, _) => const DownloadsPage())],

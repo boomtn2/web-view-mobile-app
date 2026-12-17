@@ -30,15 +30,16 @@ class ListenHistoryView extends StatelessWidget {
         return ListView.builder(
           padding: const EdgeInsets.symmetric(vertical: 8),
           itemCount: entries.length,
-          itemBuilder: (context, i) => _ListenTile(entry: entries[i], seed: i),
+          itemBuilder: (context, i) => ListenHistoryTile(entry: entries[i], seed: i),
         );
       },
     );
   }
 }
 
-class _ListenTile extends StatelessWidget {
-  const _ListenTile({required this.entry, required this.seed});
+/// Một dòng lịch sử nghe: ▶ nghe tiếp / tạm dừng, chạm để mở, vuốt để xoá.
+class ListenHistoryTile extends StatelessWidget {
+  const ListenHistoryTile({super.key, required this.entry, required this.seed});
 
   final ListenEntry entry;
   final int seed;

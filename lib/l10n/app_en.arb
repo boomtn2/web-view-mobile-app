@@ -342,6 +342,8 @@
   "quickOpenLinkHint": "Book, chapter",
   "quickImportEbookHint": "PDF, EPUB, TXT…",
   "quickSourcesCount": "{count} sources",
+  "recentRead": "Recently read",
+  "recentListen": "Recently listened",
   "showMore": "Show more",
   "showLess": "Show less",
   "sherpaHd": "High quality, expressive",

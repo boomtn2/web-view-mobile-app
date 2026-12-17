@@ -16,12 +16,16 @@ import '../../../l10n/l10n.dart';
 
 /// Lịch sử đọc và lịch sử nghe (hai tab): mới nhất lên đầu, vuốt để xoá.
 class HistoryPage extends StatelessWidget {
-  const HistoryPage({super.key});
+  const HistoryPage({super.key, this.initialTab = 0});
+
+  /// Tab mở sẵn: 0 = đọc, 1 = nghe.
+  final int initialTab;
 
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
       length: 2,
+      initialIndex: initialTab,
       child: Scaffold(
         appBar: PaperAppBar(
           seal: '阅',
