@@ -2153,6 +2153,24 @@ abstract class AppLocalizations {
   /// **'{count} nguồn'**
   String quickSourcesCount(int count);
 
+  /// No description provided for @translateFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dịch lỗi'**
+  String get translateFailed;
+
+  /// No description provided for @originalShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản gốc'**
+  String get originalShort;
+
+  /// No description provided for @translationShort.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản dịch'**
+  String get translationShort;
+
   /// No description provided for @showMore.
   ///
   /// In vi, this message translates to:

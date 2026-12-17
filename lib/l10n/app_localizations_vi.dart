@@ -1254,6 +1254,15 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
+  String get translateFailed => 'Dịch lỗi';
+
+  @override
+  String get originalShort => 'Bản gốc';
+
+  @override
+  String get translationShort => 'Bản dịch';
+
+  @override
   String get showMore => 'Xem thêm';
 
   @override

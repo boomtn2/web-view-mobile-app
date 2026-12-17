@@ -5,11 +5,11 @@ import '../../../../l10n/l10n.dart';
 import '../../../audiobook/presentation/audio_book_player.dart';
 import '../../../audiobook/presentation/audio_book_widgets.dart';
 import '../../../source/domain/book.dart';
+import '../../../translate/data/translator.dart';
 import '../../../translate/presentation/chatgpt_panel.dart';
 import '../../../translate/presentation/translate_cubit.dart';
 import '../../../tts/presentation/tts_player.dart';
 import '../../../tts/presentation/tts_widgets.dart';
-import '../../domain/reader_settings.dart';
 import '../reader_cubit.dart';
 import '../reader_settings_cubit.dart';
 
@@ -17,31 +17,18 @@ import '../reader_settings_cubit.dart';
 // của nó, để thay đổi nhỏ (tiến độ dịch, trình phát bật/tắt…) không làm dựng
 // lại cả trang sách.
 
-/// Dải phía trên trang: trạng thái dịch, gợi ý nghe bản âm thanh của chương.
+/// Dải phía trên trang: gợi ý nghe bản âm thanh của chương.
 class ReaderTopBanners extends StatelessWidget {
-  const ReaderTopBanners({super.key, required this.onCodexSettings, required this.onListenAudio});
+  const ReaderTopBanners({super.key, required this.onListenAudio});
 
-  final VoidCallback onCodexSettings;
   final ValueChanged<ChapterContent> onListenAudio;
 
   @override
   Widget build(BuildContext context) {
     final chapter = context.select((ReaderCubit c) => c.state.chapter);
-    final translating = context.select((TranslateCubit c) => c.state.enabled);
     final audioActive = context.select((AudioBookPlayer p) => p.state.active);
-    final showTranslate = translating && chapter != null;
-    final showAudio = chapter?.audioUrl != null && !audioActive;
-    if (!showTranslate && !showAudio) return const SizedBox.shrink();
-    return SafeArea(
-      bottom: false,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (showTranslate) _TranslateBar(chapter: chapter, onCodexSettings: onCodexSettings),
-          if (showAudio) _AudioBanner(onListen: () => onListenAudio(chapter!)),
-        ],
-      ),
-    );
+    if (chapter?.audioUrl == null || audioActive) return const SizedBox.shrink();
+    return SafeArea(bottom: false, child: _AudioBanner(onListen: () => onListenAudio(chapter!)));
   }
 }
 
@@ -59,106 +46,185 @@ class _AudioBanner extends StatelessWidget {
   );
 }
 
-/// Thanh trạng thái dịch phía trên trang đọc.
-class _TranslateBar extends StatelessWidget {
-  const _TranslateBar({required this.chapter, required this.onCodexSettings});
+/// Trạng thái dịch: một viên nhỏ nổi trên đầu trang, chỉ hiện khi đang dịch
+/// hoặc dịch lỗi — không chiếm chỗ, không làm chia lại trang. Dịch xong thì ẩn;
+/// đổi bản gốc / bản dịch ở menu trình đọc.
+class ReaderTranslateStatus extends StatelessWidget {
+  const ReaderTranslateStatus({super.key, required this.onCodexSettings, required this.onTurnOff});
 
-  final ChapterContent chapter;
   final VoidCallback onCodexSettings;
+
+  /// Tắt dịch (nút ✕ khi dịch lỗi / đã huỷ).
+  final VoidCallback onTurnOff;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
+    final chapter = context.select((ReaderCubit c) => c.state.chapter);
     final state = context.watch<TranslateCubit>().state;
+    if (!state.enabled || chapter == null || state.translated != null) return const SizedBox.shrink();
+    final l10n = context.l10n;
     final engine = context.select((ReaderSettingsCubit c) => c.state.translateEngine);
-    final codex = engine == TranslateEngine.codex;
     final cubit = context.read<TranslateCubit>();
-    void retranslate({bool force = false}) =>
-        cubit.translate(chapter, context.read<ReaderCubit>().language, force: force);
+    void retranslate() => cubit.translate(chapter, context.read<ReaderCubit>().language);
 
-    final Widget status;
-    final List<Widget> actions;
-    if (state.translated != null) {
-      status = Text(
-        state.showOriginal ? context.l10n.viewingOriginal : context.l10n.translatedWith(engine.label),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+    final error = state.error;
+    final Widget content;
+    if (error != null) {
+      final cancelled = error is TranslateException && error.message == l10n.translationCancelled;
+      content = _Pill(
+        error: !cancelled,
+        icon: Icon(cancelled ? Icons.translate : Icons.error_outline, size: 18),
+        text: cancelled ? l10n.translationCancelled : l10n.translateFailed,
+        onTap: cancelled ? null : () => _showError(context, error.toString(), engine, retranslate),
+        actions: [
+          _PillAction(label: l10n.retranslate, onPressed: retranslate),
+          _PillAction(icon: Icons.close, label: l10n.translateOff, onPressed: onTurnOff),
+        ],
       );
-      actions = [
-        TextButton(
-          onPressed: cubit.toggleOriginal,
-          child: Text(state.showOriginal ? context.l10n.showTranslation : context.l10n.showOriginal),
-        ),
-        TextButton(onPressed: () => retranslate(force: true), child: Text(context.l10n.retranslate)),
-      ];
-    } else if (state.error != null) {
-      final message = state.error.toString();
-      // Báo lỗi dài bị cắt: bấm vào để xem đủ.
-      status = GestureDetector(
-        onTap: () => showDialog<void>(
-          context: context,
-          builder: (c) => AlertDialog(
-            content: SingleChildScrollView(child: SelectableText(message)),
-            actions: [TextButton(onPressed: () => Navigator.pop(c), child: Text(context.l10n.ok))],
-          ),
-        ),
-        child: Text(
-          message,
-          style: TextStyle(color: theme.colorScheme.error),
-          maxLines: 4,
-          overflow: TextOverflow.ellipsis,
-        ),
-      );
-      actions = [
-        codex
-            ? TextButton(onPressed: onCodexSettings, child: Text(context.l10n.settings))
-            : TextButton(onPressed: () => cubit.setPanelOpen(true), child: Text(context.l10n.openChatgpt)),
-        TextButton(onPressed: retranslate, child: Text(context.l10n.retranslate)),
-      ];
     } else {
       final p = state.progress;
-      status = Text(
-        switch (p) {
-          null => codex ? context.l10n.sendingToCodex : context.l10n.openingChatgpt,
-          _ when p.totalParts > 1 => context.l10n.translatingPart(p.part, p.totalParts),
-          _ => context.l10n.translating,
+      content = _Pill(
+        icon: const SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+        text: switch (p) {
+          null => engine == TranslateEngine.codex ? l10n.sendingToCodex : l10n.openingChatgpt,
+          _ when p.totalParts > 1 => l10n.translatingPart(p.part, p.totalParts),
+          _ => l10n.translating,
         },
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
+        // ChatGPT cần mở khung web khi chưa đăng nhập / bị kẹt.
+        onTap: engine == TranslateEngine.chatgpt ? () => cubit.setPanelOpen(true) : null,
+        actions: [_PillAction(icon: Icons.close, label: l10n.cancel, onPressed: cubit.cancel)],
       );
-      actions = [TextButton(onPressed: cubit.cancel, child: Text(context.l10n.cancel))];
     }
+    return Align(
+      alignment: Alignment.topCenter,
+      child: SafeArea(
+        child: Padding(padding: const EdgeInsets.fromLTRB(16, 6, 16, 0), child: content),
+      ),
+    );
+  }
 
-    return Material(
-      color: theme.colorScheme.secondaryContainer,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(left: 16, right: 8),
-            // Báo lỗi dài: chữ một dòng riêng, nút xuống dưới. Còn lại chữ bên trái, nút bên phải
-            // (chiếm tối đa nửa thanh, chữ to thì nút xuống dòng thay vì ép chữ thành cột hẹp).
-            child: state.error != null && state.translated == null
-                ? Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(padding: const EdgeInsets.only(top: 8, right: 8), child: status),
-                      Wrap(alignment: WrapAlignment.end, children: actions),
-                    ],
-                  )
-                : Row(
-                    children: [
-                      Expanded(child: status),
-                      Flexible(
-                        child: Wrap(alignment: WrapAlignment.end, children: actions),
-                      ),
-                    ],
+  void _showError(BuildContext context, String message, TranslateEngine engine, VoidCallback retranslate) {
+    final l10n = context.l10n;
+    final cubit = context.read<TranslateCubit>();
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (c) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(l10n.translateFailed, style: Theme.of(c).textTheme.titleMedium),
+              const SizedBox(height: 8),
+              ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(c).height * 0.4),
+                child: SingleChildScrollView(child: SelectableText(message)),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 8,
+                children: [
+                  TextButton(
+                    onPressed: () {
+                      Navigator.pop(c);
+                      engine == TranslateEngine.codex ? onCodexSettings() : cubit.setPanelOpen(true);
+                    },
+                    child: Text(engine == TranslateEngine.codex ? l10n.settings : l10n.openChatgpt),
                   ),
+                  TextButton(
+                    onPressed: () {
+                      Navigator.pop(c);
+                      cubit.toggleOriginal();
+                    },
+                    child: Text(l10n.showOriginal),
+                  ),
+                  FilledButton(
+                    onPressed: () {
+                      Navigator.pop(c);
+                      retranslate();
+                    },
+                    child: Text(l10n.retranslate),
+                  ),
+                ],
+              ),
+            ],
           ),
-          // Luôn chừa 2px: thanh tiến trình ẩn/hiện không làm khung đọc đổi
-          // kích thước (đổi kích thước là phải chia lại trang, màn hình giật).
-          SizedBox(height: 2, child: state.busy ? const LinearProgressIndicator(minHeight: 2) : null),
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PillAction {
+  const _PillAction({required this.label, required this.onPressed, this.icon});
+
+  final String label;
+  final IconData? icon;
+  final VoidCallback onPressed;
+}
+
+/// Viên trạng thái: biểu tượng, một dòng chữ, một nút nhỏ.
+class _Pill extends StatelessWidget {
+  const _Pill({required this.icon, required this.text, this.actions = const [], this.onTap, this.error = false});
+
+  final Widget icon;
+  final String text;
+  final List<_PillAction> actions;
+  final VoidCallback? onTap;
+  final bool error;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final bg = error ? scheme.errorContainer : scheme.inverseSurface;
+    final fg = error ? scheme.onErrorContainer : scheme.onInverseSurface;
+    return Material(
+      color: bg.withValues(alpha: 0.94),
+      shape: const StadiumBorder(),
+      elevation: 3,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: IconTheme.merge(
+          data: IconThemeData(color: fg),
+          child: DefaultTextStyle.merge(
+            style: TextStyle(color: fg, fontSize: 13),
+            child: Padding(
+              padding: EdgeInsets.only(left: 12, right: actions.isEmpty ? 14 : 2),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  icon,
+                  const SizedBox(width: 8),
+                  Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  for (final action in actions)
+                    action.icon != null
+                        ? IconButton(
+                            tooltip: action.label,
+                            visualDensity: VisualDensity.compact,
+                            iconSize: 18,
+                            color: fg,
+                            icon: Icon(action.icon),
+                            onPressed: action.onPressed,
+                          )
+                        : TextButton(
+                            style: TextButton.styleFrom(
+                              foregroundColor: fg,
+                              visualDensity: VisualDensity.compact,
+                              textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                            ),
+                            onPressed: action.onPressed,
+                            child: Text(action.label),
+                          ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -216,7 +282,8 @@ class ReaderPlayerBars extends StatelessWidget {
 }
 
 /// Khung WebView ChatGPT ở đáy màn hình. Luôn nằm trong cây widget khi bật
-/// dịch bằng ChatGPT; thu gọn còn 1px để trang vẫn chạy.
+/// dịch bằng ChatGPT; đóng thì thu còn 1px (trang vẫn chạy), không chiếm chỗ.
+/// Mở từ menu trình đọc hoặc viên trạng thái dịch.
 class ReaderChatGptDock extends StatelessWidget {
   const ReaderChatGptDock({super.key});
 
@@ -229,23 +296,24 @@ class ReaderChatGptDock extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Material(
-          color: Theme.of(context).colorScheme.surfaceContainerHigh,
-          child: InkWell(
-            onTap: () => context.read<TranslateCubit>().setPanelOpen(!open),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              child: Row(
-                children: [
-                  const Icon(Icons.smart_toy_outlined, size: 18),
-                  const SizedBox(width: 8),
-                  const Expanded(child: Text('ChatGPT')),
-                  Icon(open ? Icons.expand_more : Icons.expand_less),
-                ],
+        if (open)
+          Material(
+            color: Theme.of(context).colorScheme.surfaceContainerHigh,
+            child: InkWell(
+              onTap: () => context.read<TranslateCubit>().setPanelOpen(false),
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                child: Row(
+                  children: [
+                    Icon(Icons.smart_toy_outlined, size: 18),
+                    SizedBox(width: 8),
+                    Expanded(child: Text('ChatGPT')),
+                    Icon(Icons.expand_more),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
         AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           height: open ? MediaQuery.sizeOf(context).height * 0.6 : 1,

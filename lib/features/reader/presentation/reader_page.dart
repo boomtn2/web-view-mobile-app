@@ -382,7 +382,7 @@ class _ReaderPageState extends State<ReaderPage> {
           },
           body: Column(
             children: [
-              ReaderTopBanners(onCodexSettings: _openCodexSettings, onListenAudio: _listenAudio),
+              ReaderTopBanners(onListenAudio: _listenAudio),
               Expanded(
                 child: Stack(
                   fit: StackFit.expand,
@@ -390,6 +390,7 @@ class _ReaderPageState extends State<ReaderPage> {
                     Builder(builder: _buildContent),
                     const ReaderDimOverlay(),
                     const ReaderLoadingBar(),
+                    ReaderTranslateStatus(onCodexSettings: _openCodexSettings, onTurnOff: () => _setTranslate(false)),
                     ValueListenableBuilder<bool>(
                       valueListenable: _menu,
                       builder: (context, open, _) => open
@@ -547,7 +548,11 @@ class _ReaderPageState extends State<ReaderPage> {
           _publishPosition(later: true);
         }
         final pages = _pages;
-        final footerSuffix = streaming ? '+ · ${context.l10n.translatingShort}' : '';
+        final footerSuffix = streaming
+            ? '+ · ${context.l10n.translatingShort}'
+            : translated
+            ? ' · ${context.l10n.translationShort}'
+            : '';
 
         Widget item(BuildContext context, int i) => ReaderPageView(
           page: pages[i],

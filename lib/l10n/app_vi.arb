@@ -914,6 +914,9 @@
       }
     }
   },
+  "translateFailed": "Dịch lỗi",
+  "originalShort": "Bản gốc",
+  "translationShort": "Bản dịch",
   "showMore": "Xem thêm",
   "showLess": "Thu gọn",
   "sherpaHd": "Chất lượng cao, có nhấn nhá",

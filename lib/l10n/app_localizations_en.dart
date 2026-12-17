@@ -1313,6 +1313,15 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get translateFailed => 'Translation failed';
+
+  @override
+  String get originalShort => 'Original';
+
+  @override
+  String get translationShort => 'Translation';
+
+  @override
   String get showMore => 'Show more';
 
   @override

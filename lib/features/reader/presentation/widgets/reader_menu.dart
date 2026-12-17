@@ -89,52 +89,117 @@ class _TopMenu extends StatelessWidget {
       atTop: true,
       child: SafeArea(
         bottom: false,
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            const BackButton(),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    bookTitle.isEmpty ? context.l10n.readerTitle : bookTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.titleMedium,
+            Row(
+              children: [
+                const BackButton(),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        bookTitle.isEmpty ? context.l10n.readerTitle : bookTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.titleMedium,
+                      ),
+                      if (chapterTitle != null)
+                        Text(chapterTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: textTheme.bodySmall),
+                    ],
                   ),
-                  if (chapterTitle != null)
-                    Text(chapterTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: textTheme.bodySmall),
-                ],
-              ),
-            ),
-            IconButton(tooltip: context.l10n.listen, icon: const Icon(Icons.headphones_outlined), onPressed: onListen),
-            IconButton(
-              tooltip: translating ? context.l10n.translateOff : context.l10n.translateWith(engine.label),
-              isSelected: translating,
-              icon: const Icon(Icons.translate),
-              selectedIcon: const Icon(Icons.g_translate),
-              onPressed: () => onToggleTranslate(!translating),
-            ),
-            PopupMenuButton<ReaderMenuAction>(
-              onSelected: onAction,
-              itemBuilder: (_) => [
-                PopupMenuItem(value: ReaderMenuAction.reload, child: Text(context.l10n.reloadChapter)),
-                PopupMenuItem(value: ReaderMenuAction.web, child: Text(context.l10n.openWebsite)),
-                if (hasBook) PopupMenuItem(value: ReaderMenuAction.book, child: Text(context.l10n.bookInfo)),
-                PopupMenuItem(value: ReaderMenuAction.prompt, child: Text(context.l10n.editTranslatePrompt)),
-                PopupMenuItem(
-                  value: ReaderMenuAction.engine,
-                  child: Text(context.l10n.translateEngineValue(engine.label)),
                 ),
-                if (engine == TranslateEngine.codex)
-                  PopupMenuItem(value: ReaderMenuAction.codex, child: Text(context.l10n.codexSettings)),
-                if (engine == TranslateEngine.chatgpt)
-                  PopupMenuItem(value: ReaderMenuAction.panel, child: Text(context.l10n.openChatgptLogin)),
+                IconButton(
+                  tooltip: context.l10n.listen,
+                  icon: const Icon(Icons.headphones_outlined),
+                  onPressed: onListen,
+                ),
+                IconButton(
+                  tooltip: translating ? context.l10n.translateOff : context.l10n.translateWith(engine.label),
+                  isSelected: translating,
+                  icon: const Icon(Icons.translate),
+                  selectedIcon: const Icon(Icons.g_translate),
+                  onPressed: () => onToggleTranslate(!translating),
+                ),
+                PopupMenuButton<ReaderMenuAction>(
+                  onSelected: onAction,
+                  itemBuilder: (_) => [
+                    PopupMenuItem(value: ReaderMenuAction.reload, child: Text(context.l10n.reloadChapter)),
+                    PopupMenuItem(value: ReaderMenuAction.web, child: Text(context.l10n.openWebsite)),
+                    if (hasBook) PopupMenuItem(value: ReaderMenuAction.book, child: Text(context.l10n.bookInfo)),
+                    PopupMenuItem(value: ReaderMenuAction.prompt, child: Text(context.l10n.editTranslatePrompt)),
+                    PopupMenuItem(
+                      value: ReaderMenuAction.engine,
+                      child: Text(context.l10n.translateEngineValue(engine.label)),
+                    ),
+                    if (engine == TranslateEngine.codex)
+                      PopupMenuItem(value: ReaderMenuAction.codex, child: Text(context.l10n.codexSettings)),
+                    if (engine == TranslateEngine.chatgpt)
+                      PopupMenuItem(value: ReaderMenuAction.panel, child: Text(context.l10n.openChatgptLogin)),
+                  ],
+                ),
               ],
             ),
+            if (translating) const _TranslateSwitch(),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Chuyển bản gốc / bản dịch và dịch lại — chỉ hiện trong menu, không chiếm
+/// chỗ trên trang đọc.
+class _TranslateSwitch extends StatelessWidget {
+  const _TranslateSwitch();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final (ready, showOriginal, busy) = context.select(
+      (TranslateCubit c) => (c.state.translated != null, c.state.showOriginal, c.state.busy),
+    );
+    final engine = context.select((ReaderSettingsCubit c) => c.state.translateEngine);
+    final cubit = context.read<TranslateCubit>();
+    final reader = context.read<ReaderCubit>();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 4, 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: SegmentedButton<bool>(
+              showSelectedIcon: false,
+              style: const ButtonStyle(
+                visualDensity: VisualDensity.compact,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              segments: [
+                ButtonSegment(value: true, label: Text(l10n.originalShort)),
+                ButtonSegment(
+                  value: false,
+                  label: Text(busy ? l10n.translatingShort : l10n.translationShort),
+                  enabled: ready,
+                ),
+              ],
+              selected: {showOriginal || !ready},
+              onSelectionChanged: (v) {
+                if (v.first != showOriginal) cubit.toggleOriginal();
+              },
+            ),
+          ),
+          IconButton(
+            tooltip: '${l10n.retranslate} (${engine.label})',
+            icon: const Icon(Icons.refresh),
+            onPressed: busy
+                ? null
+                : () {
+                    final chapter = reader.state.chapter;
+                    if (chapter != null) cubit.translate(chapter, reader.language, force: true);
+                  },
+          ),
+        ],
       ),
     );
   }
