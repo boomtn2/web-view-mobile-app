@@ -5,6 +5,9 @@ Mỗi trang web truyện là một **plugin**. Plugin không chứa code Dart, c
 ngầm rồi chạy các script này để đọc dữ liệu, nên thêm trang mới không cần
 build lại app.
 
+> Giao cho AI viết plugin? Đưa nó file [AGENTS.md](AGENTS.md): quy tắc, hợp đồng dữ liệu, khung mẫu
+> và cách tự kiểm tra (`flutter test test/plugins_bundle_test.dart`).
+
 ## Kho plugin
 
 Kho là một thư mục đặt trên web (ví dụ GitHub, dùng link `raw`):

@@ -62,7 +62,7 @@ Các feature: `library` (tủ sách, lịch sử, màn chính), `explore` (khám
 
 ## Thêm mới
 
-- **Nguồn truyện:** viết plugin (plugin.json + script) theo `plugins/README.md`, thêm vào `index.json`.
+- **Nguồn truyện:** viết plugin (plugin.json + script) theo `plugins/README.md` (giao cho AI: `plugins/AGENTS.md`), thêm vào `index.json`.
   Không cần sửa code Dart. Nguồn đặc biệt viết bằng Dart thì cài `NovelSource` (xem
   `features/ebook/data/local_book_source.dart`) và thêm vào `extraSources` trong `main.dart`.
 - **Màn hình:** tạo trong `features/<tên>/presentation/`, khai báo đường dẫn ở `app/routes.dart` và
