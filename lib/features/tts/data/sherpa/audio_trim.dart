@@ -13,7 +13,7 @@ Float32List trimSilence(
   Float32List samples,
   int sampleRate, {
   Duration keepLead = const Duration(milliseconds: 20),
-  Duration keepTrail = const Duration(milliseconds: 100),
+  Duration keepTrail = const Duration(milliseconds: 60),
 }) {
   if (samples.isEmpty || sampleRate <= 0) return samples;
   var peak = 0.0;

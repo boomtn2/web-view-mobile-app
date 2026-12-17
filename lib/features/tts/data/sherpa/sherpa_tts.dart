@@ -52,9 +52,10 @@ class _Clip {
 /// Giọng đọc sherpa-onnx với cùng cách dùng như máy đọc của hệ thống:
 /// [enqueue] xếp mẩu vào hàng đợi, mỗi mẩu đọc xong gọi [onDone].
 ///
-/// Mẩu sau được tổng hợp trong lúc mẩu trước đang phát nên gần như không
-/// có khoảng lặng. Mỗi lần chỉ gửi một mẩu cho isolate tổng hợp, nên khi
-/// dừng / tua thì không phải chờ các mẩu cũ.
+/// Mẩu sau được tổng hợp trong lúc mẩu trước đang phát, rồi nạp sẵn vào
+/// trình phát thứ hai: mẩu trước hết là phát ngay, không chờ mở file (mở file
+/// mất 100–200 ms, cộng vào mỗi chỗ ngắt). Mỗi lần chỉ gửi một mẩu cho isolate
+/// tổng hợp, nên khi dừng / tua thì không phải chờ các mẩu cũ.
 class SherpaTts {
   SherpaTts({
     required this.voices,
@@ -77,8 +78,14 @@ class SherpaTts {
   void Function(String message)? onError;
 
   Future<SherpaSynthesizer>? _synth;
-  AudioPlayer? _player;
-  StreamSubscription<ProcessingState>? _stateSub;
+
+  /// Trình phát đang phát và trình phát nạp sẵn mẩu kế tiếp; đổi vai sau mỗi mẩu.
+  AudioPlayer? _active;
+  AudioPlayer? _standby;
+
+  /// Mẩu đã nạp sẵn trong [_standby].
+  _Clip? _preloaded;
+  final _stateSubs = <StreamSubscription<ProcessingState>>[];
   String? _dir;
   int _slot = 0;
 
@@ -123,6 +130,7 @@ class SherpaTts {
     _jobs.add(clip);
     unawaited(_synthLoop());
     unawaited(_pump());
+    if (_current != null) unawaited(_preload(_gen));
     return true;
   }
 
@@ -132,10 +140,13 @@ class SherpaTts {
     _clips.clear();
     _busy = false;
     _current = null;
-    try {
-      await _player?.stop();
-    } catch (e) {
-      debugPrint('SherpaTts stop: $e');
+    _preloaded = null;
+    for (final p in [_active, _standby]) {
+      try {
+        await p?.stop();
+      } catch (e) {
+        debugPrint('SherpaTts stop: $e');
+      }
     }
   }
 
@@ -178,11 +189,21 @@ class SherpaTts {
         _finish(c); // mẩu không có chữ đọc được
         return;
       }
-      final p = _ensurePlayer();
-      await p.setFilePath(path);
-      if (gen != _gen) return;
+      final AudioPlayer p;
+      final ready = _standby;
+      if (identical(_preloaded, c) && ready != null) {
+        // Đã nạp sẵn: đổi vai hai trình phát, phát ngay.
+        _standby = _active;
+        p = _active = ready;
+      } else {
+        p = _active ??= _newPlayerWithState();
+        await p.setFilePath(path);
+        if (gen != _gen) return;
+      }
+      _preloaded = null;
       _current = c;
       unawaited(p.play().catchError((Object e) => _failed(gen, c, e)));
+      unawaited(_preload(gen));
     } catch (e) {
       _failed(gen, c, e);
     }
@@ -205,24 +226,55 @@ class SherpaTts {
     unawaited(_pump());
   }
 
-  AudioPlayer _ensurePlayer() {
-    final existing = _player;
-    if (existing != null) return existing;
+  /// Nạp sẵn mẩu kế tiếp vào [_standby] khi nó tổng hợp xong.
+  Future<void> _preload(int gen) async {
+    if (_clips.length < 2) return;
+    final next = _clips[1];
+    if (identical(_preloaded, next)) return;
+    final String? path;
+    try {
+      path = await next.file.future;
+    } catch (_) {
+      return; // lỗi được báo khi tới lượt phát
+    }
+    bool stillNext() => gen == _gen && _clips.length > 1 && identical(_clips[1], next);
+    if (path == null || !stillNext()) return;
+    final s = _standby ??= _newPlayerWithState();
+    try {
+      await s.setFilePath(path);
+    } catch (e) {
+      debugPrint('SherpaTts preload: $e');
+      return;
+    }
+    if (stillNext() && identical(_standby, s)) _preloaded = next;
+  }
+
+  AudioPlayer _newPlayerWithState() {
     final p = _newPlayer();
-    _stateSub = p.processingStateStream.listen((s) {
-      final c = _current;
-      if (s == ProcessingState.completed && c != null && _clips.isNotEmpty && identical(_clips.first, c)) {
-        _finish(c);
-      }
-    });
-    return _player = p;
+    _stateSubs.add(
+      p.processingStateStream.listen((s) {
+        final c = _current;
+        if (s == ProcessingState.completed &&
+            identical(p, _active) &&
+            c != null &&
+            _clips.isNotEmpty &&
+            identical(_clips.first, c)) {
+          _finish(c);
+        }
+      }),
+    );
+    return p;
   }
 
   Future<void> dispose() async {
     await stop();
-    await _stateSub?.cancel();
-    await _player?.dispose();
-    _player = null;
+    for (final s in _stateSubs) {
+      await s.cancel();
+    }
+    _stateSubs.clear();
+    await _active?.dispose();
+    await _standby?.dispose();
+    _active = _standby = null;
     final s = _synth;
     _synth = null;
     if (s != null) (await s).dispose();

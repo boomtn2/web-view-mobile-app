@@ -29,7 +29,10 @@ const int _headingMaxLength = 60;
 /// - "?" / "!": nghỉ dài hơn câu kể; câu cảm đọc nhanh, dồn dập hơn một chút.
 /// - Lời thoại (mở đầu bằng ngoặc kép, gạch đầu dòng): nhanh hơn lời kể một chút.
 /// - Dòng ngắn không có dấu câu (tiêu đề): đọc chậm, nghỉ lâu.
-/// - Câu dài bị cắt giữa chừng (hết ở dấu phẩy hay giữa câu): nghỉ rất ngắn để đọc liền mạch.
+/// - Câu dài bị cắt giữa chừng (hết ở dấu phẩy hay giữa câu): nghỉ rất ngắn / không nghỉ để đọc liền mạch.
+///
+/// Quãng nghỉ cộng thêm sau khoảng lặng ~60 ms còn giữ ở cuối mẩu ([trimSilence]),
+/// nên giữ ngắn: nghỉ dài quá nghe như máy dừng giữa chừng.
 Prosody prosodyFor(String text) {
   var s = text.trim();
   if (s.isEmpty) return const Prosody(1, Duration.zero);
@@ -44,23 +47,23 @@ Prosody prosodyFor(String text) {
   int pauseMs;
   if (_ellipsis.hasMatch(s)) {
     speed *= 0.94;
-    pauseMs = 480;
+    pauseMs = 320;
   } else if ('?？'.contains(last)) {
-    pauseMs = 360;
+    pauseMs = 220;
   } else if ('!！'.contains(last)) {
     speed *= 1.03;
-    pauseMs = 340;
-  } else if ('.。'.contains(last)) {
-    pauseMs = 260;
-  } else if (';；:：'.contains(last)) {
     pauseMs = 200;
+  } else if ('.。'.contains(last)) {
+    pauseMs = 140;
+  } else if (';；:：'.contains(last)) {
+    pauseMs = 100;
   } else if (',，、—–-'.contains(last)) {
-    pauseMs = 120;
+    pauseMs = 50;
   } else if (s.length <= _headingMaxLength && !dialogue) {
     speed *= 0.92;
-    pauseMs = 520;
+    pauseMs = 380;
   } else {
-    pauseMs = 40;
+    pauseMs = 0;
   }
   return Prosody(speed.clamp(0.85, 1.12), Duration(milliseconds: pauseMs));
 }

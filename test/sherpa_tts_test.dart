@@ -11,26 +11,49 @@ import 'package:webview/features/tts/data/sherpa/sherpa_voices.dart';
 import 'package:webview/features/tts/data/tts_engine.dart';
 import 'package:webview/l10n/l10n.dart';
 
-/// Trình phát giả: ghi lại file được mở; test gọi [complete] khi "phát xong".
-class _FakePlayer extends Fake implements AudioPlayer {
-  final _state = StreamController<ProcessingState>.broadcast();
-  final opened = <String>[];
-  int plays = 0;
+/// Các trình phát giả của một [SherpaTts] (nó dùng hai cái: một phát, một nạp
+/// sẵn mẩu sau). Ghi lại file theo thứ tự thực sự được phát; test gọi
+/// [complete] khi trình phát đang phát "phát xong".
+class _Players {
+  final all = <_FakePlayer>[];
 
-  void complete() => _state.add(ProcessingState.completed);
+  /// File theo thứ tự được phát.
+  final played = <String>[];
+  _FakePlayer? playing;
+
+  AudioPlayer create() {
+    final p = _FakePlayer(this);
+    all.add(p);
+    return p;
+  }
+
+  void complete() => playing!._state.add(ProcessingState.completed);
+}
+
+class _FakePlayer extends Fake implements AudioPlayer {
+  _FakePlayer(this._owner);
+
+  final _Players _owner;
+  final _state = StreamController<ProcessingState>.broadcast();
+  String? _file;
+  int loads = 0;
 
   @override
   Stream<ProcessingState> get processingStateStream => _state.stream;
 
   @override
   Future<Duration?> setFilePath(String filePath, {Duration? initialPosition, bool preload = true, dynamic tag}) async {
-    opened.add(filePath);
+    _file = filePath;
+    loads++;
     _state.add(ProcessingState.ready);
     return const Duration(seconds: 2);
   }
 
   @override
-  Future<void> play() async => plays++;
+  Future<void> play() async {
+    _owner.played.add(_file!);
+    _owner.playing = this;
+  }
 
   @override
   Future<void> stop() async => _state.add(ProcessingState.idle);
@@ -122,14 +145,14 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final voiceId = sherpaVietnameseVoices.first.id;
 
-  late _FakePlayer player;
+  late _Players player;
   late _FakeSynth synth;
   late SherpaTts tts;
   late int done;
   late List<String> errors;
 
   setUp(() {
-    player = _FakePlayer();
+    player = _Players();
     synth = _FakeSynth();
     done = 0;
     errors = [];
@@ -137,14 +160,14 @@ void main() {
         SherpaTts(
             voices: _FakeVoices({voiceId}),
             synthesizer: () async => synth,
-            player: () => player,
+            player: player.create,
             tempDir: () async => Directory.systemTemp,
           )
           ..onDone = (() => done++)
           ..onError = errors.add;
   });
 
-  List<String> played() => player.opened.map(synth.textOf).toList();
+  List<String> played() => player.played.map(synth.textOf).toList();
 
   test('đọc lần lượt từng mẩu, mẩu sau tổng hợp sẵn khi mẩu trước đang phát', () async {
     await tts.use(voiceId, speed: 1.25);
@@ -168,6 +191,32 @@ void main() {
     // Nạp lại cùng giọng thì không nạp lại mô hình.
     await tts.use(voiceId, speed: 1);
     expect(synth.loaded, hasLength(1));
+  });
+
+  test('mẩu sau được nạp sẵn vào trình phát thứ hai, hết mẩu trước là phát ngay', () async {
+    await tts.use(voiceId, speed: 1);
+    await tts.enqueue('một');
+    await tts.enqueue('hai');
+    await _settle();
+    expect(player.all, hasLength(2));
+    final first = player.playing!;
+    final standby = player.all.firstWhere((p) => !identical(p, first));
+    expect(synth.textOf(standby._file!), 'hai', reason: 'nạp sẵn khi "một" đang phát');
+
+    player.complete();
+    await _settle();
+    expect(played(), ['một', 'hai']);
+    expect(player.playing, same(standby));
+    expect(standby.loads, 1, reason: 'không mở lại file khi tới lượt');
+
+    // Mẩu thứ ba nạp vào trình phát vừa rảnh.
+    await tts.enqueue('ba');
+    await _settle();
+    expect(synth.textOf(first._file!), 'ba');
+    player.complete();
+    await _settle();
+    expect(played(), ['một', 'hai', 'ba']);
+    expect(done, 2);
   });
 
   test('dừng thì bỏ hàng đợi cũ, kể cả mẩu đang tổng hợp dở', () async {
@@ -227,7 +276,7 @@ void main() {
         sherpa: SherpaTts(
           voices: _FakeVoices({voiceId}),
           synthesizer: () async => synth,
-          player: () => player,
+          player: player.create,
           tempDir: () async => Directory.systemTemp,
         ),
       );
@@ -246,7 +295,7 @@ void main() {
         sherpa: SherpaTts(
           voices: _FakeVoices({voiceId}),
           synthesizer: () async => synth,
-          player: () => player,
+          player: player.create,
           tempDir: () async => Directory.systemTemp,
         ),
       );
@@ -279,7 +328,7 @@ void main() {
         sherpa: SherpaTts(
           voices: _FakeVoices({voiceId, other}),
           synthesizer: () async => synth,
-          player: () => player,
+          player: player.create,
           tempDir: () async => Directory.systemTemp,
         ),
       );

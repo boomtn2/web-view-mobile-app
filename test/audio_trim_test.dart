@@ -22,9 +22,9 @@ void main() {
 
   double ms(Float32List s) => s.length * 1000 / sr;
 
-  test('cắt lặng đầu còn ~20 ms, lặng cuối còn ~100 ms', () {
+  test('cắt lặng đầu còn ~20 ms, lặng cuối còn ~60 ms', () {
     final out = trimSilence(clip(290, 1000, 240), sr);
-    expect(ms(out), closeTo(1000 + 20 + 100, 25));
+    expect(ms(out), closeTo(1000 + 20 + 60, 25));
   });
 
   test('mẩu đã gọn thì giữ nguyên', () {
