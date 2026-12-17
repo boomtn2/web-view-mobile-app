@@ -2111,6 +2111,12 @@ abstract class AppLocalizations {
   /// **'khuyên dùng'**
   String get sherpaRecommended;
 
+  /// No description provided for @sherpaHd.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chất lượng cao, có nhấn nhá'**
+  String get sherpaHd;
+
   /// No description provided for @sherpaSize.
   ///
   /// In vi, this message translates to:

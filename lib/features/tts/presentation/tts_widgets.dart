@@ -405,6 +405,10 @@ class _SherpaVoices extends StatelessWidget {
     );
   }
 
+  /// Giọng HD: ghi rõ chất lượng cao, có nhấn nhá trước dung lượng.
+  static String _withHd(BuildContext context, SherpaVoice v, String text) =>
+      v.hd ? '${context.l10n.sherpaHd} · $text' : text;
+
   Widget _tile(BuildContext context, SherpaVoice v) {
     final l10n = context.l10n;
     final installed = manager.isInstalled(v.id);
@@ -438,7 +442,7 @@ class _SherpaVoices extends StatelessWidget {
       subtitle = l10n.sherpaBundled;
       trailing = const SizedBox.shrink();
     } else if (installed) {
-      subtitle = l10n.sherpaInstalled(v.sizeMb);
+      subtitle = _withHd(context, v, l10n.sherpaInstalled(v.sizeMb));
       trailing = IconButton(
         tooltip: l10n.sherpaDelete,
         icon: const Icon(Icons.delete_outline),
@@ -448,7 +452,7 @@ class _SherpaVoices extends StatelessWidget {
         },
       );
     } else {
-      subtitle = error != null ? l10n.sherpaDownloadFailed(error) : l10n.sherpaSize(v.sizeMb);
+      subtitle = error != null ? l10n.sherpaDownloadFailed(error) : _withHd(context, v, l10n.sherpaSize(v.sizeMb));
       trailing = IconButton(
         tooltip: l10n.sherpaDownload,
         icon: const Icon(Icons.download_outlined),

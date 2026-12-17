@@ -1231,6 +1231,9 @@ class AppLocalizationsVi extends AppLocalizations {
   String get sherpaRecommended => 'khuyên dùng';
 
   @override
+  String get sherpaHd => 'Chất lượng cao, có nhấn nhá';
+
+  @override
   String sherpaSize(Object size) {
     return '$size MB';
   }

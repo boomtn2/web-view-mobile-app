@@ -4,11 +4,26 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:archive/archive.dart';
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:piper_phonemize/piper_phonemize.dart' show extractEspeakNgData;
 
 import '../../../../core/storage/app_storage.dart';
+
+/// Cách một giọng đọc: độ biến thiên của mô hình VITS và có nhấn nhá theo câu không.
+class SherpaProsody {
+  const SherpaProsody({this.noiseScale = 0.667, this.noiseScaleW = 0.8, this.expressive = false});
+
+  /// Biến thiên cao độ / âm sắc (mặc định của Piper 0.667). Cao hơn thì giọng bớt đều đều.
+  final double noiseScale;
+
+  /// Biến thiên độ dài âm (mặc định 0.8). Cao hơn thì nhịp đọc tự nhiên hơn.
+  final double noiseScaleW;
+
+  /// Đổi tốc độ và quãng nghỉ theo dấu câu, lời thoại (xem `prosodyFor`).
+  final bool expressive;
+}
 
 /// Một giọng tiếng Việt chạy trên máy: có sẵn trong app ([bundled], nằm ở
 /// `assets/tts/<id>/`) hoặc tải về máy — gói `.tar.bz2` của sherpa-onnx, hoặc
@@ -20,8 +35,11 @@ class SherpaVoice {
     required this.sizeMb,
     this.recommended = false,
     this.bundled = false,
+    this.hd = false,
     this.modelUrl,
     this.tokensUrl,
+    this.sha256,
+    this.prosody = const SherpaProsody(),
   });
 
   /// Tên gói trên trang phát hành tts-models của sherpa-onnx (hoặc id tự đặt cho giọng file rời).
@@ -30,8 +48,15 @@ class SherpaVoice {
   final int sizeMb;
   final bool recommended;
   final bool bundled;
+
+  /// Bản chất lượng cao (mô hình gốc, không nén).
+  final bool hd;
   final String? modelUrl;
   final String? tokensUrl;
+
+  /// sha256 của file mô hình tải về (kiểm tra file không hỏng / không bị đổi).
+  final String? sha256;
+  final SherpaProsody prosody;
 
   String get assetDir => 'assets/tts/$id';
 
@@ -45,10 +70,41 @@ class SherpaVoice {
 /// huggingface.co/congchualong/piper-voices (sha256 hoaimy.onnx 9a2910a1…, namminh.onnx f986c2f5…),
 /// nén int8 bằng tool/piper_to_sherpa_int8.py (`assets/tts/piper-*-int8/`).
 /// Không rõ dữ liệu huấn luyện (có thể học từ giọng Microsoft Edge): cân nhắc trước khi phát hành.
+///
+/// Bản HD là chính mô hình gốc (fp32, không nén int8), tải về khi người dùng bấm tải: tiếng
+/// trong hơn, ít rè, và chạy nhanh hơn bản int8 (nén động làm chậm ONNX Runtime trên CPU).
+/// Kèm nhấn nhá: biến thiên giọng cao hơn, ngắt nghỉ theo dấu câu.
+/// File nằm ở GitHub Release [_hdRelease], tạo bằng tool/piper_to_sherpa_fp32.py từ mô hình gốc trên.
 const sherpaVietnameseVoices = [
   SherpaVoice(id: 'piper-hoaimy-int8', name: 'Hoài My', sizeMb: 19, recommended: true, bundled: true),
   SherpaVoice(id: 'piper-namminh-int8', name: 'Nam Minh', sizeMb: 19, bundled: true),
+  SherpaVoice(
+    id: 'piper-hoaimy-hd',
+    name: 'Hoài My HD',
+    sizeMb: 61,
+    hd: true,
+    modelUrl: '$_hdRelease/piper-hoaimy-hd.onnx',
+    tokensUrl: '$_hdRelease/piper-hoaimy-hd-tokens.txt',
+    sha256: '49e18bafe4d0d583facc7c1c616174a5029ce7251f059583e71e90a090e724cb',
+    prosody: _expressive,
+  ),
+  SherpaVoice(
+    id: 'piper-namminh-hd',
+    name: 'Nam Minh HD',
+    sizeMb: 61,
+    hd: true,
+    modelUrl: '$_hdRelease/piper-namminh-hd.onnx',
+    tokensUrl: '$_hdRelease/piper-namminh-hd-tokens.txt',
+    sha256: '7fe20ada6f1d34489f6ae58c20af34390e1751cf8dc226ac25045ffaa097e387',
+    prosody: _expressive,
+  ),
 ];
+
+const _hdRelease = 'https://github.com/boomtn2/web-view-mobile-app/releases/download/tts-voices-hd-v1';
+
+/// Nhấn nhá cho giọng HD: biến thiên cao hơn mặc định Piper (0.667 / 0.8) một chút —
+/// cao quá thì giọng run, đọc sai dấu.
+const _expressive = SherpaProsody(noiseScale: 0.75, noiseScaleW: 0.9, expressive: true);
 
 /// Mọi giọng app biết.
 const List<SherpaVoice> sherpaVoiceCatalog = sherpaVietnameseVoices;
@@ -81,6 +137,16 @@ class SherpaDownload {
   /// 0..1, null = chưa biết dung lượng.
   final double? progress;
   final bool extracting;
+}
+
+class _DigestSink implements Sink<crypto.Digest> {
+  crypto.Digest? value;
+
+  @override
+  void add(crypto.Digest data) => value = data;
+
+  @override
+  void close() {}
 }
 
 class _Cancelled implements Exception {
@@ -238,7 +304,7 @@ class SherpaVoiceManager extends ChangeNotifier {
       final tokensUrl = v.tokensUrl;
       if (modelUrl != null && tokensUrl != null) {
         // Giọng file rời: tải mô hình và tokens, tự ghi voice.json.
-        await _fetch(client, v.id, modelUrl, part);
+        await _fetch(client, v.id, modelUrl, part, sha256: v.sha256);
         if (await dir.exists()) await dir.delete(recursive: true);
         await dir.create(recursive: true);
         await _fetch(client, v.id, tokensUrl, File(AppStorage.join(dir.path, 'tokens.txt')), progress: false);
@@ -272,17 +338,28 @@ class SherpaVoiceManager extends ChangeNotifier {
   }
 
   /// Tải [url] vào [out], báo tiến độ (nếu [progress]) cho giọng [id].
-  Future<void> _fetch(HttpClient client, String id, String url, File out, {bool progress = true}) async {
+  /// Có [sha256] thì kiểm tra file tải về.
+  Future<void> _fetch(
+    HttpClient client,
+    String id,
+    String url,
+    File out, {
+    bool progress = true,
+    String? sha256,
+  }) async {
     final res = await (await client.getUrl(Uri.parse(url))).close();
     if (res.statusCode != 200) throw HttpException('HTTP ${res.statusCode}');
     final total = res.contentLength;
     final sink = out.openWrite();
+    final digest = _DigestSink();
+    final hasher = sha256 == null ? null : crypto.sha256.startChunkedConversion(digest);
     var got = 0;
     var last = DateTime.now();
     try {
       await for (final chunk in res) {
         if (_cancel.contains(id)) throw const _Cancelled();
         sink.add(chunk);
+        hasher?.add(chunk);
         got += chunk.length;
         final now = DateTime.now();
         if (progress && now.difference(last).inMilliseconds > 200) {
@@ -295,6 +372,10 @@ class SherpaVoiceManager extends ChangeNotifier {
       await sink.close();
     }
     if (_cancel.contains(id)) throw const _Cancelled();
+    if (hasher != null) {
+      hasher.close();
+      if ('${digest.value}' != sha256!.toLowerCase()) throw const FormatException('File tải về bị hỏng (sai sha256)');
+    }
   }
 
   void cancel(String id) {

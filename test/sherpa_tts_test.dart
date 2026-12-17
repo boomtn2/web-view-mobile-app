@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart';
@@ -48,7 +49,8 @@ class _FakeSynth implements SherpaSynthesizer {
   Completer<void>? gate;
 
   @override
-  Future<void> load(SherpaModelFiles files, {required String espeakDir}) async => loaded.add(files.model);
+  Future<void> load(SherpaModelFiles files, {required String espeakDir, SherpaProsody? prosody}) async =>
+      loaded.add(files.model);
 
   @override
   Future<double> synth(String text, {required double speed, required String outPath}) async {
@@ -361,6 +363,60 @@ void main() {
     expect(m.isInstalled(bad), isFalse);
     expect(Directory('${root.path}/sherpa_tts/$bad').existsSync(), isFalse);
     expect(File('${root.path}/sherpa_tts/$bad.part').existsSync(), isFalse);
+  });
+
+  test('giọng HD: tải mô hình + tokens, kiểm tra sha256; sai thì báo lỗi và dọn sạch', () async {
+    final root = Directory.systemTemp.createTempSync('sherpa_root');
+    addTearDown(() => root.deleteSync(recursive: true));
+    AppStorage.overrideRoot(root);
+    final model = List.filled(4096, 7);
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    addTearDown(() => server.close(force: true));
+    server.listen((req) {
+      switch (req.uri.path) {
+        case '/v.onnx':
+          req.response.add(model);
+        case '/tokens.txt':
+          req.response.write('_ 0\n^ 1\n');
+        default:
+          req.response.statusCode = 404;
+      }
+      req.response.close();
+    });
+    final base = 'http://127.0.0.1:${server.port}';
+    final m = SherpaVoiceManager(httpClient: () => HttpOverrides.runWithHttpOverrides(HttpClient.new, _RealHttp()));
+    SherpaVoice voice(String id, String hash) => SherpaVoice(
+      id: id,
+      name: 'HD',
+      sizeMb: 1,
+      hd: true,
+      modelUrl: '$base/v.onnx',
+      tokensUrl: '$base/tokens.txt',
+      sha256: hash,
+    );
+
+    await m.install(voice('hd-ok', '${crypto.sha256.convert(model)}'));
+    expect(m.error('hd-ok'), isNull);
+    final files = (await m.prepare('hd-ok'))!;
+    expect(File(files.model).readAsBytesSync(), model);
+
+    await m.install(voice('hd-bad', '0' * 64));
+    expect(m.error('hd-bad'), contains('sha256'));
+    expect(m.isInstalled('hd-bad'), isFalse);
+    expect(root.listSync(recursive: true).where((e) => e.path.contains('hd-bad')), isEmpty);
+  });
+
+  test('danh mục: bản HD của Hoài My, Nam Minh tải riêng, có nhấn nhá; bản có sẵn giữ nguyên', () {
+    final hd = sherpaVoiceCatalog.where((v) => v.hd).toList();
+    expect(hd.map((v) => v.id), ['piper-hoaimy-hd', 'piper-namminh-hd']);
+    for (final v in hd) {
+      expect(v.bundled, isFalse);
+      expect(v.prosody.expressive, isTrue);
+      expect(v.sha256, hasLength(64));
+      expect(v.modelUrl, startsWith('https://github.com/'));
+      expect(v.tokensUrl, endsWith('-tokens.txt'));
+    }
+    expect(sherpaVoiceById('piper-hoaimy-int8')!.prosody.expressive, isFalse);
   });
 
   test('giải nén gói giọng: chỉ lấy mô hình, tokens; ghi voice.json', () async {

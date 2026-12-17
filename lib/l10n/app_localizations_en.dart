@@ -1290,6 +1290,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sherpaRecommended => 'recommended';
 
   @override
+  String get sherpaHd => 'High quality, expressive';
+
+  @override
   String sherpaSize(Object size) {
     return '$size MB';
   }

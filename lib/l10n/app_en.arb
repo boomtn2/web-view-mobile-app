@@ -335,6 +335,7 @@
   "speedLabel": "Speed",
   "sherpaVoicesTitle": "Offline AI voices",
   "sherpaVoicesHint": "Reads Vietnamese without internet. If this device has no Vietnamese voice, the app uses an AI voice.",
+  "sherpaHd": "High quality, expressive",
   "sherpaRecommended": "recommended",
   "sherpaSize": "{size} MB",
   "sherpaInstalled": "Downloaded · {size} MB",

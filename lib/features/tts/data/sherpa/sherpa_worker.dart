@@ -4,6 +4,7 @@ import 'dart:isolate';
 import 'package:piper_phonemize/piper_phonemize.dart' as piper;
 import 'package:sherpa_onnx/sherpa_onnx.dart' as sherpa;
 
+import '../../domain/prosody.dart';
 import '../../domain/vi_normalizer.dart';
 import 'audio_trim.dart';
 import 'sherpa_voices.dart';
@@ -53,9 +54,20 @@ class SherpaSynthWorker {
     return c.future;
   }
 
-  /// Nạp mô hình (bỏ qua nếu đã nạp đúng mô hình này).
-  Future<void> load(SherpaModelFiles files, {required String espeakDir}) =>
-      _call('load', {'model': files.model, 'tokens': files.tokens, 'voice': files.espeakVoice, 'espeak': espeakDir});
+  /// Nạp mô hình (bỏ qua nếu đã nạp đúng mô hình này với cùng [prosody]).
+  Future<void> load(
+    SherpaModelFiles files, {
+    required String espeakDir,
+    SherpaProsody prosody = const SherpaProsody(),
+  }) => _call('load', {
+    'model': files.model,
+    'tokens': files.tokens,
+    'voice': files.espeakVoice,
+    'espeak': espeakDir,
+    'noise': prosody.noiseScale,
+    'noiseW': prosody.noiseScaleW,
+    'expressive': prosody.expressive,
+  });
 
   /// Đọc [text] ra file WAV [outPath]. Trả về số giây âm thanh (0 = không có gì để đọc).
   Future<double> synth(String text, {required double speed, required String outPath}) async {
@@ -89,6 +101,7 @@ void _workerMain(SendPort out) {
   String? espeak;
   String? loaded;
   var voice = 'vi';
+  var expressive = false;
   sherpa.OfflineTts? tts;
 
   void freeModels() {
@@ -104,6 +117,9 @@ void _workerMain(SendPort out) {
       switch (msg['op']) {
         case 'load':
           final model = msg['model'] as String;
+          final noise = (msg['noise'] as num?)?.toDouble() ?? 0.667;
+          final noiseW = (msg['noiseW'] as num?)?.toDouble() ?? 0.8;
+          final key = '$model|$noise|$noiseW';
           if (!bound) {
             sherpa.initBindings();
             piper.initBindings();
@@ -116,24 +132,33 @@ void _workerMain(SendPort out) {
             }
             espeak = dir;
           }
-          if (loaded != model || tts == null) {
+          if (loaded != key || tts == null) {
             freeModels();
             tts = sherpa.OfflineTts(
               sherpa.OfflineTtsConfig(
                 model: sherpa.OfflineTtsModelConfig(
-                  vits: sherpa.OfflineTtsVitsModelConfig(model: model, tokens: msg['tokens'] as String),
+                  vits: sherpa.OfflineTtsVitsModelConfig(
+                    model: model,
+                    tokens: msg['tokens'] as String,
+                    noiseScale: noise,
+                    noiseScaleW: noiseW,
+                  ),
                   numThreads: 2,
                 ),
               ),
             );
-            loaded = model;
+            loaded = key;
           }
           voice = msg['voice'] as String? ?? 'vi';
+          expressive = msg['expressive'] == true;
           out.send({'id': id, 'ok': true});
         case 'synth':
           // Mọi giọng ở đây đều tiếng Việt: đổi số, ngày giờ, viết tắt, từ tiếng Anh thành chữ.
-          final text = normalizeVietnamese(msg['text'] as String);
-          final speed = (msg['speed'] as num).toDouble();
+          final raw = msg['text'] as String;
+          final text = normalizeVietnamese(raw);
+          // Nhấn nhá: tốc độ, quãng nghỉ theo câu (dấu câu của văn bản gốc).
+          final prosody = expressive ? prosodyFor(raw) : null;
+          final speed = (msg['speed'] as num).toDouble() * (prosody?.speed ?? 1);
           final path = msg['out'] as String;
           final engine = tts;
           if (engine == null) throw const SherpaSynthException('Chưa nạp giọng');
@@ -150,7 +175,8 @@ void _workerMain(SendPort out) {
             throw const SherpaSynthException('Không tạo được âm thanh');
           }
           // Bỏ khoảng lặng thừa ở hai đầu mẩu để các câu nối liền nhau.
-          final samples = trimSilence(audio.samples, audio.sampleRate);
+          var samples = trimSilence(audio.samples, audio.sampleRate);
+          if (prosody != null) samples = padSilence(samples, audio.sampleRate, prosody.pause);
           if (!sherpa.writeWave(filename: path, samples: samples, sampleRate: audio.sampleRate)) {
             throw const SherpaSynthException('Không ghi được file âm thanh');
           }

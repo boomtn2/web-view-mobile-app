@@ -48,3 +48,10 @@ Float32List trimSilence(
   if (start == 0 && end == samples.length) return samples;
   return Float32List.sublistView(samples, start, end);
 }
+
+/// Thêm [pause] im lặng vào cuối mẩu (quãng nghỉ sau câu khi đọc có nhấn nhá).
+Float32List padSilence(Float32List samples, int sampleRate, Duration pause) {
+  final extra = sampleRate * pause.inMicroseconds ~/ 1000000;
+  if (extra <= 0) return samples;
+  return Float32List(samples.length + extra)..setAll(0, samples);
+}

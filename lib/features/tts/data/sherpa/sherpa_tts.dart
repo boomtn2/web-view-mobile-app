@@ -10,7 +10,7 @@ import 'sherpa_worker.dart';
 
 /// Phần tổng hợp giọng (thay được trong test).
 abstract interface class SherpaSynthesizer {
-  Future<void> load(SherpaModelFiles files, {required String espeakDir});
+  Future<void> load(SherpaModelFiles files, {required String espeakDir, SherpaProsody prosody});
 
   /// Đọc [text] ra file WAV [outPath]; trả về số giây (0 = không có gì để đọc).
   Future<double> synth(String text, {required double speed, required String outPath});
@@ -23,7 +23,11 @@ class _WorkerSynthesizer implements SherpaSynthesizer {
   final SherpaSynthWorker _w;
 
   @override
-  Future<void> load(SherpaModelFiles files, {required String espeakDir}) => _w.load(files, espeakDir: espeakDir);
+  Future<void> load(
+    SherpaModelFiles files, {
+    required String espeakDir,
+    SherpaProsody prosody = const SherpaProsody(),
+  }) => _w.load(files, espeakDir: espeakDir, prosody: prosody);
 
   @override
   Future<double> synth(String text, {required double speed, required String outPath}) =>
@@ -104,7 +108,11 @@ class SherpaTts {
     final files = await voices.prepare(voiceId);
     if (files == null) throw StateError('voice $voiceId not installed');
     final s = await _synthesizer();
-    await s.load(files, espeakDir: await voices.espeakDataDir());
+    await s.load(
+      files,
+      espeakDir: await voices.espeakDataDir(),
+      prosody: sherpaVoiceById(voiceId)?.prosody ?? const SherpaProsody(),
+    );
     _voiceId = voiceId;
   }
 
