@@ -3,25 +3,123 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/routes.dart';
+import '../../../core/utils/time_ago.dart';
+import '../../../core/widgets/book_cover.dart';
 import '../../../core/widgets/paper/paper.dart';
 import '../../../l10n/l10n.dart';
 import '../../ebook/presentation/add_book.dart';
 import '../../explore/presentation/explore_cubit.dart';
 import '../../source/domain/novel_source.dart';
 import '../../source/presentation/plugins_cubit.dart';
+import '../domain/library_book.dart';
 import 'book_navigation.dart';
 import 'library_cubit.dart';
 
-/// Sáu chức năng chính ở đầu màn hình chính: đọc tiếp, tìm truyện, lọc truyện,
-/// mở link, nhập ebook, nguồn truyện. Chức năng chưa dùng được (chưa đọc truyện
-/// nào, chưa có nguồn) thì mờ đi.
+/// Đầu màn hình chính: thẻ "Đọc tiếp" truyện đọc gần nhất (nếu có), rồi một hàng
+/// năm chức năng: tìm truyện, lọc truyện, mở link, nhập ebook, nguồn truyện.
 class QuickMenu extends StatelessWidget {
   const QuickMenu({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
     final last = context.select((LibraryCubit c) => c.state.history.firstOrNull);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (last != null) ...[ContinueReadingCard(book: last), const SizedBox(height: 14)],
+          const QuickActions(),
+        ],
+      ),
+    );
+  }
+}
+
+/// Thẻ lớn đọc tiếp truyện gần nhất: bìa, tên, chương đang đọc, nút ▶.
+/// Chạm để đọc tiếp, giữ để mở trang truyện.
+class ContinueReadingCard extends StatelessWidget {
+  const ContinueReadingCard({super.key, required this.book});
+
+  final LibraryBook book;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = context.l10n;
+    void open() => context.continueReading(context.read<LibraryCubit>().state.book(book.url) ?? book);
+    final progress = book.lastProgress.clamp(0.0, 1.0);
+    final sub = [book.lastChapterTitle, timeAgo(book.lastReadAt)].whereType<String>().where((s) => s.isNotEmpty);
+    return PaperCard(
+      seed: 31,
+      onTap: open,
+      onLongPress: () => context.openBook(book),
+      child: Row(
+        children: [
+          BookCover(url: book.coverUrl, width: 60, height: 84),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  l10n.quickContinue,
+                  style: theme.textTheme.labelMedium?.copyWith(color: Paper.cinnabar, fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  book.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: Paper.ink,
+                    fontWeight: FontWeight.w700,
+                    height: 1.2,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  sub.join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline),
+                ),
+                if (progress > 0) ...[
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(2),
+                    child: LinearProgressIndicator(
+                      value: progress,
+                      minHeight: 3,
+                      color: Paper.cinnabar,
+                      backgroundColor: Paper.ink.withValues(alpha: 0.1),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          PaperIconButton(
+            tooltip: l10n.quickContinue,
+            icon: Icons.play_arrow,
+            selected: true,
+            size: 44,
+            onPressed: open,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Hàng năm chức năng nhỏ gọn. Chức năng chưa dùng được (chưa có nguồn) thì mờ đi.
+class QuickActions extends StatelessWidget {
+  const QuickActions({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final sources = context.select((PluginsCubit c) => c.state.sources);
     final selected = context.select((ExploreCubit c) => c.state);
     // Cùng nguồn đang chọn ở màn Khám phá; lọc thì lấy nguồn có bộ lọc.
@@ -32,75 +130,51 @@ class QuickMenu extends StatelessWidget {
 
     final items = [
       _QuickItem(
-        icon: Icons.auto_stories_outlined,
-        label: l10n.quickContinue,
-        detail: last?.title,
-        onTap: last == null ? null : () => context.continueReading(last),
-      ),
-      _QuickItem(
         icon: Icons.search,
         label: l10n.searchBooks,
-        detail: source?.name,
+        hint: source?.name,
         onTap: source == null ? null : () => context.push(Routes.search(source.id)),
       ),
       _QuickItem(
         icon: Icons.tune,
         label: l10n.filterSearch,
-        detail: filterSource?.name,
+        hint: filterSource?.name,
         onTap: filterSource == null ? null : () => context.push(Routes.filterSearch(filterSource.id)),
       ),
       _QuickItem(
         icon: Icons.link,
         label: l10n.quickOpenLink,
-        detail: l10n.quickOpenLinkHint,
+        hint: l10n.quickOpenLinkHint,
         onTap: () => openLinkDialog(context),
       ),
       _QuickItem(
         icon: Icons.upload_file_outlined,
         label: l10n.quickImportEbook,
-        detail: l10n.quickImportEbookHint,
+        hint: l10n.quickImportEbookHint,
         onTap: () => importEbook(context),
       ),
       _QuickItem(
         icon: Icons.extension_outlined,
         label: l10n.quickSources,
-        detail: l10n.quickSourcesCount(sources.length),
+        hint: l10n.quickSourcesCount(sources.length),
         onTap: () => context.push(Routes.plugins),
       ),
     ];
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-      child: Column(
-        children: [
-          for (var row = 0; row < 2; row++)
-            Padding(
-              padding: EdgeInsets.only(top: row == 0 ? 0 : 8),
-              child: IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    for (var col = 0; col < 3; col++) ...[
-                      if (col > 0) const SizedBox(width: 8),
-                      Expanded(child: items[row * 3 + col]),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [for (final item in items) Expanded(child: item)],
     );
   }
 }
 
 class _QuickItem extends StatelessWidget {
-  const _QuickItem({required this.icon, required this.label, this.detail, this.onTap});
+  const _QuickItem({required this.icon, required this.label, this.hint, this.onTap});
 
   final IconData icon;
   final String label;
 
-  /// Dòng phụ nhỏ (tên truyện đọc dở, tên nguồn).
-  final String? detail;
+  /// Gợi ý hiện khi giữ (tên nguồn, định dạng ebook...).
+  final String? hint;
   final VoidCallback? onTap;
 
   @override
@@ -109,34 +183,38 @@ class _QuickItem extends StatelessWidget {
     final enabled = onTap != null;
     return Opacity(
       opacity: enabled ? 1 : 0.45,
-      child: Semantics(
-        button: true,
-        enabled: enabled,
-        child: PaperCard(
-          seed: icon.codePoint & 0xff,
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-          onTap: onTap,
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 26, color: Paper.cinnabar),
-              const SizedBox(height: 6),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.labelLarge?.copyWith(color: Paper.ink, fontWeight: FontWeight.w600),
-              ),
-              if (detail != null && detail!.isNotEmpty)
-                Text(
-                  detail!,
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.outline),
+      child: Tooltip(
+        message: hint ?? label,
+        child: Semantics(
+          button: true,
+          enabled: enabled,
+          label: label,
+          excludeSemantics: true,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onTap,
+            child: Column(
+              children: [
+                PaperCard(
+                  seed: icon.codePoint & 0xff,
+                  padding: const EdgeInsets.all(12),
+                  onTap: onTap,
+                  child: Icon(icon, size: 24, color: Paper.cinnabar),
                 ),
-            ],
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: Paper.ink,
+                    fontWeight: FontWeight.w600,
+                    height: 1.15,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

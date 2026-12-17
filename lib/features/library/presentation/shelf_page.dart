@@ -19,7 +19,7 @@ import 'quick_menu.dart';
 import 'recent_sections.dart';
 import '../../../l10n/l10n.dart';
 
-/// Màn hình chính: 6 chức năng chính ([QuickMenu]), đọc gần đây, nghe gần đây,
+/// Màn hình chính: đọc tiếp + 5 chức năng ([QuickMenu]), đọc gần đây, nghe gần đây,
 /// rồi tủ sách — lưới bìa truyện, chạm để đọc tiếp, giữ để xem thêm.
 class ShelfPage extends StatelessWidget {
   const ShelfPage({super.key});
@@ -68,7 +68,11 @@ class _ShelfGrid extends StatelessWidget {
             const SliverToBoxAdapter(child: RecentReadSection()),
             const SliverToBoxAdapter(child: RecentListenSection()),
             SliverToBoxAdapter(
-              child: HomeSectionHeader(icon: Icons.collections_bookmark_outlined, title: context.l10n.navShelf),
+              child: HomeSectionHeader(
+                icon: Icons.collections_bookmark_outlined,
+                title: context.l10n.navShelf,
+                count: books.isEmpty ? null : books.length,
+              ),
             ),
             if (books.isEmpty)
               SliverFillRemaining(
@@ -77,7 +81,7 @@ class _ShelfGrid extends StatelessWidget {
               )
             else
               SliverPadding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
                 sliver: SliverGrid.builder(
                   gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: 140,

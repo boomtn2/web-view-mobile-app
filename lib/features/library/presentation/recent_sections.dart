@@ -21,26 +21,47 @@ const int recentListenCount = 3;
 
 /// Tiêu đề một mục ở màn chính, kèm "Xem tất cả".
 class HomeSectionHeader extends StatelessWidget {
-  const HomeSectionHeader({super.key, required this.icon, required this.title, this.onSeeAll});
+  const HomeSectionHeader({super.key, required this.icon, required this.title, this.count, this.onSeeAll});
 
   final IconData icon;
   final String title;
+
+  /// Số mục, hiện mờ cạnh tiêu đề.
+  final int? count;
   final VoidCallback? onSeeAll;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 12, 4, 0),
-      child: Row(
-        children: [
-          Icon(icon, size: 20, color: Paper.cinnabar),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(title, style: theme.textTheme.titleMedium?.copyWith(color: Paper.ink)),
-          ),
-          if (onSeeAll != null) TextButton(onPressed: onSeeAll, child: Text(context.l10n.seeAll)),
-        ],
+      padding: EdgeInsets.fromLTRB(16, 18, onSeeAll == null ? 16 : 4, 4),
+      child: SizedBox(
+        height: 36,
+        child: Row(
+          children: [
+            Icon(icon, size: 20, color: Paper.cinnabar),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.titleMedium?.copyWith(color: Paper.ink, fontWeight: FontWeight.w700),
+              ),
+            ),
+            if (count != null) ...[
+              const SizedBox(width: 6),
+              Text('$count', style: theme.textTheme.titleSmall?.copyWith(color: theme.colorScheme.outline)),
+            ],
+            const Spacer(),
+            if (onSeeAll != null)
+              TextButton(
+                onPressed: onSeeAll,
+                style: TextButton.styleFrom(visualDensity: VisualDensity.compact),
+                child: Text(context.l10n.seeAll),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -48,7 +69,8 @@ class HomeSectionHeader extends StatelessWidget {
 
 (String, String, String?, String?) _recentView(LibraryBook b) => (b.url, b.title, b.coverUrl, b.lastChapterTitle);
 
-/// Đọc gần đây: dải bìa truyện cuộn ngang, chạm để đọc tiếp. Không có gì thì ẩn.
+/// Đọc gần đây: dải bìa truyện cuộn ngang, chạm để đọc tiếp. Truyện gần nhất đã
+/// có thẻ "Đọc tiếp" ở trên nên không lặp lại. Không có gì thì ẩn.
 class RecentReadSection extends StatelessWidget {
   const RecentReadSection({super.key});
 
@@ -68,10 +90,10 @@ class RecentReadSection extends StatelessWidget {
               onSeeAll: () => context.go(Routes.history),
             ),
             SizedBox(
-              height: 178,
+              height: 148,
               child: ListView.separated(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 itemCount: books.length,
                 separatorBuilder: (_, _) => const SizedBox(width: 10),
                 itemBuilder: (context, i) => _RecentBook(key: ValueKey(books[i].url), book: books[i]),
@@ -83,8 +105,10 @@ class RecentReadSection extends StatelessWidget {
     );
   }
 
-  static List<LibraryBook> _recent(LibraryState s) => s.history.take(recentReadCount).toList();
+  static List<LibraryBook> _recent(LibraryState s) => s.history.skip(1).take(recentReadCount).toList();
 }
+
+const double _coverW = 78;
 
 class _RecentBook extends StatelessWidget {
   const _RecentBook({super.key, required this.book});
@@ -95,7 +119,7 @@ class _RecentBook extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return SizedBox(
-      width: 92,
+      width: _coverW,
       child: InkWell(
         // Lấy bản mới nhất: dải này không dựng lại theo từng thay đổi chỗ đọc.
         onTap: () => context.continueReading(context.read<LibraryCubit>().state.book(book.url) ?? book),
@@ -103,7 +127,7 @@ class _RecentBook extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            BookCover(url: book.coverUrl, width: 92, height: 124),
+            BookCover(url: book.coverUrl, width: _coverW, height: _coverW * 1.4),
             const SizedBox(height: 4),
             Text(
               book.title,
@@ -145,7 +169,7 @@ class RecentListenSection extends StatelessWidget {
               title: context.l10n.recentListen,
               onSeeAll: () => context.go(Routes.historyListen),
             ),
-            for (var i = 0; i < entries.length; i++) ListenHistoryTile(entry: entries[i], seed: i),
+            for (var i = 0; i < entries.length; i++) ListenHistoryTile(entry: entries[i], seed: i, compact: true),
           ],
         );
       },
