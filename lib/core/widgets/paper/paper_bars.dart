@@ -30,7 +30,7 @@ class PaperAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       leading: leading,
       actions: [...?actions, const SizedBox(width: 4)],
-      flexibleSpace: const PaperBackground(color: Paper.page),
+      flexibleSpace: PaperBackground(color: context.paper.page),
       title: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -74,10 +74,10 @@ class PaperNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => PaperBackground(
-    color: Paper.page,
+    color: context.paper.page,
     child: DecoratedBox(
-      decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: Color(0xD94A2618))),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: context.paper.cutLine)),
       ),
       child: SafeArea(
         top: false,
@@ -180,6 +180,7 @@ class _NavItemState extends State<_NavItem> with SingleTickerProviderStateMixin 
                           size: const Size(58, 34),
                           painter: PaperSurfacePainter(
                             style: PaperStyle.cinnabar,
+                            colors: context.paper,
                             lift: 0.5 * v.clamp(0, 1),
                             seed: widget.seed,
                             radius: 5,
@@ -191,7 +192,7 @@ class _NavItemState extends State<_NavItem> with SingleTickerProviderStateMixin 
                   ),
                   Icon(
                     selected ? (item.selectedIcon ?? item.icon) : item.icon,
-                    color: selected ? Paper.core : Paper.inkSoft,
+                    color: selected ? context.paper.core : context.paper.inkSoft,
                     size: 22,
                   ),
                   if (item.badge)
@@ -202,9 +203,9 @@ class _NavItemState extends State<_NavItem> with SingleTickerProviderStateMixin 
                         width: 9,
                         height: 9,
                         decoration: BoxDecoration(
-                          color: selected ? Paper.gold : Paper.cinnabar,
+                          color: selected ? context.paper.gold : context.paper.cinnabar,
                           shape: BoxShape.circle,
-                          border: Border.all(color: Paper.cut, width: 1),
+                          border: Border.all(color: context.paper.cut, width: 1),
                         ),
                       ),
                     ),
@@ -223,7 +224,7 @@ class _NavItemState extends State<_NavItem> with SingleTickerProviderStateMixin 
                     fontFamily: Paper.serif,
                     fontSize: 12,
                     fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                    color: selected ? Paper.cinnabarDeep : Paper.inkSoft,
+                    color: selected ? context.paper.cinnabarDeep : context.paper.inkSoft,
                     letterSpacing: 0.4,
                   ),
                 ),

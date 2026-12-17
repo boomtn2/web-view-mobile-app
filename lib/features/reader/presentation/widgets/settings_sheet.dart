@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../core/theme/paper_palette.dart';
 import '../../../../l10n/l10n.dart';
 import '../../domain/reader_settings.dart';
 import '../reader_settings_cubit.dart';
@@ -225,7 +226,10 @@ class _ThemeSwatch extends StatelessWidget {
         decoration: BoxDecoration(
           color: theme.background,
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: selected ? accent : const Color(0x664A2618), width: selected ? 3 : 1),
+          border: Border.all(
+            color: selected ? accent : context.paper.cut.withValues(alpha: 0.4),
+            width: selected ? 3 : 1,
+          ),
         ),
         alignment: Alignment.center,
         padding: const EdgeInsets.all(4),

@@ -251,7 +251,7 @@ class _ImportSheetState extends State<_ImportSheet> {
               const SizedBox(height: 4),
               Text(
                 '${widget.format.name.toUpperCase()} · ${l10n.ebookSummary(book.chapters.length, book.characters)}',
-                style: theme.textTheme.bodySmall?.copyWith(color: Paper.inkSoft),
+                style: theme.textTheme.bodySmall?.copyWith(color: context.paper.inkSoft),
               ),
               const SizedBox(height: 16),
               TextField(
@@ -274,7 +274,10 @@ class _ImportSheetState extends State<_ImportSheet> {
                     ChoiceChip(
                       label: Text(label),
                       selected: _language == code,
-                      labelStyle: TextStyle(fontFamily: Paper.serif, color: _language == code ? Paper.core : Paper.ink),
+                      labelStyle: TextStyle(
+                        fontFamily: Paper.serif,
+                        color: _language == code ? context.paper.core : context.paper.ink,
+                      ),
                       onSelected: (_) => setState(() => _language = code),
                     ),
                 ],
@@ -294,7 +297,7 @@ class _ImportSheetState extends State<_ImportSheet> {
                         preview,
                         maxLines: 4,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.bodySmall?.copyWith(color: Paper.inkSoft),
+                        style: theme.textTheme.bodySmall?.copyWith(color: context.paper.inkSoft),
                       ),
                     ],
                   ),

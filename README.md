@@ -53,6 +53,9 @@ Các feature: `library` (tủ sách, lịch sử, màn chính), `explore` (khám
   dùng mặc định. Lỗi hiển thị cho người dùng phải qua l10n.
 - **Chuỗi giao diện:** không viết cứng; thêm vào `app_vi.arb` và `app_en.arb`, chạy `flutter gen-l10n`.
   Code không có `BuildContext` dùng `tr` (`l10n/l10n.dart`).
+- **Màu:** không viết cứng; lấy từ `context.paper` (`PaperColors` ở `core/theme/paper_palette.dart`,
+  có bản sáng và tối) hoặc `Theme.of(context).colorScheme`. Painter nhận bảng màu qua tham số.
+  Chế độ sáng/tối người dùng chọn nằm ở `app/theme_mode_cubit.dart`.
 - **Lint:** `analysis_options.yaml` bật kiểu chặt (strict-casts/inference/raw-types) và các luật về
   future, import tương đối, `final`. Future cố ý không chờ thì bọc `unawaited(...)`.
 - Comment và doc viết tiếng Việt, giải thích *tại sao* hơn là *làm gì*.

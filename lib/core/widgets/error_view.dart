@@ -42,7 +42,7 @@ class ErrorView extends StatelessWidget {
               style: PaperStyle.sunken,
               seed: icon.codePoint,
               radius: 6,
-              child: SizedBox.square(dimension: 64, child: Icon(icon, size: 32, color: Paper.cinnabarDeep)),
+              child: SizedBox.square(dimension: 64, child: Icon(icon, size: 32, color: context.paper.cinnabarDeep)),
             ),
             const SizedBox(height: 12),
             Text(e.toString(), textAlign: TextAlign.center),

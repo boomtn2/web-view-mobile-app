@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app/app.dart';
 import 'app/bootstrap.dart';
 import 'app/locale_cubit.dart';
+import 'app/theme_mode_cubit.dart';
 import 'core/storage/cache_maintenance.dart';
 import 'core/webview/webview_engine.dart';
 import 'features/ebook/data/local_book_source.dart';
@@ -35,13 +36,14 @@ Future<void> main() async {
   final listen = ListenStore();
   // Một phần khởi động lỗi (file hỏng, hết chỗ…) không được chặn cả app:
   // phần đó dùng giá trị mặc định, app vẫn mở.
-  final (_, _, settings, _, _, locale, _) = await (
+  final (_, _, settings, _, _, locale, themeMode, _) = await (
     guardInit('plugins', plugins.init(), null),
     guardInit('library', library.init(), null),
     guardInit('reader settings', settingsRepository.load(), const ReaderSettings()),
     guardInit('codex host', CodexHostTranslator.instance.load(), null),
     guardInit('listen', listen.init(), null),
     guardInit('locale', LocaleCubit.load(), null),
+    guardInit('theme mode', ThemeModeCubit.load(), ThemeMode.system),
     guardInit('ebooks', LocalBookSource.instance.init(), null),
   ).wait;
   // Chuỗi cho phần chạy trước khi giao diện dựng xong (vd. kênh thông báo).
@@ -60,6 +62,7 @@ Future<void> main() async {
         settings: settings,
         listen: listen,
         locale: locale,
+        themeMode: themeMode,
       ),
     ),
   );

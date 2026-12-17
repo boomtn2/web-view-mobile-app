@@ -163,7 +163,7 @@ class _GroupTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = Theme.of(context).textTheme.titleSmall?.copyWith(fontFamily: Paper.serif, color: Paper.ink);
+    final style = Theme.of(context).textTheme.titleSmall?.copyWith(fontFamily: Paper.serif, color: context.paper.ink);
     return Padding(
       padding: const EdgeInsets.only(top: 20, bottom: 8),
       child: Row(
@@ -190,10 +190,10 @@ class _CountBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-    decoration: BoxDecoration(color: Paper.cinnabarDeep, borderRadius: BorderRadius.circular(10)),
+    decoration: BoxDecoration(color: context.paper.cinnabarDeep, borderRadius: BorderRadius.circular(10)),
     child: Text(
       '$count',
-      style: const TextStyle(color: Paper.core, fontSize: 12, fontWeight: FontWeight.w600),
+      style: TextStyle(color: context.paper.core, fontSize: 12, fontWeight: FontWeight.w600),
     ),
   );
 }
@@ -214,13 +214,13 @@ class _OptionChip extends StatelessWidget {
       label: Text(label),
       selected: on,
       showCheckmark: false,
-      avatar: on ? Icon(exclude ? Icons.block : Icons.check, size: 16, color: Paper.core) : null,
-      selectedColor: exclude ? Paper.ink : Paper.cinnabarDeep,
+      avatar: on ? Icon(exclude ? Icons.block : Icons.check, size: 16, color: context.paper.core) : null,
+      selectedColor: exclude ? context.paper.ink : context.paper.cinnabarDeep,
       labelStyle: TextStyle(
         fontFamily: Paper.serif,
-        color: on ? Paper.core : Paper.ink,
+        color: on ? context.paper.core : context.paper.ink,
         decoration: exclude ? TextDecoration.lineThrough : null,
-        decorationColor: Paper.core,
+        decorationColor: context.paper.core,
       ),
       visualDensity: VisualDensity.compact,
       materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -305,7 +305,7 @@ class _TagGroup extends StatelessWidget {
       final hits = g.options.where((o) => _fold(o.label).contains(q)).toList();
       body = Padding(
         padding: const EdgeInsets.only(top: 8),
-        child: hits.isEmpty ? Text(l10n.filterNoTagMatch, style: const TextStyle(color: Paper.inkSoft)) : chips(hits),
+        child: hits.isEmpty ? Text(l10n.filterNoTagMatch, style: TextStyle(color: context.paper.inkSoft)) : chips(hits),
       );
     } else {
       body = Column(
@@ -323,12 +323,12 @@ class _TagGroup extends StatelessWidget {
                     Flexible(
                       child: Text(
                         s.title.isEmpty ? g.title : s.title,
-                        style: const TextStyle(fontFamily: Paper.serif, color: Paper.ink, fontSize: 15),
+                        style: TextStyle(fontFamily: Paper.serif, color: context.paper.ink, fontSize: 15),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Text('${s.options.length}', style: const TextStyle(color: Paper.inkFaint, fontSize: 12)),
+                    Text('${s.options.length}', style: TextStyle(color: context.paper.inkFaint, fontSize: 12)),
                     if (s.options.any((o) => picks.containsKey(o.value))) ...[
                       const SizedBox(width: 8),
                       _CountBadge(s.options.where((o) => picks.containsKey(o.value)).length),
@@ -350,7 +350,7 @@ class _TagGroup extends StatelessWidget {
         if (g.excludeKey != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Text(l10n.filterTagHint, style: const TextStyle(color: Paper.inkSoft, fontSize: 13)),
+            child: Text(l10n.filterTagHint, style: TextStyle(color: context.paper.inkSoft, fontSize: 13)),
           ),
         TextField(
           controller: state._tagQuery,
@@ -397,7 +397,7 @@ class _ActiveFilters extends StatelessWidget {
                     avatar: Icon(
                       pick == _Pick.exclude ? Icons.block : Icons.check,
                       size: 16,
-                      color: pick == _Pick.exclude ? Paper.ink : Paper.cinnabarDeep,
+                      color: pick == _Pick.exclude ? context.paper.ink : context.paper.cinnabarDeep,
                     ),
                     onDeleted: () => state._set(g, o.value, _Pick.none),
                   ),
@@ -420,7 +420,7 @@ class _BottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return PaperBackground(
-      color: Paper.pageLight,
+      color: context.paper.pageLight,
       child: SafeArea(
         top: false,
         child: Column(

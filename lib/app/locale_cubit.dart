@@ -1,42 +1,28 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../core/storage/app_storage.dart';
 import '../l10n/l10n.dart';
+import 'app_settings.dart';
 
 /// Ngôn ngữ giao diện người dùng chọn; null = theo ngôn ngữ của máy.
-/// Lưu ở `<thư mục app>/app_settings.json`.
+/// Lưu trong [AppSettings].
 class LocaleCubit extends Cubit<Locale?> {
   LocaleCubit(super.initial);
 
-  static Future<File> _file() async => File(AppStorage.join((await AppStorage.root()).path, 'app_settings.json'));
+  static const _key = 'locale';
 
   /// Đọc ngôn ngữ đã lưu (null nếu chưa chọn hoặc không còn hỗ trợ).
   static Future<Locale?> load() async {
-    final j = await AppStorage.readJson(await _file());
-    final code = j is Map ? j['locale'] : null;
+    final code = await AppSettings.read(_key);
     if (code is! String) return null;
     return AppLocalizations.supportedLocales.where((l) => l.languageCode == code).firstOrNull;
   }
 
   void select(Locale? locale) {
     emit(locale);
-    unawaited(_save(locale));
-  }
-
-  static Future<void> _save(Locale? locale) async {
-    final f = await _file();
-    final j = await AppStorage.readJson(f);
-    final map = j is Map ? Map<String, dynamic>.from(j) : <String, dynamic>{};
-    if (locale == null) {
-      map.remove('locale');
-    } else {
-      map['locale'] = locale.languageCode;
-    }
-    await AppStorage.writeJson(f, map);
+    unawaited(AppSettings.write(_key, locale?.languageCode));
   }
 }
 

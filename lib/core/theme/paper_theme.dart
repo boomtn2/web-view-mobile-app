@@ -5,63 +5,65 @@ import 'paper_palette.dart';
 
 /// Theme "cắt giấy Trung Hoa" cho toàn app. Các widget Material còn lại (hộp
 /// thoại, menu, thanh trượt...) được chỉnh về cùng chất liệu: giấy kem mờ,
-/// mép cắt nâu, bóng nâu ấm, chữ có chân, không gợn sóng (ripple).
-ThemeData buildPaperTheme() {
-  const scheme = ColorScheme(
-    brightness: Brightness.light,
-    primary: Paper.cinnabarDeep,
-    onPrimary: Paper.core,
-    primaryContainer: Color(0xFFF0CDBF),
-    onPrimaryContainer: Paper.cinnabarEdge,
-    secondary: Paper.goldEdge,
-    onSecondary: Paper.core,
-    secondaryContainer: Color(0xFFF1DDAE),
-    onSecondaryContainer: Paper.ink,
-    tertiary: Paper.jade,
-    onTertiary: Paper.core,
-    error: Color(0xFF8E2A1E),
-    onError: Paper.core,
-    surface: Paper.page,
-    onSurface: Paper.ink,
-    onSurfaceVariant: Color(0xFF6A4A36),
-    surfaceContainerLowest: Paper.pageLight,
-    surfaceContainerLow: Paper.pageLight,
-    surfaceContainer: Paper.page,
-    surfaceContainerHigh: Color(0xFFEADBBB),
-    surfaceContainerHighest: Paper.pageDeep,
-    outline: Color(0xFF9C7F62),
-    outlineVariant: Color(0xFFCDB487),
-    shadow: Paper.shadow,
-    scrim: Paper.surround,
-    inverseSurface: Paper.ink,
-    onInverseSurface: Paper.page,
-    inversePrimary: Color(0xFFF0A08C),
-    surfaceTint: Color(0x00000000),
+/// mép cắt nâu, bóng nâu ấm, chữ có chân, không gợn sóng (ripple). [c] chọn
+/// bản sáng hoặc tối ([PaperColors.light] / [PaperColors.dark]).
+ThemeData buildPaperTheme([PaperColors c = PaperColors.light]) {
+  final scheme = ColorScheme(
+    brightness: c.brightness,
+    primary: c.cinnabarDeep,
+    onPrimary: c.core,
+    primaryContainer: c.cinnabarSoft,
+    onPrimaryContainer: c.isDark ? c.core : c.cinnabarEdge,
+    secondary: c.goldEdge,
+    onSecondary: c.core,
+    secondaryContainer: c.goldSoft,
+    onSecondaryContainer: c.ink,
+    tertiary: c.jade,
+    onTertiary: c.core,
+    error: c.error,
+    onError: c.isDark ? c.pageDeep : c.core,
+    surface: c.page,
+    onSurface: c.ink,
+    onSurfaceVariant: c.inkMuted,
+    surfaceContainerLowest: c.pageLight,
+    surfaceContainerLow: c.pageLight,
+    surfaceContainer: c.page,
+    surfaceContainerHigh: c.pageHigh,
+    surfaceContainerHighest: c.pageDeep,
+    outline: c.outline,
+    outlineVariant: c.isDark ? c.track : c.edge,
+    shadow: c.shadow,
+    scrim: c.surround,
+    inverseSurface: c.ink,
+    onInverseSurface: c.page,
+    inversePrimary: c.isDark ? c.cinnabarDeep : const Color(0xFFF0A08C),
+    surfaceTint: const Color(0x00000000),
   );
 
   final base = ThemeData(colorScheme: scheme, fontFamily: Paper.serif, useMaterial3: true);
-  final text = base.textTheme.apply(bodyColor: Paper.ink, displayColor: Paper.ink, fontFamily: Paper.serif);
-  const cutSide = BorderSide(color: Color(0xD94A2618));
-  const sheetShape = RoundedRectangleBorder(
+  final text = base.textTheme.apply(bodyColor: c.ink, displayColor: c.ink, fontFamily: Paper.serif);
+  final cutSide = BorderSide(color: c.cutLine);
+  final sheetShape = RoundedRectangleBorder(
     side: cutSide,
-    borderRadius: BorderRadius.only(
+    borderRadius: const BorderRadius.only(
       topLeft: Radius.circular(6),
       topRight: Radius.circular(4),
       bottomRight: Radius.circular(5),
       bottomLeft: Radius.circular(3),
     ),
   );
+  final serif = TextStyle(fontFamily: Paper.serif, color: c.ink);
   ButtonStyle buttonBase(Color bg, Color fg, {double elevation = 1.5}) => ButtonStyle(
     backgroundColor: WidgetStateProperty.resolveWith(
       (s) => s.contains(WidgetState.disabled) ? bg.withValues(alpha: 0.4) : bg,
     ),
     foregroundColor: WidgetStatePropertyAll(fg),
-    overlayColor: WidgetStatePropertyAll(Paper.shadow.withValues(alpha: 0.08)),
+    overlayColor: WidgetStatePropertyAll(c.shadow.withValues(alpha: 0.08)),
     elevation: WidgetStateProperty.resolveWith(
       (s) => s.contains(WidgetState.pressed) || s.contains(WidgetState.disabled) ? 0 : elevation,
     ),
-    shadowColor: const WidgetStatePropertyAll(Paper.shadow),
-    shape: const WidgetStatePropertyAll(sheetShape),
+    shadowColor: WidgetStatePropertyAll(c.shadow),
+    shape: WidgetStatePropertyAll(sheetShape),
     textStyle: const WidgetStatePropertyAll(
       TextStyle(fontFamily: Paper.serif, fontWeight: FontWeight.w600, letterSpacing: 0.6, fontSize: 14.5),
     ),
@@ -69,22 +71,23 @@ ThemeData buildPaperTheme() {
   );
 
   return base.copyWith(
+    extensions: [c],
     textTheme: text.copyWith(
       titleLarge: text.titleLarge?.copyWith(fontWeight: FontWeight.w700, letterSpacing: 0.3),
       titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-      bodyMedium: text.bodyMedium?.copyWith(color: Paper.inkSoft.withValues(alpha: 0.9), height: 1.35),
-      bodySmall: text.bodySmall?.copyWith(color: const Color(0xFF6A4A36)),
+      bodyMedium: text.bodyMedium?.copyWith(color: c.inkSoft.withValues(alpha: 0.9), height: 1.35),
+      bodySmall: text.bodySmall?.copyWith(color: c.inkMuted),
       labelLarge: text.labelLarge?.copyWith(fontWeight: FontWeight.w600, letterSpacing: 0.6),
     ),
     // Nền trong suốt: mỗi trang được dán lên một tờ giấy bởi hiệu ứng chuyển trang.
     scaffoldBackgroundColor: const Color(0x00000000),
-    canvasColor: Paper.page,
+    canvasColor: c.page,
     splashFactory: NoSplash.splashFactory,
-    highlightColor: Paper.shadow.withValues(alpha: 0.06),
-    hoverColor: Paper.shadow.withValues(alpha: 0.04),
-    focusColor: Paper.shadow.withValues(alpha: 0.08),
-    dividerColor: Paper.inkFaint.withValues(alpha: 0.35),
-    iconTheme: const IconThemeData(color: Paper.ink),
+    highlightColor: c.shadow.withValues(alpha: 0.06),
+    hoverColor: c.shadow.withValues(alpha: 0.04),
+    focusColor: c.shadow.withValues(alpha: 0.08),
+    dividerColor: c.inkFaint.withValues(alpha: 0.35),
+    iconTheme: IconThemeData(color: c.ink),
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {
         TargetPlatform.android: PaperSheetTransitionsBuilder(),
@@ -95,8 +98,8 @@ ThemeData buildPaperTheme() {
       },
     ),
     appBarTheme: AppBarTheme(
-      backgroundColor: Paper.page,
-      foregroundColor: Paper.ink,
+      backgroundColor: c.page,
+      foregroundColor: c.ink,
       surfaceTintColor: const Color(0x00000000),
       elevation: 0,
       scrolledUnderElevation: 0,
@@ -104,33 +107,33 @@ ThemeData buildPaperTheme() {
       titleTextStyle: text.titleLarge?.copyWith(
         fontWeight: FontWeight.w700,
         letterSpacing: 1.2,
-        color: Paper.ink,
+        color: c.ink,
         fontSize: 21,
       ),
-      iconTheme: const IconThemeData(color: Paper.ink),
-      actionsIconTheme: const IconThemeData(color: Paper.ink),
+      iconTheme: IconThemeData(color: c.ink),
+      actionsIconTheme: IconThemeData(color: c.ink),
     ),
     tabBarTheme: TabBarThemeData(
-      labelColor: Paper.cinnabarDeep,
-      unselectedLabelColor: Paper.inkSoft,
+      labelColor: c.cinnabar,
+      unselectedLabelColor: c.inkSoft,
       labelStyle: const TextStyle(fontFamily: Paper.serif, fontWeight: FontWeight.w700, fontSize: 14.5),
       unselectedLabelStyle: const TextStyle(fontFamily: Paper.serif, fontWeight: FontWeight.w500, fontSize: 14.5),
-      indicator: const UnderlineTabIndicator(
-        borderSide: BorderSide(color: Paper.cinnabar, width: 3),
-        borderRadius: BorderRadius.vertical(top: Radius.circular(2)),
+      indicator: UnderlineTabIndicator(
+        borderSide: BorderSide(color: c.cinnabar, width: 3),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(2)),
       ),
       dividerColor: const Color(0x00000000),
-      overlayColor: WidgetStatePropertyAll(Paper.shadow.withValues(alpha: 0.05)),
+      overlayColor: WidgetStatePropertyAll(c.shadow.withValues(alpha: 0.05)),
     ),
-    filledButtonTheme: FilledButtonThemeData(style: buttonBase(Paper.cinnabarDeep, Paper.core)),
-    elevatedButtonTheme: ElevatedButtonThemeData(style: buttonBase(Paper.pageLight, Paper.ink)),
+    filledButtonTheme: FilledButtonThemeData(style: buttonBase(c.cinnabarDeep, c.core)),
+    elevatedButtonTheme: ElevatedButtonThemeData(style: buttonBase(c.pageLight, c.ink)),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: buttonBase(Paper.pageLight, Paper.ink, elevation: 1).copyWith(side: const WidgetStatePropertyAll(cutSide)),
+      style: buttonBase(c.pageLight, c.ink, elevation: 1).copyWith(side: WidgetStatePropertyAll(cutSide)),
     ),
     textButtonTheme: TextButtonThemeData(
       style: ButtonStyle(
-        foregroundColor: const WidgetStatePropertyAll(Paper.cinnabarDeep),
-        overlayColor: WidgetStatePropertyAll(Paper.shadow.withValues(alpha: 0.06)),
+        foregroundColor: WidgetStatePropertyAll(c.isDark ? c.cinnabar : c.cinnabarDeep),
+        overlayColor: WidgetStatePropertyAll(c.shadow.withValues(alpha: 0.06)),
         textStyle: const WidgetStatePropertyAll(
           TextStyle(fontFamily: Paper.serif, fontWeight: FontWeight.w700, letterSpacing: 0.6),
         ),
@@ -138,125 +141,121 @@ ThemeData buildPaperTheme() {
     ),
     iconButtonTheme: IconButtonThemeData(
       style: ButtonStyle(
-        foregroundColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? Paper.cinnabarDeep : Paper.ink,
-        ),
-        overlayColor: WidgetStatePropertyAll(Paper.shadow.withValues(alpha: 0.07)),
+        foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? c.cinnabar : c.ink),
+        overlayColor: WidgetStatePropertyAll(c.shadow.withValues(alpha: 0.07)),
       ),
     ),
-    floatingActionButtonTheme: const FloatingActionButtonThemeData(
-      backgroundColor: Paper.cinnabarDeep,
-      foregroundColor: Paper.core,
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: c.cinnabarDeep,
+      foregroundColor: c.core,
       elevation: 2,
       highlightElevation: 0,
       shape: sheetShape,
     ),
-    cardTheme: const CardThemeData(
-      color: Paper.pageLight,
-      surfaceTintColor: Color(0x00000000),
-      shadowColor: Paper.shadow,
+    cardTheme: CardThemeData(
+      color: c.pageLight,
+      surfaceTintColor: const Color(0x00000000),
+      shadowColor: c.shadow,
       elevation: 1.5,
       shape: sheetShape,
     ),
-    listTileTheme: const ListTileThemeData(
-      iconColor: Paper.inkSoft,
-      textColor: Paper.ink,
-      titleTextStyle: TextStyle(fontFamily: Paper.serif, fontSize: 16, color: Paper.ink, fontWeight: FontWeight.w500),
-      subtitleTextStyle: TextStyle(fontFamily: Paper.serif, fontSize: 13.5, color: Color(0xFF6A4A36), height: 1.35),
+    listTileTheme: ListTileThemeData(
+      iconColor: c.inkSoft,
+      textColor: c.ink,
+      titleTextStyle: serif.copyWith(fontSize: 16, fontWeight: FontWeight.w500),
+      subtitleTextStyle: serif.copyWith(fontSize: 13.5, color: c.inkMuted, height: 1.35),
     ),
-    dividerTheme: DividerThemeData(color: Paper.inkFaint.withValues(alpha: 0.35), thickness: 1, space: 1),
-    bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: Paper.page,
-      surfaceTintColor: Color(0x00000000),
-      modalBackgroundColor: Paper.page,
-      dragHandleColor: Paper.inkFaint,
+    dividerTheme: DividerThemeData(color: c.inkFaint.withValues(alpha: 0.35), thickness: 1, space: 1),
+    bottomSheetTheme: BottomSheetThemeData(
+      backgroundColor: c.page,
+      surfaceTintColor: const Color(0x00000000),
+      modalBackgroundColor: c.page,
+      dragHandleColor: c.inkFaint,
       showDragHandle: true,
       shape: RoundedRectangleBorder(
         side: cutSide,
-        borderRadius: BorderRadius.only(topLeft: Radius.circular(8), topRight: Radius.circular(6)),
+        borderRadius: const BorderRadius.only(topLeft: Radius.circular(8), topRight: Radius.circular(6)),
       ),
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: Paper.pageLight,
+      backgroundColor: c.pageLight,
       surfaceTintColor: const Color(0x00000000),
-      shadowColor: Paper.shadow,
+      shadowColor: c.shadow,
       elevation: 6,
       shape: sheetShape,
-      titleTextStyle: text.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: Paper.ink),
+      titleTextStyle: text.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: c.ink),
     ),
-    popupMenuTheme: const PopupMenuThemeData(
-      color: Paper.pageLight,
-      surfaceTintColor: Color(0x00000000),
-      shadowColor: Paper.shadow,
+    popupMenuTheme: PopupMenuThemeData(
+      color: c.pageLight,
+      surfaceTintColor: const Color(0x00000000),
+      shadowColor: c.shadow,
       elevation: 4,
       shape: sheetShape,
-      textStyle: TextStyle(fontFamily: Paper.serif, fontSize: 15, color: Paper.ink),
+      textStyle: serif.copyWith(fontSize: 15),
     ),
-    snackBarTheme: const SnackBarThemeData(
-      backgroundColor: Paper.ink,
-      contentTextStyle: TextStyle(fontFamily: Paper.serif, color: Paper.core, fontSize: 14.5),
-      actionTextColor: Paper.gold,
+    snackBarTheme: SnackBarThemeData(
+      backgroundColor: c.isDark ? c.pageHigh : c.ink,
+      contentTextStyle: TextStyle(fontFamily: Paper.serif, color: c.isDark ? c.ink : c.core, fontSize: 14.5),
+      actionTextColor: c.gold,
       behavior: SnackBarBehavior.floating,
       shape: sheetShape,
     ),
-    chipTheme: const ChipThemeData(
-      backgroundColor: Paper.pageLight,
-      selectedColor: Paper.cinnabarDeep,
-      checkmarkColor: Paper.core,
+    chipTheme: ChipThemeData(
+      backgroundColor: c.pageLight,
+      selectedColor: c.cinnabarDeep,
+      checkmarkColor: c.core,
       side: cutSide,
       shape: sheetShape,
-      labelStyle: TextStyle(fontFamily: Paper.serif, color: Paper.ink),
-      secondaryLabelStyle: TextStyle(fontFamily: Paper.serif, color: Paper.core),
+      labelStyle: serif,
+      secondaryLabelStyle: serif.copyWith(color: c.core),
     ),
-    sliderTheme: const SliderThemeData(
-      activeTrackColor: Paper.cinnabar,
-      inactiveTrackColor: Color(0xFFD9C49C),
-      thumbColor: Paper.cinnabarDeep,
-      overlayColor: Color(0x1F9C3122),
-      valueIndicatorColor: Paper.ink,
-      valueIndicatorTextStyle: TextStyle(fontFamily: Paper.serif, color: Paper.core),
+    sliderTheme: SliderThemeData(
+      activeTrackColor: c.cinnabar,
+      inactiveTrackColor: c.track,
+      thumbColor: c.cinnabarDeep,
+      overlayColor: c.cinnabarDeep.withValues(alpha: 0.12),
+      valueIndicatorColor: c.isDark ? c.pageHigh : c.ink,
+      valueIndicatorTextStyle: TextStyle(fontFamily: Paper.serif, color: c.isDark ? c.ink : c.core),
     ),
     switchTheme: SwitchThemeData(
-      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Paper.core : Paper.edge),
+      thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? c.core : c.outline),
       trackColor: WidgetStateProperty.resolveWith(
-        (s) => s.contains(WidgetState.selected) ? Paper.cinnabarDeep : Paper.pageDeep,
+        (s) => s.contains(WidgetState.selected) ? c.cinnabarDeep : c.pageDeep,
       ),
-      trackOutlineColor: const WidgetStatePropertyAll(Color(0xB34A2618)),
+      trackOutlineColor: WidgetStatePropertyAll(c.cut.withValues(alpha: 0.7)),
     ),
-    progressIndicatorTheme: const ProgressIndicatorThemeData(
-      color: Paper.cinnabar,
-      linearTrackColor: Color(0xFFD9C49C),
-      circularTrackColor: Color(0x00000000),
+    progressIndicatorTheme: ProgressIndicatorThemeData(
+      color: c.cinnabar,
+      linearTrackColor: c.track,
+      circularTrackColor: const Color(0x00000000),
     ),
-    inputDecorationTheme: const InputDecorationTheme(
+    inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: Paper.pageLight,
-      border: OutlineInputBorder(borderSide: cutSide, borderRadius: BorderRadius.all(Radius.circular(4))),
-      enabledBorder: OutlineInputBorder(borderSide: cutSide, borderRadius: BorderRadius.all(Radius.circular(4))),
+      fillColor: c.pageLight,
+      border: OutlineInputBorder(borderSide: cutSide, borderRadius: const BorderRadius.all(Radius.circular(4))),
+      enabledBorder: OutlineInputBorder(borderSide: cutSide, borderRadius: const BorderRadius.all(Radius.circular(4))),
       focusedBorder: OutlineInputBorder(
-        borderSide: BorderSide(color: Paper.cinnabarDeep, width: 1.6),
-        borderRadius: BorderRadius.all(Radius.circular(4)),
+        borderSide: BorderSide(color: c.cinnabar, width: 1.6),
+        borderRadius: const BorderRadius.all(Radius.circular(4)),
       ),
-      hintStyle: TextStyle(fontFamily: Paper.serif, color: Color(0xFF9C7F62)),
+      hintStyle: TextStyle(fontFamily: Paper.serif, color: c.outline),
     ),
-    drawerTheme: const DrawerThemeData(
-      backgroundColor: Paper.page,
-      surfaceTintColor: Color(0x00000000),
+    drawerTheme: DrawerThemeData(
+      backgroundColor: c.page,
+      surfaceTintColor: const Color(0x00000000),
       shape: RoundedRectangleBorder(
         side: cutSide,
-        borderRadius: BorderRadius.only(topRight: Radius.circular(6), bottomRight: Radius.circular(4)),
+        borderRadius: const BorderRadius.only(topRight: Radius.circular(6), bottomRight: Radius.circular(4)),
       ),
     ),
-    badgeTheme: const BadgeThemeData(backgroundColor: Paper.cinnabar, textColor: Paper.core),
+    badgeTheme: BadgeThemeData(backgroundColor: c.cinnabar, textColor: c.core),
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? Paper.cinnabarDeep : Paper.pageLight,
+          (s) => s.contains(WidgetState.selected) ? c.cinnabarDeep : c.pageLight,
         ),
-        foregroundColor: WidgetStateProperty.resolveWith(
-          (s) => s.contains(WidgetState.selected) ? Paper.core : Paper.ink,
-        ),
-        side: const WidgetStatePropertyAll(cutSide),
+        foregroundColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? c.core : c.ink),
+        side: WidgetStatePropertyAll(cutSide),
         textStyle: const WidgetStatePropertyAll(TextStyle(fontFamily: Paper.serif, fontWeight: FontWeight.w600)),
       ),
     ),

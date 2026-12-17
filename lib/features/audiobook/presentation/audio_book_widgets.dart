@@ -64,15 +64,15 @@ class AudioBookBar extends StatelessWidget {
                   builder: (context, snap) => LinearProgressIndicator(
                     value: s.status == AudioStatus.loading ? null : _fraction(snap.data ?? Duration.zero, s.duration),
                     minHeight: 2,
-                    color: Paper.cinnabar,
-                    backgroundColor: Paper.edge.withValues(alpha: 0.4),
+                    color: context.paper.cinnabar,
+                    backgroundColor: context.paper.edge.withValues(alpha: 0.4),
                   ),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
                   child: Row(
                     children: [
-                      const Icon(Icons.library_music_outlined, size: 20, color: Paper.cinnabarDeep),
+                      Icon(Icons.library_music_outlined, size: 20, color: context.paper.cinnabarDeep),
                       const SizedBox(width: 10),
                       Expanded(
                         child: Column(
@@ -89,7 +89,7 @@ class AudioBookBar extends StatelessWidget {
                               sub,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: textTheme.bodySmall?.copyWith(color: isError ? Paper.cinnabarDeep : null),
+                              style: textTheme.bodySmall?.copyWith(color: isError ? context.paper.cinnabarDeep : null),
                             ),
                           ],
                         ),
@@ -129,7 +129,7 @@ class _PlayButton extends StatelessWidget {
           onTap: onPressed,
           child: Padding(
             padding: EdgeInsets.all(size * 0.28),
-            child: const CircularProgressIndicator(strokeWidth: 2.5, color: Paper.cinnabar),
+            child: CircularProgressIndicator(strokeWidth: 2.5, color: context.paper.cinnabar),
           ),
         ),
       );
@@ -210,7 +210,7 @@ class _PlayerSheet extends StatelessWidget {
                       s.message!,
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: s.status == AudioStatus.error ? Paper.cinnabarDeep : null,
+                        color: s.status == AudioStatus.error ? context.paper.cinnabarDeep : null,
                       ),
                     ),
                   ),
@@ -287,7 +287,7 @@ class _PlayerSheet extends StatelessWidget {
                 leading: SizedBox(
                   width: 32,
                   child: isCurrent
-                      ? const Icon(Icons.graphic_eq, color: Paper.cinnabar)
+                      ? Icon(Icons.graphic_eq, color: context.paper.cinnabar)
                       : Text('${i + 1}', textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
                 ),
                 title: Text(t.title.isEmpty ? '…' : t.title, maxLines: 2, overflow: TextOverflow.ellipsis),

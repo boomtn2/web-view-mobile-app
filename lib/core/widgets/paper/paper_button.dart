@@ -66,6 +66,7 @@ class _PressablePaperState extends State<_PressablePaper> with SingleTickerProvi
           child: CustomPaint(
             painter: PaperSurfacePainter(
               style: widget.style,
+              colors: context.paper,
               lift: enabled ? widget.lift : 0,
               pressed: enabled ? p : 1,
               seed: widget.seed,
@@ -127,8 +128,6 @@ class _SpringBack extends Simulation {
   bool isDone(double time) => time >= _duration;
 }
 
-Color _onStyle(PaperStyle s) => s.face.computeLuminance() < 0.3 ? Paper.core : Paper.ink;
-
 /// Nút giấy cắt. Mặc định là nút chính màu son; [PaperButton.plain] là giấy kem.
 class PaperButton extends StatelessWidget {
   const PaperButton({
@@ -159,7 +158,7 @@ class PaperButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = _onStyle(style);
+    final fg = style.on(context.paper);
     final icon = this.icon;
     return _PressablePaper(
       onPressed: onPressed,
@@ -230,7 +229,7 @@ class PaperIconButton extends StatelessWidget {
       tooltip: tooltip,
       child: SizedBox.square(
         dimension: size,
-        child: Icon(selected ? (selectedIcon ?? icon) : icon, size: size * 0.5, color: _onStyle(style)),
+        child: Icon(selected ? (selectedIcon ?? icon) : icon, size: size * 0.5, color: style.on(context.paper)),
       ),
     );
   }
@@ -258,7 +257,7 @@ class PaperTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final style = selected ? PaperStyle.cinnabar : PaperStyle.card;
-    final fg = _onStyle(style);
+    final fg = style.on(context.paper);
     return _PressablePaper(
       onPressed: onPressed,
       style: style,

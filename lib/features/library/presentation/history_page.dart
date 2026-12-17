@@ -100,10 +100,10 @@ class _HistoryTile extends StatelessWidget {
       direction: DismissDirection.endToStart,
       background: Container(
         margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-        color: Paper.cinnabarDeep,
+        color: context.paper.cinnabarDeep,
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 24),
-        child: const Icon(Icons.delete_outline, color: Paper.core),
+        child: Icon(Icons.delete_outline, color: context.paper.core),
       ),
       onDismissed: (_) => context.read<LibraryCubit>().removeHistory(b.url),
       child: PaperFrame(

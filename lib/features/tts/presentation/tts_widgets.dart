@@ -64,7 +64,7 @@ class TtsPlayerBar extends StatelessWidget {
               sub,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: textTheme.bodySmall?.copyWith(color: isError ? Paper.cinnabarDeep : null),
+              style: textTheme.bodySmall?.copyWith(color: isError ? context.paper.cinnabarDeep : null),
             ),
           ],
         );
@@ -78,8 +78,8 @@ class TtsPlayerBar extends StatelessWidget {
         final progress = LinearProgressIndicator(
           value: s.status == TtsStatus.loading ? null : s.fraction.clamp(0.0, 1.0),
           minHeight: 2,
-          color: Paper.cinnabar,
-          backgroundColor: Paper.edge.withValues(alpha: 0.4),
+          color: context.paper.cinnabar,
+          backgroundColor: context.paper.edge.withValues(alpha: 0.4),
         );
 
         if (compact) {
@@ -96,7 +96,7 @@ class TtsPlayerBar extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
                     child: Row(
                       children: [
-                        const Icon(Icons.headphones, size: 20, color: Paper.cinnabarDeep),
+                        Icon(Icons.headphones, size: 20, color: context.paper.cinnabarDeep),
                         const SizedBox(width: 10),
                         Expanded(child: info),
                         playButton,
@@ -120,7 +120,7 @@ class TtsPlayerBar extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.headphones, size: 20, color: Paper.cinnabarDeep),
+                    Icon(Icons.headphones, size: 20, color: context.paper.cinnabarDeep),
                     const SizedBox(width: 10),
                     Expanded(child: info),
                     close,
@@ -184,7 +184,7 @@ class _PlayButton extends StatelessWidget {
           onTap: onPressed,
           child: Padding(
             padding: EdgeInsets.all(size * 0.28),
-            child: const CircularProgressIndicator(strokeWidth: 2.5, color: Paper.cinnabar),
+            child: CircularProgressIndicator(strokeWidth: 2.5, color: context.paper.cinnabar),
           ),
         ),
       );
@@ -474,7 +474,7 @@ class _SherpaVoices extends StatelessWidget {
         subtitle,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
-        style: error != null && !installed && download == null ? const TextStyle(color: Paper.cinnabarDeep) : null,
+        style: error != null && !installed && download == null ? TextStyle(color: context.paper.cinnabarDeep) : null,
       ),
       trailing: trailing,
       onTap: installed

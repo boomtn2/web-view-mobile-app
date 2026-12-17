@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/locale_cubit.dart';
+import '../../../app/theme_mode_cubit.dart';
 import '../../../core/widgets/book_cover.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/empty_view.dart';
@@ -33,6 +34,11 @@ class ShelfPage extends StatelessWidget {
             tooltip: context.l10n.addBook,
             icon: const Icon(Icons.add),
             onPressed: () => showAddBookSheet(context),
+          ),
+          IconButton(
+            tooltip: context.l10n.themeMode,
+            icon: Icon(themeModeIcon(context.watch<ThemeModeCubit>().state)),
+            onPressed: () => showThemeModePicker(context),
           ),
           IconButton(
             tooltip: context.l10n.language,
@@ -179,7 +185,7 @@ class _ShelfItem extends StatelessWidget {
                   builder: (_, c) => BookCover(url: book.coverUrl, width: c.maxWidth, height: c.maxHeight),
                 ),
                 if (book.downloaded.isNotEmpty)
-                  const Positioned(right: 3, top: 3, child: SealStamp('存', size: 22, color: Paper.jade, angle: 0.08)),
+                  Positioned(right: 3, top: 3, child: SealStamp('存', size: 22, color: context.paper.jade, angle: 0.08)),
               ],
             ),
           ),
@@ -188,7 +194,11 @@ class _ShelfItem extends StatelessWidget {
             book.title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: theme.textTheme.bodyMedium?.copyWith(color: Paper.ink, fontWeight: FontWeight.w600, height: 1.2),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: context.paper.ink,
+              fontWeight: FontWeight.w600,
+              height: 1.2,
+            ),
           ),
           Text(
             book.lastChapterTitle ?? context.l10n.notRead,

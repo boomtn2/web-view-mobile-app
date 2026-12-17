@@ -347,14 +347,22 @@ class _MenuSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const cut = BorderSide(color: Color(0xD94A2618));
+    final cut = BorderSide(color: context.paper.cutLine);
     const fret = Padding(padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2), child: FretBand(height: 8));
     return DecoratedBox(
       decoration: BoxDecoration(
-        border: atTop ? const Border(bottom: cut) : const Border(top: cut),
+        border: atTop ? Border(bottom: cut) : Border(top: cut),
         boxShadow: [
-          BoxShadow(color: Paper.shadow.withValues(alpha: 0.38), blurRadius: 2, offset: Offset(1, atTop ? 2 : -1)),
-          BoxShadow(color: Paper.shadow.withValues(alpha: 0.22), blurRadius: 14, offset: Offset(4, atTop ? 8 : -4)),
+          BoxShadow(
+            color: context.paper.shadow.withValues(alpha: 0.38),
+            blurRadius: 2,
+            offset: Offset(1, atTop ? 2 : -1),
+          ),
+          BoxShadow(
+            color: context.paper.shadow.withValues(alpha: 0.22),
+            blurRadius: 14,
+            offset: Offset(4, atTop ? 8 : -4),
+          ),
         ],
       ),
       child: PaperBackground(

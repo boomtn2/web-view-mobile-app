@@ -427,7 +427,7 @@ class _BrowserPageState extends State<BrowserPage> {
                 child: LinearProgressIndicator(
                   value: p,
                   minHeight: 3,
-                  color: Paper.cinnabar,
+                  color: context.paper.cinnabar,
                   backgroundColor: Colors.transparent,
                 ),
               ),

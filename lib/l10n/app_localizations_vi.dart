@@ -31,6 +31,18 @@ class AppLocalizationsVi extends AppLocalizations {
   String get languageSystem => 'Theo hệ thống';
 
   @override
+  String get themeMode => 'Giao diện';
+
+  @override
+  String get themeSystem => 'Theo hệ thống';
+
+  @override
+  String get themeLight => 'Sáng';
+
+  @override
+  String get themeDark => 'Tối';
+
+  @override
   String get sourceNotInstalled => 'Nguồn truyện này không còn được cài.';
 
   @override

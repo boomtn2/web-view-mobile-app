@@ -138,23 +138,49 @@ abstract final class PaperCut {
   }
 }
 
-/// Kiểu một tờ giấy: màu mặt, màu độ dày, có thớ hay không.
-@immutable
-class PaperStyle {
-  const PaperStyle({required this.face, required this.edge, this.grain = true, this.neatline});
+/// Kiểu một tờ giấy: màu mặt, màu độ dày, có thớ hay không — lấy theo
+/// bảng màu sáng/tối hiện tại.
+enum PaperStyle {
+  card,
+  sunken,
+  cinnabar,
+  gold,
+  jade,
 
-  final Color face;
-  final Color edge;
-  final bool grain;
+  /// Chỉ độ dày và mép cắt, mặt trong suốt (lớp phủ lên ảnh).
+  frame;
+
+  Color face(PaperColors c) => switch (this) {
+    card => c.pageLight,
+    sunken => c.pageDeep,
+    cinnabar => c.cinnabarDeep,
+    gold => c.gold,
+    jade => c.jade,
+    frame => const Color(0x00000000),
+  };
+
+  Color edge(PaperColors c) => switch (this) {
+    card || sunken || frame => c.edge,
+    cinnabar => c.cinnabarEdge,
+    gold => c.goldEdge,
+    jade => c.jadeEdge,
+  };
+
+  bool get grain => this != frame;
 
   /// Đường chỉ mảnh bên trong (như khung triện), null = không có.
-  final Color? neatline;
+  Color? get neatline => switch (this) {
+    cinnabar || jade => const Color(0x55FBF5E8),
+    gold => const Color(0x663E2418),
+    _ => null,
+  };
 
-  static const card = PaperStyle(face: Paper.pageLight, edge: Paper.edge);
-  static const sunken = PaperStyle(face: Paper.pageDeep, edge: Paper.edge);
-  static const cinnabar = PaperStyle(face: Paper.cinnabarDeep, edge: Paper.cinnabarEdge, neatline: Color(0x55FBF5E8));
-  static const gold = PaperStyle(face: Paper.gold, edge: Paper.goldEdge, neatline: Color(0x663E2418));
-  static const jade = PaperStyle(face: Paper.jade, edge: Paper.jadeEdge, neatline: Color(0x55FBF5E8));
+  /// Màu chữ / biểu tượng đặt trên mặt giấy này.
+  Color on(PaperColors c) => switch (this) {
+    cinnabar || jade => c.core,
+    gold => c.onGold,
+    _ => c.ink,
+  };
 }
 
 /// Vẽ một tờ giấy cắt: bóng đổ rộng, bóng tiếp xúc, độ dày, mặt có thớ,
@@ -162,6 +188,7 @@ class PaperStyle {
 class PaperSurfacePainter extends CustomPainter {
   const PaperSurfacePainter({
     required this.style,
+    required this.colors,
     this.lift = 1,
     this.pressed = 0,
     this.seed = 1,
@@ -172,6 +199,7 @@ class PaperSurfacePainter extends CustomPainter {
   });
 
   final PaperStyle style;
+  final PaperColors colors;
 
   /// false: chỉ vẽ mặt, viền sáng và mép cắt (lớp phủ lên ảnh).
   final bool shadows;
@@ -204,7 +232,7 @@ class PaperSurfacePainter extends CustomPainter {
       canvas.drawPath(
         path.shift(Offset(4 * e, 7 * e)),
         Paint()
-          ..color = Paper.shadow.withValues(alpha: 0.2)
+          ..color = colors.shadow.withValues(alpha: 0.2)
           ..maskFilter = MaskFilter.blur(BlurStyle.normal, 4 + 4 * e),
       );
     }
@@ -213,37 +241,42 @@ class PaperSurfacePainter extends CustomPainter {
     canvas.drawPath(
       path.shift(contact),
       Paint()
-        ..color = Paper.shadow.withValues(alpha: 0.38)
+        ..color = colors.shadow.withValues(alpha: 0.38)
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, 1 + up),
     );
     // Độ dày: bản sao tối hơn của mặt, lệch xuống-phải.
     final t = thickness * up;
     if (t > 0.1) {
       final side = path.shift(Offset(t * 0.5, t));
-      canvas.drawPath(side, Paint()..color = style.edge);
+      canvas.drawPath(side, Paint()..color = style.edge(colors));
       canvas.drawPath(
         side,
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1
-          ..color = Paper.cut.withValues(alpha: 0.7),
+          ..color = colors.cut.withValues(alpha: 0.7),
       );
     }
   }
 
   void _paintFace(Canvas canvas, Size size, Path path) {
-    canvas.drawPath(path, Paint()..color = style.face);
+    canvas.drawPath(path, Paint()..color = style.face(colors));
     canvas.save();
     canvas.clipPath(path);
     if (style.grain) {
-      canvas.drawRect(Offset.zero & size, Paint()..shader = PaperGrain.shader(Offset(seed * 37.0, seed * 53.0)));
+      canvas.drawRect(
+        Offset.zero & size,
+        Paint()
+          ..shader = PaperGrain.shader(Offset(seed * 37.0, seed * 53.0))
+          ..color = Color.fromRGBO(0, 0, 0, colors.grain),
+      );
     }
     // Viền sáng: phần mặt trừ đi chính nó dịch theo hướng sáng → mép trên-trái.
     final lit = Path()
       ..fillType = PathFillType.evenOdd
       ..addRect((Offset.zero & size).inflate(4))
       ..addPath(path, const Offset(1.2, 1.2));
-    canvas.drawPath(lit, Paint()..color = Paper.core.withValues(alpha: 0.7));
+    canvas.drawPath(lit, Paint()..color = colors.lit);
     canvas.restore();
 
     final neat = style.neatline;
@@ -264,13 +297,14 @@ class PaperSurfacePainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = 1
         ..strokeJoin = StrokeJoin.round
-        ..color = Paper.cut.withValues(alpha: 0.85),
+        ..color = colors.cut.withValues(alpha: 0.85),
     );
   }
 
   @override
   bool shouldRepaint(PaperSurfacePainter old) =>
       old.style != style ||
+      old.colors != colors ||
       old.lift != lift ||
       old.pressed != pressed ||
       old.seed != seed ||
@@ -301,45 +335,58 @@ class PaperSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => CustomPaint(
-    painter: PaperSurfacePainter(style: style, lift: lift, seed: seed, radius: radius),
+    painter: PaperSurfacePainter(style: style, colors: context.paper, lift: lift, seed: seed, radius: radius),
     child: Padding(padding: padding, child: child),
   );
 }
 
 /// Nền trang giấy gạo: màu kem, thớ giấy, góc ấm tối dần.
 class PaperBackground extends StatelessWidget {
-  const PaperBackground({super.key, this.child, this.color = Paper.page});
+  const PaperBackground({super.key, this.child, this.color});
 
   final Widget? child;
-  final Color color;
+
+  /// Màu nền; mặc định là màu trang của bảng màu hiện tại.
+  final Color? color;
 
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(painter: _PageBackgroundPainter(color), isComplex: true, child: child);
+  Widget build(BuildContext context) {
+    final c = context.paper;
+    return CustomPaint(painter: _PageBackgroundPainter(color ?? c.page, c), isComplex: true, child: child);
+  }
 }
 
 class _PageBackgroundPainter extends CustomPainter {
-  const _PageBackgroundPainter(this.color);
+  const _PageBackgroundPainter(this.color, this.colors);
 
   final Color color;
+  final PaperColors colors;
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
     canvas.drawRect(rect, Paint()..color = color);
-    canvas.drawRect(rect, Paint()..shader = PaperGrain.shader());
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = PaperGrain.shader()
+        ..color = Color.fromRGBO(0, 0, 0, colors.grain),
+    );
     canvas.drawRect(
       rect,
       Paint()
         ..shader = RadialGradient(
           center: const Alignment(-0.3, -0.5),
           radius: 1.3,
-          colors: [const Color(0x00000000), Paper.shadow.withValues(alpha: 0.12)],
+          colors: [
+            const Color(0x00000000),
+            colors.shadow.withValues(alpha: colors.isDark ? 0.4 : 0.12),
+          ],
           stops: const [0.55, 1],
         ).createShader(rect),
     );
   }
 
   @override
-  bool shouldRepaint(_PageBackgroundPainter old) => old.color != color;
+  bool shouldRepaint(_PageBackgroundPainter old) => old.color != color || old.colors != colors;
 }

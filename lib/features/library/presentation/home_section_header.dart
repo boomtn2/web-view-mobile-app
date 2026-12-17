@@ -19,14 +19,14 @@ class HomeSectionHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 4),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: Paper.cinnabar),
+          Icon(icon, size: 20, color: context.paper.cinnabar),
           const SizedBox(width: 8),
           Flexible(
             child: Text(
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.titleMedium?.copyWith(color: Paper.ink, fontWeight: FontWeight.w700),
+              style: theme.textTheme.titleMedium?.copyWith(color: context.paper.ink, fontWeight: FontWeight.w700),
             ),
           ),
           if (count != null) ...[

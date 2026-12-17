@@ -64,7 +64,10 @@ class ContinueReadingCard extends StatelessWidget {
               children: [
                 Text(
                   l10n.quickContinue,
-                  style: theme.textTheme.labelMedium?.copyWith(color: Paper.cinnabar, fontWeight: FontWeight.w700),
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: context.paper.cinnabar,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -72,7 +75,7 @@ class ContinueReadingCard extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.titleMedium?.copyWith(
-                    color: Paper.ink,
+                    color: context.paper.ink,
                     fontWeight: FontWeight.w700,
                     height: 1.2,
                   ),
@@ -91,8 +94,8 @@ class ContinueReadingCard extends StatelessWidget {
                     child: LinearProgressIndicator(
                       value: progress,
                       minHeight: 3,
-                      color: Paper.cinnabar,
-                      backgroundColor: Paper.ink.withValues(alpha: 0.1),
+                      color: context.paper.cinnabar,
+                      backgroundColor: context.paper.ink.withValues(alpha: 0.1),
                     ),
                   ),
                 ],
@@ -199,7 +202,7 @@ class _QuickItem extends StatelessWidget {
                   seed: icon.codePoint & 0xff,
                   padding: const EdgeInsets.all(12),
                   onTap: onTap,
-                  child: Icon(icon, size: 24, color: Paper.cinnabar),
+                  child: Icon(icon, size: 24, color: context.paper.cinnabar),
                 ),
                 const SizedBox(height: 6),
                 Text(
@@ -208,7 +211,7 @@ class _QuickItem extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.labelMedium?.copyWith(
-                    color: Paper.ink,
+                    color: context.paper.ink,
                     fontWeight: FontWeight.w600,
                     height: 1.15,
                   ),

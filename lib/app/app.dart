@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/theme/paper_palette.dart';
 import '../core/theme/paper_theme.dart';
 import '../core/webview/webview_engine.dart';
 import '../features/audiobook/presentation/audio_book_player.dart';
@@ -22,6 +23,7 @@ import '../features/tts/presentation/tts_player.dart';
 import '../l10n/l10n.dart';
 import 'locale_cubit.dart';
 import 'router.dart';
+import 'theme_mode_cubit.dart';
 
 /// Các đối tượng dùng chung, tạo một lần lúc khởi động (xem `main.dart`).
 class AppDependencies {
@@ -36,6 +38,7 @@ class AppDependencies {
     required this.settings,
     required this.listen,
     this.locale,
+    this.themeMode = ThemeMode.system,
   });
 
   final WebViewEngine engine;
@@ -54,6 +57,9 @@ class AppDependencies {
 
   /// Ngôn ngữ giao diện đã lưu; null = theo máy.
   final Locale? locale;
+
+  /// Giao diện sáng / tối đã lưu.
+  final ThemeMode themeMode;
 }
 
 class App extends StatefulWidget {
@@ -93,6 +99,8 @@ class _AppState extends State<App> {
   );
 
   late final GoRouter _router = createRouter();
+  final _light = buildPaperTheme();
+  final _dark = buildPaperTheme(PaperColors.dark);
 
   @override
   void dispose() {
@@ -121,16 +129,19 @@ class _AppState extends State<App> {
           BlocProvider(create: (_) => ReaderSettingsCubit(d.settingsRepository, d.settings)),
           BlocProvider(create: (_) => ExploreCubit()),
           BlocProvider(create: (_) => LocaleCubit(d.locale)),
+          BlocProvider(create: (_) => ThemeModeCubit(d.themeMode)),
           // Nghe truyện: một trình phát cho cả app, chạy cả khi ở nền.
           BlocProvider(lazy: false, create: (_) => _createAudioPlayer(d)),
           BlocProvider(lazy: false, create: (context) => _createPlayer(context, d)),
         ],
-        child: BlocBuilder<LocaleCubit, Locale?>(
-          builder: (context, locale) => MaterialApp.router(
+        child: Builder(
+          builder: (context) => MaterialApp.router(
             onGenerateTitle: (context) => context.l10n.appTitle,
-            theme: buildPaperTheme(),
+            theme: _light,
+            darkTheme: _dark,
+            themeMode: context.watch<ThemeModeCubit>().state,
             routerConfig: _router,
-            locale: L10n.resolve(locale),
+            locale: L10n.resolve(context.watch<LocaleCubit>().state),
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
             // Cho code không có BuildContext (cubit, exception…) dùng `tr`.

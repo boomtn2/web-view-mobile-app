@@ -131,6 +131,30 @@ abstract class AppLocalizations {
   /// **'Theo hệ thống'**
   String get languageSystem;
 
+  /// No description provided for @themeMode.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giao diện'**
+  String get themeMode;
+
+  /// No description provided for @themeSystem.
+  ///
+  /// In vi, this message translates to:
+  /// **'Theo hệ thống'**
+  String get themeSystem;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In vi, this message translates to:
+  /// **'Sáng'**
+  String get themeLight;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tối'**
+  String get themeDark;
+
   /// No description provided for @sourceNotInstalled.
   ///
   /// In vi, this message translates to:

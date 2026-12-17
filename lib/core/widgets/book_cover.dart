@@ -46,7 +46,8 @@ class BookCover extends StatelessWidget {
       child: CustomPaint(
         foregroundPainter: PaperSurfacePainter(
           // Chỉ vẽ mép cắt & viền sáng lên trên ảnh: mặt trong suốt.
-          style: const PaperStyle(face: Color(0x00000000), edge: Paper.edge, grain: false),
+          style: PaperStyle.frame,
+          colors: context.paper,
           shadows: false,
           seed: seed,
           radius: 3,
@@ -54,6 +55,7 @@ class BookCover extends StatelessWidget {
         ),
         painter: PaperSurfacePainter(
           style: PaperStyle.sunken,
+          colors: context.paper,
           lift: width > 60 ? 1 : 0.5,
           seed: seed,
           radius: 3,
@@ -87,7 +89,7 @@ class _PlaceholderCover extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     width: width,
     height: height,
-    color: Paper.pageDeep,
+    color: context.paper.pageDeep,
     child: Stack(
       children: [
         Positioned(
@@ -95,7 +97,7 @@ class _PlaceholderCover extends StatelessWidget {
           top: 0,
           bottom: 0,
           width: width * 0.12,
-          child: const ColoredBox(color: Paper.cinnabar),
+          child: ColoredBox(color: context.paper.cinnabar),
         ),
         Center(child: CloudScroll(width: width * 0.62)),
       ],

@@ -10,35 +10,37 @@ class CloudScroll extends StatelessWidget {
   const CloudScroll({
     super.key,
     this.width = 64,
-    this.color = Paper.gold,
+    this.color,
     this.inner = const Color(0xFFE9C27A),
-    this.curl = Paper.goldEdge,
+    this.curl,
     this.flip = false,
   });
 
   final double width;
-  final Color color;
+  final Color? color;
   final Color inner;
-  final Color curl;
+  final Color? curl;
   final bool flip;
 
   @override
   Widget build(BuildContext context) {
+    final c = context.paper;
     final box = SizedBox(
       width: width,
       height: width * 0.62,
-      child: CustomPaint(painter: _CloudPainter(color, inner, curl)),
+      child: CustomPaint(painter: _CloudPainter(color ?? c.gold, inner, curl ?? c.goldEdge, c)),
     );
     return flip ? Transform.flip(flipX: true, child: box) : box;
   }
 }
 
 class _CloudPainter extends CustomPainter {
-  const _CloudPainter(this.color, this.inner, this.curl);
+  const _CloudPainter(this.color, this.inner, this.curl, this.colors);
 
   final Color color;
   final Color inner;
   final Color curl;
+  final PaperColors colors;
 
   static const _lobes = [(-0.55, 0.12, 0.32), (-0.05, -0.14, 0.42), (0.5, 0.06, 0.34)];
 
@@ -68,7 +70,7 @@ class _CloudPainter extends CustomPainter {
     canvas.drawPath(
       outer.shift(Offset(1.5 * px, 2 * px)),
       Paint()
-        ..color = Paper.shadow.withValues(alpha: 0.35)
+        ..color = colors.shadow.withValues(alpha: 0.35)
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, 1.2 * px),
     );
     canvas.drawPath(outer, Paint()..color = color);
@@ -82,7 +84,7 @@ class _CloudPainter extends CustomPainter {
         ..fillType = PathFillType.evenOdd
         ..addRect(const Rect.fromLTRB(-2, -2, 2, 2))
         ..addPath(outer, Offset(1.2 * px, 1.2 * px)),
-      Paint()..color = Paper.core.withValues(alpha: 0.7),
+      Paint()..color = colors.lit,
     );
     canvas.restore();
 
@@ -105,26 +107,27 @@ class _CloudPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = px
-        ..color = Paper.cut.withValues(alpha: 0.85),
+        ..color = colors.cutLine,
     );
   }
 
   @override
-  bool shouldRepaint(_CloudPainter old) => old.color != color || old.inner != inner || old.curl != curl;
+  bool shouldRepaint(_CloudPainter old) =>
+      old.color != color || old.inner != inner || old.curl != curl || old.colors != colors;
 }
 
 /// Dải hồi văn (回纹) kẻ mực, dùng làm viền thanh tiêu đề, thanh điều hướng.
 class FretBand extends StatelessWidget {
-  const FretBand({super.key, this.height = 9, this.color = Paper.inkFaint});
+  const FretBand({super.key, this.height = 9, this.color});
 
   final double height;
-  final Color color;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => SizedBox(
     height: height,
     width: double.infinity,
-    child: CustomPaint(painter: _FretPainter(color)),
+    child: CustomPaint(painter: _FretPainter(color ?? context.paper.inkFaint)),
   );
 }
 
@@ -170,11 +173,11 @@ class _FretPainter extends CustomPainter {
 
 /// Triện son kiểu bạch văn: chữ kem trên khối son, mép hơi sứt, mực ăn không đều.
 class SealStamp extends StatelessWidget {
-  const SealStamp(this.text, {super.key, this.size = 30, this.color = Paper.cinnabar, this.angle = -0.06});
+  const SealStamp(this.text, {super.key, this.size = 30, this.color, this.angle = -0.06});
 
   final String text;
   final double size;
-  final Color color;
+  final Color? color;
   final double angle;
 
   @override
@@ -182,16 +185,17 @@ class SealStamp extends StatelessWidget {
     angle: angle,
     child: SizedBox.square(
       dimension: size,
-      child: CustomPaint(painter: _SealPainter(text, color)),
+      child: CustomPaint(painter: _SealPainter(text, color ?? context.paper.cinnabar, context.paper)),
     ),
   );
 }
 
 class _SealPainter extends CustomPainter {
-  const _SealPainter(this.text, this.color);
+  const _SealPainter(this.text, this.color, this.colors);
 
   final String text;
   final Color color;
+  final PaperColors colors;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -200,7 +204,7 @@ class _SealPainter extends CustomPainter {
     canvas.drawPath(path, Paint()..color = color);
     // Chỗ mực không ăn.
     final r = math.Random(seed);
-    final hole = Paint()..color = Paper.page.withValues(alpha: 0.28);
+    final hole = Paint()..color = colors.page.withValues(alpha: 0.28);
     canvas.save();
     canvas.clipPath(path);
     for (var i = 0; i < 14; i++) {
@@ -217,13 +221,13 @@ class _SealPainter extends CustomPainter {
       Paint()
         ..style = PaintingStyle.stroke
         ..strokeWidth = math.max(1, size.width * 0.045)
-        ..color = Paper.core.withValues(alpha: 0.85),
+        ..color = colors.core.withValues(alpha: 0.85),
     );
     final tp = TextPainter(
       text: TextSpan(
         text: text,
         style: TextStyle(
-          color: Paper.core.withValues(alpha: 0.92),
+          color: colors.core.withValues(alpha: 0.92),
           fontSize: size.width * (text.length > 1 ? 0.36 : 0.6),
           fontWeight: FontWeight.w700,
           fontFamily: Paper.serif,
@@ -239,15 +243,15 @@ class _SealPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_SealPainter old) => old.text != text || old.color != color;
+  bool shouldRepaint(_SealPainter old) => old.text != text || old.color != color || old.colors != colors;
 }
 
 /// Đường kẻ mực tay: hơi run, đầu nét không đều.
 class InkRule extends StatelessWidget {
-  const InkRule({super.key, this.indent = 0, this.color = Paper.inkFaint, this.seed = 3});
+  const InkRule({super.key, this.indent = 0, this.color, this.seed = 3});
 
   final double indent;
-  final Color color;
+  final Color? color;
   final int seed;
 
   @override
@@ -256,7 +260,7 @@ class InkRule extends StatelessWidget {
     child: SizedBox(
       height: 3,
       width: double.infinity,
-      child: CustomPaint(painter: _InkRulePainter(color, seed)),
+      child: CustomPaint(painter: _InkRulePainter(color ?? context.paper.inkFaint, seed)),
     ),
   );
 }

@@ -30,7 +30,7 @@ class EmptyView extends StatelessWidget {
                   style: PaperStyle.cinnabar,
                   seed: icon.codePoint,
                   radius: 6,
-                  child: SizedBox.square(dimension: 68, child: Icon(icon, size: 34, color: Paper.core)),
+                  child: SizedBox.square(dimension: 68, child: Icon(icon, size: 34, color: context.paper.core)),
                 ),
               ],
             ),
