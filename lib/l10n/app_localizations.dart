@@ -2153,18 +2153,6 @@ abstract class AppLocalizations {
   /// **'{count} nguồn'**
   String quickSourcesCount(int count);
 
-  /// No description provided for @recentRead.
-  ///
-  /// In vi, this message translates to:
-  /// **'Đọc gần đây'**
-  String get recentRead;
-
-  /// No description provided for @recentListen.
-  ///
-  /// In vi, this message translates to:
-  /// **'Nghe gần đây'**
-  String get recentListen;
-
   /// No description provided for @showMore.
   ///
   /// In vi, this message translates to:

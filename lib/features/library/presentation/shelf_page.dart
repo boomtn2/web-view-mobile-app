@@ -16,10 +16,10 @@ import 'book_navigation.dart';
 import 'download_cubit.dart';
 import 'library_cubit.dart';
 import 'quick_menu.dart';
-import 'recent_sections.dart';
+import 'home_section_header.dart';
 import '../../../l10n/l10n.dart';
 
-/// Màn hình chính: đọc tiếp + 5 chức năng ([QuickMenu]), đọc gần đây, nghe gần đây,
+/// Màn hình chính: đọc tiếp + 5 chức năng ([QuickMenu]),
 /// rồi tủ sách — lưới bìa truyện, chạm để đọc tiếp, giữ để xem thêm.
 class ShelfPage extends StatelessWidget {
   const ShelfPage({super.key});
@@ -65,8 +65,6 @@ class _ShelfGrid extends StatelessWidget {
         return CustomScrollView(
           slivers: [
             const SliverToBoxAdapter(child: QuickMenu()),
-            const SliverToBoxAdapter(child: RecentReadSection()),
-            const SliverToBoxAdapter(child: RecentListenSection()),
             SliverToBoxAdapter(
               child: HomeSectionHeader(
                 icon: Icons.collections_bookmark_outlined,

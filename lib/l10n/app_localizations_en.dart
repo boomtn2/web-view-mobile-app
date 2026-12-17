@@ -1313,12 +1313,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get recentRead => 'Recently read';
-
-  @override
-  String get recentListen => 'Recently listened';
-
-  @override
   String get showMore => 'Show more';
 
   @override

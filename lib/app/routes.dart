@@ -2,9 +2,6 @@
 abstract final class Routes {
   static const shelf = '/shelf';
   static const history = '/history';
-
-  /// Lịch sử, mở sẵn tab nghe.
-  static const historyListen = '$history?tab=listen';
   static const downloads = '/downloads';
   static const explore = '/explore';
   static const plugins = '/plugins';

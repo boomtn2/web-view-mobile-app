@@ -39,13 +39,10 @@ class ListenHistoryView extends StatelessWidget {
 
 /// Một dòng lịch sử nghe: ▶ nghe tiếp / tạm dừng, chạm để mở, vuốt để xoá.
 class ListenHistoryTile extends StatelessWidget {
-  const ListenHistoryTile({super.key, required this.entry, required this.seed, this.compact = false});
+  const ListenHistoryTile({super.key, required this.entry, required this.seed});
 
   final ListenEntry entry;
   final int seed;
-
-  /// Gọn một dòng phụ (màn chính): chương · vị trí · lúc nghe.
-  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -104,14 +101,11 @@ class ListenHistoryTile extends StatelessWidget {
           ),
           title: Text(e.bookTitle.isEmpty ? e.chapterTitle : e.bookTitle, maxLines: 1, overflow: TextOverflow.ellipsis),
           subtitle: Text(
-            compact
-                ? '${e.chapterTitle} · $position · ${timeAgo(e.updatedAt)}'
-                : '${e.chapterTitle}\n$position${e.translated ? ' · ${context.l10n.translatedLower}' : ''} · ${timeAgo(e.updatedAt)}',
-            maxLines: compact ? 1 : 2,
+            '${e.chapterTitle}\n$position${e.translated ? ' · ${context.l10n.translatedLower}' : ''} · ${timeAgo(e.updatedAt)}',
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
-          isThreeLine: !compact,
-          visualDensity: compact ? VisualDensity.compact : null,
+          isThreeLine: true,
           // Truyện audio: mở trang truyện (mục lục để nghe), không mở trình đọc chữ.
           onTap: () => e.audio && e.bookUrl.isNotEmpty
               ? context.push(Routes.book(e.bookUrl, title: e.bookTitle))
