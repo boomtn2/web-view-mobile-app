@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../utils/background.dart';
+
 /// Thư mục dữ liệu của app và tiện ích đọc/ghi file JSON.
 class AppStorage {
   AppStorage._();
@@ -25,20 +27,29 @@ class AppStorage {
 
   static String join(String a, String b) => '$a${Platform.pathSeparator}$b';
 
+  /// Đọc file JSON; file lớn (tủ sách, mục lục, chương…) giải mã ở isolate riêng.
   static Future<Object?> readJson(File f) async {
     try {
       if (!await f.exists()) return null;
-      return jsonDecode(await f.readAsString());
+      return await readJsonFile(f.path);
     } catch (_) {
       return null; // file hỏng: coi như chưa có
     }
   }
 
-  /// Ghi qua file tạm rồi đổi tên, tránh hỏng file khi app bị tắt giữa chừng.
-  static Future<void> writeJson(File f, Object? value) async {
-    final tmp = File('${f.path}.tmp');
-    await tmp.writeAsString(jsonEncode(value), flush: true);
-    await tmp.rename(f.path);
+  /// Lượt ghi đang chạy theo từng file: ghi cùng file thì nối đuôi nhau.
+  static final Map<String, Future<void>> _writes = {};
+
+  /// Mã hoá và ghi ở isolate riêng, qua file tạm rồi đổi tên (tránh hỏng file
+  /// khi app bị tắt giữa chừng). Các lượt ghi cùng một file chạy lần lượt.
+  static Future<void> writeJson(File f, Object? value) {
+    final path = f.path;
+    final previous = _writes[path] ?? Future<void>.value();
+    final next = previous.catchError((Object _) {}).then((_) => writeJsonFile(path, value));
+    _writes[path] = next;
+    return next.whenComplete(() {
+      if (identical(_writes[path], next)) _writes.remove(path);
+    });
   }
 }
 

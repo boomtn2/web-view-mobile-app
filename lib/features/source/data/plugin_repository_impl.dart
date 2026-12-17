@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/utils/background.dart';
 import '../../../core/storage/app_storage.dart';
 import '../../../core/webview/webview_engine.dart';
 import '../domain/novel_source.dart';
@@ -96,7 +97,7 @@ class PluginRepositoryImpl implements PluginRepository {
   @override
   Future<RepoIndex> fetchRepo(String url) async {
     final uri = _parseUrl(url);
-    final json = jsonDecode(await _fetchText(uri));
+    final json = await decodeJsonInBackground(await _fetchText(uri));
     if (json is! Map) throw FormatException(tr.errBadIndexJson);
     return RepoIndex.fromJson(Map<String, dynamic>.from(json), uri);
   }
@@ -140,7 +141,7 @@ class PluginRepositoryImpl implements PluginRepository {
   Future<PluginManifest> _install(String pluginJsonUrl) async {
     final uri = _parseUrl(pluginJsonUrl);
     final raw = await _fetchText(uri);
-    final json = jsonDecode(raw);
+    final json = await decodeJsonInBackground(raw);
     if (json is! Map) throw FormatException(tr.errBadPluginJson);
     final manifest = PluginManifest.fromJson(Map<String, dynamic>.from(json));
 

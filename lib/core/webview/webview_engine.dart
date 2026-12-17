@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:collection';
-import 'dart:convert';
 
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
 import '../error/exceptions.dart';
+import '../utils/background.dart';
 import 'ad_block.dart';
 import 'web_error.dart';
 import '../../l10n/l10n.dart';
@@ -155,7 +155,7 @@ class WebViewEngine {
     }
     // Script có thể trả về chuỗi JSON hoặc trả thẳng một object.
     final value = result.value;
-    final decoded = value is String ? jsonDecode(value) : value;
+    final decoded = value is String ? await decodeJsonInBackground(value) : value;
     if (decoded is! Map) {
       throw SourceException(tr.errInvalidData);
     }
