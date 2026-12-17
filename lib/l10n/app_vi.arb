@@ -900,6 +900,8 @@
   "sherpaVoicesTitle": "Giọng AI offline",
   "sherpaVoicesHint": "Đọc tiếng Việt không cần mạng. Khi máy không có giọng Việt, app tự dùng giọng AI.",
   "sherpaRecommended": "khuyên dùng",
+  "showMore": "Xem thêm",
+  "showLess": "Thu gọn",
   "sherpaHd": "Chất lượng cao, có nhấn nhá",
   "sherpaSize": "{size} MB",
   "@sherpaSize": {

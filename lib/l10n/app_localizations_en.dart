@@ -1290,6 +1290,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sherpaRecommended => 'recommended';
 
   @override
+  String get showMore => 'Show more';
+
+  @override
+  String get showLess => 'Show less';
+
+  @override
   String get sherpaHd => 'High quality, expressive';
 
   @override

@@ -10,6 +10,7 @@ import '../../../app/routes.dart';
 import '../../../core/widgets/book_cover.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/error_view.dart';
+import '../../../core/widgets/expandable_text.dart';
 import '../../audiobook/presentation/audio_book_player.dart';
 import '../../audiobook/presentation/audio_book_widgets.dart';
 import '../../library/presentation/download_cubit.dart';
@@ -39,7 +40,7 @@ class BookDetailPage extends StatelessWidget {
 
     return Scaffold(
       appBar: PaperAppBar(
-        title: Text(book?.title ?? title),
+        title: Text(book?.title ?? title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           if (book != null) ...[
             _ShelfButton(book: book),
@@ -297,7 +298,7 @@ class _BookHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(book.title, style: theme.textTheme.titleLarge),
+                ExpandableText(book.title, maxLines: 3, style: theme.textTheme.titleLarge),
                 const SizedBox(height: 8),
                 for (final (label, value) in [
                   (context.l10n.fieldHanViet, book.hanViet),
@@ -307,7 +308,10 @@ class _BookHeader extends StatelessWidget {
                   (context.l10n.fieldUpdated, book.updatedAt),
                 ])
                   if (value.isNotEmpty)
-                    Padding(padding: const EdgeInsets.only(bottom: 4), child: Text('$label: $value')),
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: ExpandableText('$label: $value', maxLines: 2),
+                    ),
                 _DownloadedCount(bookUrl: book.url),
               ],
             ),
@@ -608,25 +612,13 @@ class _ListenSelectorState<T> extends State<_ListenSelector<T>> {
   Widget build(BuildContext context) => widget.builder(context, _value);
 }
 
-/// Giới thiệu truyện, chạm để mở rộng / thu gọn.
-class _Description extends StatefulWidget {
+/// Giới thiệu truyện: dài thì thu gọn, chạm để xem đủ.
+class _Description extends StatelessWidget {
   const _Description(this.text);
 
   final String text;
 
   @override
-  State<_Description> createState() => _DescriptionState();
-}
-
-class _DescriptionState extends State<_Description> {
-  bool _expanded = false;
-
-  @override
-  Widget build(BuildContext context) => InkWell(
-    onTap: () => setState(() => _expanded = !_expanded),
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Text(widget.text, maxLines: _expanded ? null : 6, overflow: _expanded ? null : TextOverflow.ellipsis),
-    ),
-  );
+  Widget build(BuildContext context) =>
+      Padding(padding: const EdgeInsets.all(16), child: ExpandableText(text, maxLines: 6));
 }

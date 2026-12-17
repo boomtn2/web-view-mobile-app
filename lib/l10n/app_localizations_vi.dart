@@ -1231,6 +1231,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get sherpaRecommended => 'khuyên dùng';
 
   @override
+  String get showMore => 'Xem thêm';
+
+  @override
+  String get showLess => 'Thu gọn';
+
+  @override
   String get sherpaHd => 'Chất lượng cao, có nhấn nhá';
 
   @override
