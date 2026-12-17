@@ -152,7 +152,7 @@ class ListenStore {
       _prefsFile = File(AppStorage.join(root, 'tts_prefs.json'));
       final h = await AppStorage.readJson(_historyFile!);
       if (h is List) {
-        for (final e in h.whereType<Map>()) {
+        for (final e in h.whereType<Map<Object?, Object?>>()) {
           final entry = ListenEntry.fromJson(Map<String, dynamic>.from(e));
           if (entry.chapterUrl.isNotEmpty) _entries[entry.key] = entry;
         }

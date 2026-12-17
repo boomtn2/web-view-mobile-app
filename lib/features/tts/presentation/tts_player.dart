@@ -4,13 +4,13 @@ import 'package:audio_session/audio_session.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../library/domain/chapter_repository.dart';
 import '../../source/domain/book.dart';
 import '../../translate/data/translator.dart';
 import '../data/listen_store.dart';
 import '../data/tts_engine.dart';
 import '../domain/tts_text.dart';
-import '../../../l10n/l10n.dart';
 
 enum TtsStatus { idle, loading, playing, paused, error }
 
@@ -254,9 +254,6 @@ class TtsPlayer extends Cubit<TtsState> {
     }
     await _jump(i.clamp(0, state.chunks.length - 1));
   }
-
-  /// Nghe từ đoạn [paragraph] của chương đang nghe.
-  Future<void> seekParagraph(int paragraph) => _jump(_chunkOfParagraph(paragraph));
 
   Future<void> _jump(int i) async {
     if (state.playing || state.status == TtsStatus.loading) {

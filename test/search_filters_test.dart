@@ -47,7 +47,7 @@ void main() {
           ['21 - 50', '2'],
         ],
       },
-      {'key': 'empty', 'options': []},
+      {'key': 'empty', 'options': <Object>[]},
     ],
   });
 
@@ -88,7 +88,7 @@ void main() {
   });
 
   test('thiếu nhóm hợp lệ thì báo lỗi', () {
-    expect(() => SearchFilters.fromJson({'url': 'https://x.test/', 'groups': []}), throwsFormatException);
+    expect(() => SearchFilters.fromJson({'url': 'https://x.test/', 'groups': <Object>[]}), throwsFormatException);
   });
 
   test('plugin WikiCV đi kèm app có bộ lọc', () {

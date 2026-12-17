@@ -86,7 +86,7 @@ List<String> _splitLong(String s, int maxLen) {
 }
 
 /// Bỏ các dòng chỉ có ký hiệu (*** , ---) — máy đọc sẽ đọc lên rất khó nghe.
-bool _speakable(String s) => s.runes.any((r) => _isLetterOrDigit(r));
+bool _speakable(String s) => s.runes.any(_isLetterOrDigit);
 
 bool _isLetterOrDigit(int r) =>
     (r >= 0x30 && r <= 0x39) ||

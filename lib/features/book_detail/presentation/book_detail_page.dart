@@ -4,23 +4,22 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/widgets/paper/paper.dart';
-
 import '../../../app/routes.dart';
 import '../../../core/widgets/book_cover.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/expandable_text.dart';
+import '../../../core/widgets/paper/paper.dart';
+import '../../../l10n/l10n.dart';
 import '../../audiobook/presentation/audio_book_player.dart';
 import '../../audiobook/presentation/audio_book_widgets.dart';
 import '../../library/presentation/download_cubit.dart';
 import '../../library/presentation/library_cubit.dart';
 import '../../source/domain/book.dart';
 import '../../source/domain/plugin_repository.dart';
-import 'book_detail_cubit.dart';
 import '../../tts/data/listen_store.dart';
 import '../../tts/presentation/tts_player.dart';
-import '../../../l10n/l10n.dart';
+import 'book_detail_cubit.dart';
 
 /// Thông tin truyện và mục lục. Thêm vào tủ sách, đọc tiếp, tải về máy.
 ///

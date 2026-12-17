@@ -28,7 +28,6 @@ abstract final class Paper {
   static const goldEdge = Color(0xFF9E7426);
   static const jade = Color(0xFF5E8C7A); // nốt mát duy nhất
   static const jadeEdge = Color(0xFF3F6455);
-  static const plum = Color(0xFF7E3445);
 
   static const serif = 'serif';
 }

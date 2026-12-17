@@ -1,8 +1,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../l10n/l10n.dart';
 import '../../source/domain/book.dart';
 import '../data/translator.dart';
-import '../../../l10n/l10n.dart';
 
 class TranslateState {
   const TranslateState({

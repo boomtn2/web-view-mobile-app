@@ -5,15 +5,15 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
-import '../../../core/utils/background.dart';
 import '../../../core/storage/app_storage.dart';
+import '../../../core/utils/background.dart';
 import '../../../core/webview/webview_engine.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/novel_source.dart';
 import '../domain/plugin.dart';
 import '../domain/plugin_repository.dart';
 import 'cached_source.dart';
 import 'plugin_source.dart';
-import '../../../l10n/l10n.dart';
 
 /// Lưu plugin ở `<thư mục app>/plugins/<id>/` (plugin.json + các file .js),
 /// danh sách kho ở `plugins/repos.json`. Lần chạy đầu tự cài các plugin của

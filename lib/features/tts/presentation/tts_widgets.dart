@@ -3,10 +3,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/paper/paper.dart';
+import '../../../l10n/l10n.dart';
 import '../data/sherpa/sherpa_voices.dart';
 import '../data/tts_engine.dart';
 import 'tts_player.dart';
-import '../../../l10n/l10n.dart';
 
 const _speeds = [0.75, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5];
 

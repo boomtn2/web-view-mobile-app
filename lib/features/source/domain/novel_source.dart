@@ -1,7 +1,7 @@
 import '../../../core/error/exceptions.dart';
+import '../../../l10n/l10n.dart';
 import 'book.dart';
 import 'plugin.dart';
-import '../../../l10n/l10n.dart';
 
 /// Loại trang của một link người dùng dán vào.
 enum LinkKind { book, chapter, list }

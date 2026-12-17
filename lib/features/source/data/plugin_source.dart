@@ -3,10 +3,10 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
 import '../../../core/error/exceptions.dart';
 import '../../../core/webview/webview_engine.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/book.dart';
 import '../domain/novel_source.dart';
 import '../domain/plugin.dart';
-import '../../../l10n/l10n.dart';
 
 /// Nguồn truyện chạy theo một plugin: mở trang trong WebView ngầm rồi chạy
 /// script của plugin để đọc dữ liệu. Mọi trang web dùng chung luồng xử lý này;

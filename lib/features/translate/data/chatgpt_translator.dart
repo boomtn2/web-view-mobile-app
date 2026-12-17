@@ -4,9 +4,9 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
+import '../../../l10n/l10n.dart';
 import 'chatgpt_scripts.dart';
 import 'translator.dart';
-import '../../../l10n/l10n.dart';
 
 export 'translator.dart' show TranslationProgress, TranslateException;
 

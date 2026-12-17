@@ -96,9 +96,9 @@ class SherpaTts {
   /// Giọng đang dùng (id trong [sherpaVietnameseVoices]).
   String? get voiceId => _voiceId;
 
-  Future<SherpaSynthesizer> _synthesizer() => _synth ??= _newSynth().catchError((Object e) {
+  Future<SherpaSynthesizer> _synthesizer() => _synth ??= _newSynth().catchError((Object e, StackTrace st) {
     _synth = null;
-    throw e;
+    Error.throwWithStackTrace(e, st);
   });
 
   /// Nạp giọng [voiceId] (chỉ nạp lại khi đổi giọng) và đặt tốc độ.

@@ -1,8 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:webview/features/tts/data/sherpa/audio_trim.dart';
 import 'package:webview/features/tts/domain/prosody.dart';
-
-import 'dart:typed_data';
 
 void main() {
   int pause(String s) => prosodyFor(s).pause.inMilliseconds;

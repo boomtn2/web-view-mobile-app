@@ -2,16 +2,15 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/widgets/paper/paper.dart';
-
 import '../../../core/widgets/book_cover.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/empty_view.dart';
+import '../../../core/widgets/paper/paper.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/library_book.dart';
 import 'book_navigation.dart';
 import 'download_cubit.dart';
 import 'library_cubit.dart';
-import '../../../l10n/l10n.dart';
 
 /// Hàng tải và các truyện đã tải về máy.
 class DownloadsPage extends StatelessWidget {

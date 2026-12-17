@@ -1,11 +1,11 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/widgets/paper/paper.dart';
 import '../../../app/routes.dart';
 import '../../../core/widgets/book_cover.dart';
-import '../../source/domain/book.dart';
+import '../../../core/widgets/paper/paper.dart';
 import '../../../l10n/l10n.dart';
+import '../../source/domain/book.dart';
 
 /// Một dòng truyện trong danh sách; chạm để mở chi tiết.
 class BookTile extends StatelessWidget {

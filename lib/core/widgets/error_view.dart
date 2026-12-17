@@ -2,9 +2,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/routes.dart';
+import '../../l10n/l10n.dart';
 import '../error/exceptions.dart';
 import 'paper/paper.dart';
-import '../../l10n/l10n.dart';
 
 /// Mở trình duyệt; trả về true nếu người dùng bấm "Xong".
 Future<bool> openBrowser(BuildContext context, {required String url, required String title, String? hint}) async =>

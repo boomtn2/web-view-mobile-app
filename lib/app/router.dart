@@ -2,12 +2,11 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../core/widgets/paper/paper.dart';
-
 import '../core/widgets/empty_view.dart';
+import '../core/widgets/paper/paper.dart';
 import '../features/book_detail/presentation/book_detail_cubit.dart';
 import '../features/book_detail/presentation/book_detail_page.dart';
-import '../features/browser/browser_page.dart';
+import '../features/browser/presentation/browser_page.dart';
 import '../features/explore/presentation/book_list_view.dart';
 import '../features/explore/presentation/explore_page.dart';
 import '../features/explore/presentation/filter_search_page.dart';
@@ -29,9 +28,9 @@ import '../features/translate/data/chatgpt_translator.dart';
 import '../features/translate/data/codex_host_translator.dart';
 import '../features/translate/data/translator.dart';
 import '../features/translate/presentation/translate_cubit.dart';
+import '../l10n/l10n.dart';
 import 'home_shell.dart';
 import 'routes.dart';
-import '../l10n/l10n.dart';
 
 GoRouter createRouter() => GoRouter(
   initialLocation: Routes.shelf,

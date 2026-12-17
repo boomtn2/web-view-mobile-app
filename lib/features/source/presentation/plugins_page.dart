@@ -1,13 +1,12 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/widgets/paper/paper.dart';
-
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/paper/paper.dart';
+import '../../../l10n/l10n.dart';
 import '../domain/plugin.dart';
 import '../domain/plugin_repository.dart';
 import 'plugins_cubit.dart';
-import '../../../l10n/l10n.dart';
 
 /// Quản lý plugin: plugin đã cài, các kho, cài/cập nhật/gỡ, thêm kho,
 /// cài thẳng từ URL plugin.json.

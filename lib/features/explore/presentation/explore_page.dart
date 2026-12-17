@@ -2,16 +2,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/widgets/paper/paper.dart';
-
 import '../../../app/routes.dart';
 import '../../../core/widgets/empty_view.dart';
 import '../../../core/widgets/error_view.dart';
+import '../../../core/widgets/paper/paper.dart';
+import '../../../l10n/l10n.dart';
 import '../../source/domain/novel_source.dart';
 import '../../source/presentation/plugins_cubit.dart';
 import 'book_list_view.dart';
 import 'explore_cubit.dart';
-import '../../../l10n/l10n.dart';
 
 /// Khám phá: chọn nguồn (plugin), các tab danh sách, tìm kiếm, đăng nhập.
 class ExplorePage extends StatelessWidget {

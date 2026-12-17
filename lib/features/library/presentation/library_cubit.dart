@@ -23,16 +23,6 @@ class LibraryState {
   List<LibraryBook> get history => _sorted((b) => b.hasHistory);
 
   List<LibraryBook> get downloaded => _sorted((b) => b.downloaded.isNotEmpty);
-
-  /// Truyện chứa chương [chapterUrl] (theo lịch sử / bản tải).
-  LibraryBook? bookOfChapter(String chapterUrl) {
-    for (final b in books.values) {
-      if (b.lastChapterUrl == chapterUrl || b.read.contains(chapterUrl) || b.downloaded.contains(chapterUrl)) {
-        return b;
-      }
-    }
-    return null;
-  }
 }
 
 /// Tủ sách và lịch sử cho toàn app; cập nhật theo [LibraryRepository].

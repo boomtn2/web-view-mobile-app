@@ -6,11 +6,11 @@ import '../../../app/routes.dart';
 import '../../../core/utils/time_ago.dart';
 import '../../../core/widgets/empty_view.dart';
 import '../../../core/widgets/paper/paper.dart';
+import '../../../l10n/l10n.dart';
 import '../../audiobook/presentation/audio_book_player.dart';
 import '../../audiobook/presentation/audio_book_widgets.dart';
 import '../data/listen_store.dart';
 import 'tts_player.dart';
-import '../../../l10n/l10n.dart';
 
 /// Lịch sử nghe: mới nhất trước; bấm ▶ để nghe tiếp chỗ dở, chạm để mở trình đọc.
 class ListenHistoryView extends StatelessWidget {

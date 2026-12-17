@@ -1,10 +1,10 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../../l10n/l10n.dart';
 import '../../domain/reader_settings.dart';
 import '../reader_settings_cubit.dart';
 import 'reader_style.dart';
-import '../../../../l10n/l10n.dart';
 
 /// Mở bảng chỉnh giao diện đọc. Thay đổi áp dụng ngay khi kéo.
 Future<void> showReaderSettingsSheet(BuildContext context) {

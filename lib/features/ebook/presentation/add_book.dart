@@ -153,7 +153,7 @@ Future<void> importEbook(BuildContext context) async {
   final detail = await source.fetchBook(url);
   if (!context.mounted) return;
   context.read<LibraryCubit>().setInShelf(detail, true);
-  context.push(Routes.book(url, title: detail.title));
+  unawaited(context.push(Routes.book(url, title: detail.title)));
 }
 
 String _message(Object e) => e is FormatException ? e.message : '$e';

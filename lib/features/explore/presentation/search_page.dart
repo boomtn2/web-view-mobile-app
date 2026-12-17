@@ -2,13 +2,12 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/widgets/paper/paper.dart';
-
 import '../../../app/routes.dart';
 import '../../../core/widgets/error_view.dart';
+import '../../../core/widgets/paper/paper.dart';
+import '../../../l10n/l10n.dart';
 import 'book_tile.dart';
 import 'search_cubit.dart';
-import '../../../l10n/l10n.dart';
 
 /// Tìm truyện trên một nguồn.
 class SearchPage extends StatefulWidget {

@@ -184,13 +184,13 @@ ThemeData buildPaperTheme() {
       shape: sheetShape,
       titleTextStyle: text.titleLarge?.copyWith(fontWeight: FontWeight.w700, color: Paper.ink),
     ),
-    popupMenuTheme: PopupMenuThemeData(
+    popupMenuTheme: const PopupMenuThemeData(
       color: Paper.pageLight,
-      surfaceTintColor: const Color(0x00000000),
+      surfaceTintColor: Color(0x00000000),
       shadowColor: Paper.shadow,
       elevation: 4,
       shape: sheetShape,
-      textStyle: const TextStyle(fontFamily: Paper.serif, fontSize: 15, color: Paper.ink),
+      textStyle: TextStyle(fontFamily: Paper.serif, fontSize: 15, color: Paper.ink),
     ),
     snackBarTheme: const SnackBarThemeData(
       backgroundColor: Paper.ink,
@@ -199,14 +199,14 @@ ThemeData buildPaperTheme() {
       behavior: SnackBarBehavior.floating,
       shape: sheetShape,
     ),
-    chipTheme: ChipThemeData(
+    chipTheme: const ChipThemeData(
       backgroundColor: Paper.pageLight,
       selectedColor: Paper.cinnabarDeep,
       checkmarkColor: Paper.core,
       side: cutSide,
       shape: sheetShape,
-      labelStyle: const TextStyle(fontFamily: Paper.serif, color: Paper.ink),
-      secondaryLabelStyle: const TextStyle(fontFamily: Paper.serif, color: Paper.core),
+      labelStyle: TextStyle(fontFamily: Paper.serif, color: Paper.ink),
+      secondaryLabelStyle: TextStyle(fontFamily: Paper.serif, color: Paper.core),
     ),
     sliderTheme: const SliderThemeData(
       activeTrackColor: Paper.cinnabar,

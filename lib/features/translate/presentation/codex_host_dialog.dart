@@ -1,9 +1,9 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../l10n/l10n.dart';
 import '../data/codex_host_translator.dart';
 import '../data/translator.dart';
-import '../../../l10n/l10n.dart';
 
 /// Hộp thoại nhập địa chỉ + token Codex Host. Trả về `true` khi đã lưu.
 Future<bool?> showCodexHostDialog(BuildContext context) =>

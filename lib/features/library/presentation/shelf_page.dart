@@ -3,21 +3,19 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/locale_cubit.dart';
-
-import '../../../core/widgets/paper/paper.dart';
-
 import '../../../core/widgets/book_cover.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/empty_view.dart';
+import '../../../core/widgets/paper/paper.dart';
+import '../../../l10n/l10n.dart';
 import '../../ebook/data/local_book_source.dart';
 import '../../ebook/presentation/add_book.dart';
 import '../domain/library_book.dart';
 import 'book_navigation.dart';
 import 'download_cubit.dart';
+import 'home_section_header.dart';
 import 'library_cubit.dart';
 import 'quick_menu.dart';
-import 'home_section_header.dart';
-import '../../../l10n/l10n.dart';
 
 /// Màn hình chính: đọc tiếp + 5 chức năng ([QuickMenu]),
 /// rồi tủ sách — lưới bìa truyện, chạm để đọc tiếp, giữ để xem thêm.

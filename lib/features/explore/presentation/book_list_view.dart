@@ -4,11 +4,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/widgets/error_view.dart';
+import '../../../l10n/l10n.dart';
 import '../../source/domain/book.dart';
 import '../../source/domain/novel_source.dart';
 import 'book_list_cubit.dart';
 import 'book_tile.dart';
-import '../../../l10n/l10n.dart';
 
 /// Danh sách truyện của trang [url], chia theo nhóm.
 class BookListView extends StatelessWidget {

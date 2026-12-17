@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/error/exceptions.dart';
+import '../../../l10n/l10n.dart';
 import '../../source/domain/book.dart';
 import '../domain/chapter_repository.dart';
 import '../domain/library_repository.dart';
-import '../../../l10n/l10n.dart';
 
 enum DownloadStatus { queued, running, paused, done, error }
 

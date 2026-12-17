@@ -5,8 +5,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import '../../../core/storage/app_storage.dart';
-import 'translator.dart';
 import '../../../l10n/l10n.dart';
+import 'translator.dart';
 
 /// Địa chỉ và mã truy cập của Codex Host (dự án `codex-host`).
 @immutable

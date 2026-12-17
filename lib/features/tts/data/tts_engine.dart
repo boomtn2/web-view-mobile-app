@@ -221,7 +221,7 @@ class TtsEngine {
     final prefix = (_locales[language] ?? language).toLowerCase().split('-').first;
     final out = <TtsVoice>[];
     if (raw is List) {
-      for (final v in raw.whereType<Map>()) {
+      for (final v in raw.whereType<Map<Object?, Object?>>()) {
         final name = '${v['name'] ?? ''}';
         final locale = '${v['locale'] ?? ''}';
         if (name.isEmpty || !locale.toLowerCase().startsWith(prefix)) continue;

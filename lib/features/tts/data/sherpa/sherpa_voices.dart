@@ -200,7 +200,7 @@ class SherpaVoiceManager extends ChangeNotifier {
       _installed[id] = files;
       return files;
     } finally {
-      _copying.remove(id);
+      _copying.remove(id)?.ignore(); // đã chờ ở trên
     }
   }
 
@@ -270,9 +270,9 @@ class SherpaVoiceManager extends ChangeNotifier {
   }
 
   /// Thư mục dữ liệu espeak-ng (giải nén từ asset lần đầu dùng).
-  Future<String> espeakDataDir() => _espeak ??= _extractEspeak().catchError((Object e) {
+  Future<String> espeakDataDir() => _espeak ??= _extractEspeak().catchError((Object e, StackTrace st) {
     _espeak = null;
-    throw e;
+    Error.throwWithStackTrace(e, st);
   });
 
   Future<String> _extractEspeak() async {

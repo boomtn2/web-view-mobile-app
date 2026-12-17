@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:webview/features/browser/google_sign_in.dart';
+import 'package:webview/features/browser/domain/google_sign_in.dart';
 
 void main() {
   test('nhận ra trang đăng nhập Google', () {

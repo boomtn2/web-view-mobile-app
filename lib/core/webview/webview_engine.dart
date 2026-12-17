@@ -3,11 +3,11 @@ import 'dart:collection';
 
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
+import '../../l10n/l10n.dart';
 import '../error/exceptions.dart';
 import '../utils/background.dart';
 import 'ad_block.dart';
 import 'web_error.dart';
-import '../../l10n/l10n.dart';
 
 /// Hàm JavaScript dùng chung cho script của mọi nguồn.
 /// Ghép với script của nguồn: `jsCommon + r'''...'''`.
@@ -60,9 +60,6 @@ class WebViewEngine {
   String? _loadingUrl;
   int _mainFrameStatus = 0;
   Future<void> _queue = Future.value();
-
-  /// URL đang mở (sau khi tải xong), hoặc null.
-  String? get currentUrl => _currentUrl;
 
   /// Chạy [task] sau khi các yêu cầu trước đó xong (một WebView chỉ mở được
   /// một trang tại một thời điểm).

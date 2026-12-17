@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/routes.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/error_view.dart';
+import '../../../l10n/l10n.dart';
 import '../../audiobook/presentation/audio_book_player.dart';
 import '../../source/domain/book.dart';
 import '../../translate/data/translator.dart';
@@ -25,7 +26,6 @@ import 'widgets/reader_panels.dart';
 import 'widgets/reader_style.dart';
 import 'widgets/settings_sheet.dart';
 import 'widgets/toc_drawer.dart';
-import '../../../l10n/l10n.dart';
 
 /// Đọc truyện: cuộn dọc, trượt ngang hoặc lật trang; toàn màn hình, chạm
 /// giữa để hiện menu, chạm hai bên để sang trang. Có dịch (Codex Host / ChatGPT).
@@ -268,13 +268,13 @@ class _ReaderPageState extends State<ReaderPage> {
     final before = _ttsParagraphFor(prev, chapter, translated);
     if (before != null && pageOfParagraph(_pages, before) != _page) return;
     switch (_viewKey.currentState) {
-      case SlidePageViewState s when target == _page + 1:
+      case final SlidePageViewState s when target == _page + 1:
         s.next();
-      case FlipPageViewState s when target == _page + 1:
+      case final FlipPageViewState s when target == _page + 1:
         s.next();
-      case SlidePageViewState s:
+      case final SlidePageViewState s:
         s.jumpTo(target);
-      case FlipPageViewState s:
+      case final FlipPageViewState s:
         s.jumpTo(target);
     }
   }

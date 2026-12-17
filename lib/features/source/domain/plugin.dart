@@ -293,7 +293,7 @@ class PluginManifest {
     scriptsRaw.forEach((role, file) {
       if (!ScriptRole.all.contains(role)) return; // vai trò lạ: bỏ qua cho tương thích.
       if (file is! String || !_fileRe.hasMatch(file)) {
-        throw FormatException(tr.errBadScriptFile(role, file));
+        throw FormatException(tr.errBadScriptFile('$role', '$file'));
       }
       scripts['$role'] = file;
     });
@@ -387,8 +387,6 @@ class PluginManifest {
 
   /// Truyện audio: script `chapter` (hoặc mục lục) trả `audioUrl`.
   final bool audio;
-
-  bool get canSearch => searchUrl != null || scripts.containsKey(ScriptRole.search);
 
   bool ownsHost(String host) {
     final h = host.toLowerCase();
