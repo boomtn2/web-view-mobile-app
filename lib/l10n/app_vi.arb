@@ -1076,5 +1076,31 @@
   "ebookPartName": "Phần",
   "ebookPreface": "Mở đầu",
   "deleteEbook": "Xoá ebook khỏi máy",
-  "ebookDeleted": "Đã xoá ebook."
+  "ebookDeleted": "Đã xoá ebook.",
+  "comicScanning": "Đang đọc chữ trên ảnh {done}/{total}",
+  "@comicScanning": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "comicTranslating": "Đang dịch {done}/{total} khung chữ",
+  "@comicTranslating": {
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "comicNeedsCodex": "Dịch truyện tranh cần Codex Host (đọc lại chữ từ ảnh). Hãy chọn máy dịch Codex Host.",
+  "comicShowOriginal": "Xem ảnh gốc",
+  "comicShowTranslation": "Xem bản dịch",
+  "comicNoListen": "Truyện tranh không có chữ để nghe."
 }

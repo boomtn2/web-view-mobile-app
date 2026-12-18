@@ -1,0 +1,26 @@
+{
+  "id": "twmanga",
+  "name": "Baozi Manhua (truyện tranh Trung)",
+  "version": 1,
+  "api": 1,
+  "description": "Truyện tranh tiếng Trung phồn thể (bản sao Baozi Manhua). Bật Dịch để đè bản dịch tiếng Việt lên ảnh.",
+  "language": "zh",
+  "baseUrl": "https://www.twmanga.com",
+  "hosts": ["twmanga.com", "twbzmg.com"],
+  "searchUrl": "https://www.twmanga.com/search?q={query}",
+  "searchHint": "Tên truyện (chữ Hán)",
+  "categories": {
+    "Trang chủ": "https://www.twmanga.com/",
+    "Trung Quốc": "https://www.twmanga.com/classify?region=cn",
+    "Hàn Quốc": "https://www.twmanga.com/classify?region=kr",
+    "Nhật Bản": "https://www.twmanga.com/classify?region=jp"
+  },
+  "links": { "book": "^/comic/(?!chapter/|sitemap)[^/]+/?$", "chapter": "^/comic/chapter/", "list": "^/(classify|search)" },
+  "limits": { "chapterPages": 12, "tocPages": 1 },
+  "scripts": {
+    "lib": "lib.js",
+    "bookList": "book_list.js",
+    "bookDetail": "book_detail.js",
+    "chapter": "chapter.js"
+  }
+}

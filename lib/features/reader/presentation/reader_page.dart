@@ -10,6 +10,8 @@ import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../l10n/l10n.dart';
 import '../../audiobook/presentation/audio_book_player.dart';
+import '../../comic/presentation/comic_translate_cubit.dart';
+import '../../comic/presentation/comic_view.dart';
 import '../../source/domain/book.dart';
 import '../../translate/data/translator.dart';
 import '../../translate/presentation/codex_host_dialog.dart';
@@ -49,6 +51,7 @@ class _ReaderPageState extends State<ReaderPage> {
   TranslateCubit get _translate => context.read<TranslateCubit>();
   ReaderSettingsCubit get _settings => context.read<ReaderSettingsCubit>();
   TtsPlayer get _tts => context.read<TtsPlayer>();
+  ComicTranslateCubit get _comic => context.read<ComicTranslateCubit>();
 
   /// Vị trí hiện tại trong chương (0..1).
   late double _fraction = _reader.state.startFraction;
@@ -114,7 +117,22 @@ class _ReaderPageState extends State<ReaderPage> {
   void _onChapterLoaded(ReaderState s) {
     _fraction = s.startFraction;
     _translate.reset();
-    if (_translate.state.enabled) _translate.translate(s.chapter!, _reader.language);
+    _comic.reset();
+    if (_translate.state.enabled) _startTranslation(s.chapter!);
+  }
+
+  /// Dịch chương đang mở: truyện chữ qua [TranslateCubit], truyện tranh qua
+  /// [ComicTranslateCubit] (chỉ Codex Host, vì cần đọc lại chữ từ ảnh).
+  void _startTranslation(ChapterContent chapter) {
+    if (!chapter.isComic) {
+      _translate.translate(chapter, _reader.language);
+      return;
+    }
+    if (_settings.state.translateEngine != TranslateEngine.codex) {
+      showToast(context, context.l10n.comicNeedsCodex);
+      return;
+    }
+    _comic.translate(chapter, _reader.language, book: _reader.state.bookUrl);
   }
 
   void _onProgress(double f) {
@@ -165,6 +183,7 @@ class _ReaderPageState extends State<ReaderPage> {
 
   void _turn(int dir) => switch (_viewKey.currentState) {
     ScrollReaderViewState s => s.scrollPage(dir),
+    ComicReaderViewState s => s.scrollPage(dir),
     SlidePageViewState s => dir > 0 ? s.next() : s.previous(),
     FlipPageViewState s => dir > 0 ? s.next() : s.previous(),
     _ => null,
@@ -172,6 +191,7 @@ class _ReaderPageState extends State<ReaderPage> {
 
   void _seek(double value) => switch (_viewKey.currentState) {
     ScrollReaderViewState s => s.jumpToFraction(value),
+    ComicReaderViewState s => s.jumpToFraction(value),
     SlidePageViewState s => s.jumpTo(value.round()),
     FlipPageViewState s => s.jumpTo(value.round()),
     _ => null,
@@ -179,9 +199,10 @@ class _ReaderPageState extends State<ReaderPage> {
 
   void _setTranslate(bool on) {
     _translate.setEnabled(on);
+    _comic.setEnabled(on);
     _settings.update((s) => s.copyWith(translate: on));
     final chapter = _reader.state.chapter;
-    if (on && chapter != null) _translate.translate(chapter, _reader.language);
+    if (on && chapter != null) _startTranslation(chapter);
   }
 
   void _onMenuAction(ReaderMenuAction action) {
@@ -231,6 +252,10 @@ class _ReaderPageState extends State<ReaderPage> {
   void _listen({int? from}) {
     final chapter = _reader.state.chapter;
     if (chapter == null) return;
+    if (chapter.isComic) {
+      showToast(context, context.l10n.comicNoListen);
+      return;
+    }
     final translate = _translate.state;
     if (translate.streaming) {
       showToast(context, context.l10n.translatingWaitToListen);
@@ -325,7 +350,7 @@ class _ReaderPageState extends State<ReaderPage> {
     final chapter = _reader.state.chapter;
     if (chapter == null) return;
     if (!_translate.state.enabled) return _setTranslate(true);
-    _translate.translate(chapter, _reader.language);
+    _startTranslation(chapter);
   }
 
   Future<void> _chooseEngine() async {
@@ -416,6 +441,7 @@ class _ReaderPageState extends State<ReaderPage> {
                     const ReaderDimOverlay(),
                     const ReaderLoadingBar(),
                     ReaderTranslateStatus(onCodexSettings: _openCodexSettings, onTurnOff: () => _setTranslate(false)),
+                    ComicTranslateStatus(onRetry: _retranslateCurrent, onTurnOff: () => _setTranslate(false)),
                     ValueListenableBuilder<bool>(
                       valueListenable: _menu,
                       builder: (context, open, _) => open
@@ -475,6 +501,7 @@ class _ReaderPageState extends State<ReaderPage> {
     if (chapter == null) {
       return Center(child: CircularProgressIndicator(color: settings.theme.secondaryText));
     }
+    if (chapter.isComic) return _buildComic(context, settings, chapter);
     return _buildReader(
       context,
       settings,
@@ -483,6 +510,31 @@ class _ReaderPageState extends State<ReaderPage> {
       translated: translated,
       streaming: streaming,
       ttsParagraph: ttsParagraph,
+    );
+  }
+
+  /// Truyện tranh: luôn cuộn dọc, không chia trang.
+  Widget _buildComic(BuildContext context, ReaderSettings s, ChapterContent chapter) {
+    _streaming = false;
+    final padding = MediaQuery.paddingOf(context);
+    _topInset = math.max(_topInset, padding.top);
+    _bottomInset = math.max(_bottomInset, padding.bottom);
+    final viewFor = '${chapter.url}|comic';
+    if (viewFor != _viewFor) {
+      _viewFor = viewFor;
+      _viewKey = GlobalKey();
+    }
+    return ComicReaderView(
+      key: _viewKey,
+      images: chapter.images,
+      referer: chapter.url,
+      theme: s.theme,
+      initialFraction: _fraction >= 0.999 ? 0 : _fraction,
+      padding: EdgeInsets.only(top: _topInset, bottom: _bottomInset),
+      onProgress: _onProgress,
+      onTap: _onTap,
+      onPrevChapter: chapter.prevUrl == null ? null : () => _reader.goTo(chapter.prevUrl),
+      onNextChapter: chapter.nextUrl == null ? null : () => _reader.goTo(chapter.nextUrl),
     );
   }
 

@@ -1,0 +1,114 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../../../core/storage/disk_cache.dart';
+import '../../../core/widgets/cached_image.dart';
+import '../../translate/data/codex_host_translator.dart';
+import '../domain/comic_layout.dart';
+import '../domain/comic_text.dart';
+import 'comic_ocr.dart';
+
+/// Dịch truyện tranh: OCR trên máy ([ComicOcr]) + dịch qua Codex Host.
+///
+/// Lưu đệm ([DiskCache.comic], 30 ngày) theo từng ảnh: chữ đọc được và bản
+/// dịch, nên mở lại chương là có ngay. Mỗi truyện có một bảng tên riêng (tên
+/// người, chiêu thức…) gửi kèm mọi lượt dịch để tên dịch thống nhất qua các chương.
+class ComicTranslator {
+  ComicTranslator({
+    CodexHostTranslator? host,
+    ComicOcr? ocr,
+    Future<Uint8List> Function(String url, Map<String, String>? headers)? download,
+    DiskCache? cache,
+  }) : _host = host ?? CodexHostTranslator.instance,
+       _ocr = ocr ?? ComicOcr.instance,
+       _download = download ?? ImageFileCache.instance.bytes,
+       _cache = cache ?? DiskCache.comic;
+
+  static final ComicTranslator instance = ComicTranslator();
+
+  /// Đổi khi cách OCR / gộp khung đổi: bỏ kết quả cũ.
+  static const _version = 1;
+
+  final CodexHostTranslator _host;
+  final ComicOcr _ocr;
+  final Future<Uint8List> Function(String url, Map<String, String>? headers) _download;
+  final DiskCache _cache;
+
+  String _pageKey(String url, String language) => 'page:v$_version:$language:$url';
+
+  /// Trang đã đọc / đã dịch trước đó, hoặc null.
+  Future<ComicPageText?> cachedPage(String url, String language) async {
+    final j = await _cache.readJson(_pageKey(url, language));
+    if (j is! Map) return null;
+    try {
+      return ComicPageText.fromJson(Map<String, dynamic>.from(j));
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> savePage(ComicPageText page, String language) =>
+      _cache.writeJson(_pageKey(page.url, language), page.toJson());
+
+  /// Tải ảnh (dùng chung bộ đệm với trình đọc) rồi OCR.
+  Future<ComicOcrResult> recognize(
+    String url, {
+    required String language,
+    required int page,
+    Map<String, String>? headers,
+  }) async {
+    final bytes = await _download(url, headers);
+    return _ocr.recognize(url, bytes, language: language, page: page);
+  }
+
+  // --- Bảng tên riêng ----------------------------------------------------------
+
+  String _glossaryKey(String book) => 'glossary:$book';
+
+  Future<Map<String, String>> glossary(String book) async {
+    final j = await _cache.readJson(_glossaryKey(book));
+    return j is Map ? j.map((k, v) => MapEntry('$k', '$v')) : <String, String>{};
+  }
+
+  Future<void> saveGlossary(String book, Map<String, String> terms) => _cache.writeJson(_glossaryKey(book), terms);
+
+  // --- Dịch một lượt -----------------------------------------------------------
+
+  /// Dịch [bubbles] (một lượt). [crops]: ảnh cắt các khung OCR đọc kém.
+  /// [onPartial] nhận các bản dịch đã xong trong lúc Codex còn đang viết.
+  Future<ComicReply> translateBatch(
+    List<ComicBubble> bubbles, {
+    required String sourceLanguage,
+    Map<String, String> crops = const {},
+    Map<String, String> glossary = const {},
+    void Function(Map<String, String> translations)? onPartial,
+    bool Function()? isCancelled,
+  }) async {
+    final imageOf = <String, int>{};
+    final images = <String>[];
+    for (final b in bubbles) {
+      final c = crops[b.id];
+      if (c == null) continue;
+      images.add(c);
+      imageOf[b.id] = images.length;
+    }
+    final prompt = buildComicPrompt(bubbles, sourceLanguage: sourceLanguage, imageOf: imageOf, glossary: glossary);
+    var seen = 0;
+    final text = await _host.request({'text': prompt, 'mode': 'comic', if (images.isNotEmpty) 'images': images}, (
+      partial,
+    ) {
+      // Dòng cuối có thể đang viết dở: chỉ lấy các dòng đã xuống dòng.
+      final end = partial.lastIndexOf('\n');
+      if (end <= 0) return;
+      final reply = parseComicReply(partial.substring(0, end));
+      if (reply.translations.length > seen) {
+        seen = reply.translations.length;
+        onPartial?.call(reply.translations);
+      }
+    }, isCancelled);
+    final reply = parseComicReply(text);
+    if (reply.translations.isEmpty) debugPrint('ComicTranslator: không đọc được kết quả:\n$text');
+    return reply;
+  }
+}

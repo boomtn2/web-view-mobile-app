@@ -1481,4 +1481,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get ebookDeleted => 'Ebook deleted.';
+
+  @override
+  String comicScanning(int done, int total) {
+    return 'Reading text on images $done/$total';
+  }
+
+  @override
+  String comicTranslating(int done, int total) {
+    return 'Translating $done/$total text boxes';
+  }
+
+  @override
+  String get comicNeedsCodex =>
+      'Comic translation needs Codex Host (it re-reads text from images). Choose Codex Host as the translator.';
+
+  @override
+  String get comicShowOriginal => 'Show original';
+
+  @override
+  String get comicShowTranslation => 'Show translation';
+
+  @override
+  String get comicNoListen => 'Comics have no text to listen to.';
 }

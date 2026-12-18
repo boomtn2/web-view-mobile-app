@@ -61,7 +61,10 @@ class ReaderTranslateStatus extends StatelessWidget {
   Widget build(BuildContext context) {
     final chapter = context.select((ReaderCubit c) => c.state.chapter);
     final state = context.watch<TranslateCubit>().state;
-    if (!state.enabled || chapter == null || state.translated != null) return const SizedBox.shrink();
+    // Truyện tranh có thanh trạng thái riêng (ComicTranslateStatus).
+    if (!state.enabled || chapter == null || chapter.isComic || state.translated != null) {
+      return const SizedBox.shrink();
+    }
     final l10n = context.l10n;
     final engine = context.select((ReaderSettingsCubit c) => c.state.translateEngine);
     final cubit = context.read<TranslateCubit>();
@@ -71,19 +74,19 @@ class ReaderTranslateStatus extends StatelessWidget {
     final Widget content;
     if (error != null) {
       final cancelled = error is TranslateException && error.message == l10n.translationCancelled;
-      content = _Pill(
+      content = ReaderPill(
         error: !cancelled,
         icon: Icon(cancelled ? Icons.translate : Icons.error_outline, size: 18),
         text: cancelled ? l10n.translationCancelled : l10n.translateFailed,
         onTap: cancelled ? null : () => _showError(context, error.toString(), engine, retranslate),
         actions: [
-          _PillAction(label: l10n.retranslate, onPressed: retranslate),
-          _PillAction(icon: Icons.close, label: l10n.translateOff, onPressed: onTurnOff),
+          ReaderPillAction(label: l10n.retranslate, onPressed: retranslate),
+          ReaderPillAction(icon: Icons.close, label: l10n.translateOff, onPressed: onTurnOff),
         ],
       );
     } else {
       final p = state.progress;
-      content = _Pill(
+      content = ReaderPill(
         icon: const SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2)),
         text: switch (p) {
           null => engine == TranslateEngine.codex ? l10n.sendingToCodex : l10n.openingChatgpt,
@@ -92,7 +95,7 @@ class ReaderTranslateStatus extends StatelessWidget {
         },
         // ChatGPT cần mở khung web khi chưa đăng nhập / bị kẹt.
         onTap: engine == TranslateEngine.chatgpt ? () => cubit.setPanelOpen(true) : null,
-        actions: [_PillAction(icon: Icons.close, label: l10n.cancel, onPressed: cubit.cancel)],
+        actions: [ReaderPillAction(icon: Icons.close, label: l10n.cancel, onPressed: cubit.cancel)],
       );
     }
     return Align(
@@ -159,8 +162,8 @@ class ReaderTranslateStatus extends StatelessWidget {
   }
 }
 
-class _PillAction {
-  const _PillAction({required this.label, required this.onPressed, this.icon});
+class ReaderPillAction {
+  const ReaderPillAction({required this.label, required this.onPressed, this.icon});
 
   final String label;
   final IconData? icon;
@@ -168,12 +171,19 @@ class _PillAction {
 }
 
 /// Viên trạng thái: biểu tượng, một dòng chữ, một nút nhỏ.
-class _Pill extends StatelessWidget {
-  const _Pill({required this.icon, required this.text, this.actions = const [], this.onTap, this.error = false});
+class ReaderPill extends StatelessWidget {
+  const ReaderPill({
+    super.key,
+    required this.icon,
+    required this.text,
+    this.actions = const [],
+    this.onTap,
+    this.error = false,
+  });
 
   final Widget icon;
   final String text;
-  final List<_PillAction> actions;
+  final List<ReaderPillAction> actions;
   final VoidCallback? onTap;
   final bool error;
 

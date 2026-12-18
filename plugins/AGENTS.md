@@ -101,6 +101,7 @@ Luật (app từ chối plugin vi phạm):
     hoặc `null`.
   - `meta(name)`: nội dung của `<meta property|name="…">`, hoặc `''`.
 - Tham số được truyền như biến có sẵn: `query` (ở `search`, `searchSubmit`); `start`, `size` (ở `tocPage`).
+  Ba tên này có mặt ở **mọi** script: không khai báo `const`/`let` trùng tên (lỗi "already been declared").
 - **Cấm:** `import`/`require`, tải thư viện ngoài, `eval` mã tải về, gửi dữ liệu hay cookie tới tên miền
   khác, tự chuyển trang bằng `location = …` (chỉ `searchSubmit` được gửi form). Được dùng `fetch` tới
   **cùng tên miền** khi trang tự gọi API JSON.
@@ -171,6 +172,11 @@ Bỏ khối "chương mới nhất" ở đầu trang (bị trùng với danh sá
   `chapterUrl` (URL đầu chương): app so khoá để biết trang sau đã sang chương mới chưa.
 - Trang báo cần đăng nhập hoặc mua chương thì trả `paragraphs: []` và `loginRequired: true`.
 - Truyện audio: xem [README.md#truyện-audio](README.md#truyện-audio).
+- **Truyện tranh:** trả `paragraphs: []` và `images: ['url ảnh trang 1', 'url ảnh trang 2', …]` (URL tuyệt
+  đối, đúng thứ tự đọc, bỏ ảnh quảng cáo / placeholder). Chương chia nhiều trang thì app nối `images`
+  của các trang như với `paragraphs`. App tự gửi `Referer` là URL chương khi tải ảnh. Bật Dịch thì app
+  đọc chữ trên ảnh và đè bản dịch lên, plugin không phải làm gì thêm; `language` của plugin là ngôn
+  ngữ chữ trên ảnh. Xem [twmanga/](twmanga/).
 
 ### `search` + `searchSubmit`: chỉ khi trang tìm kiếm bằng form POST
 

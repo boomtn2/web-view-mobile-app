@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/widgets/paper/paper.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../comic/presentation/comic_translate_cubit.dart';
 import '../../../translate/presentation/translate_cubit.dart';
 import '../../domain/reader_settings.dart';
 import '../reader_cubit.dart';
@@ -139,7 +140,10 @@ class _TopMenu extends StatelessWidget {
                 ),
               ],
             ),
-            if (translating) const _TranslateSwitch(),
+            if (translating)
+              context.select((ReaderCubit c) => c.state.chapter?.isComic ?? false)
+                  ? const _ComicTranslateSwitch()
+                  : const _TranslateSwitch(),
           ],
         ),
       ),
@@ -194,6 +198,53 @@ class _TranslateSwitch extends StatelessWidget {
                 : () {
                     final chapter = reader.state.chapter;
                     if (chapter != null) cubit.translate(chapter, reader.language, force: true);
+                  },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Truyện tranh: xem ảnh gốc / bản dịch, dịch lại (bỏ bản đã lưu).
+class _ComicTranslateSwitch extends StatelessWidget {
+  const _ComicTranslateSwitch();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final (showOriginal, busy) = context.select((ComicTranslateCubit c) => (c.state.showOriginal, c.state.running));
+    final cubit = context.read<ComicTranslateCubit>();
+    final reader = context.read<ReaderCubit>();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 0, 4, 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: SegmentedButton<bool>(
+              showSelectedIcon: false,
+              style: const ButtonStyle(
+                visualDensity: VisualDensity.compact,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+              segments: [
+                ButtonSegment(value: true, label: Text(l10n.originalShort)),
+                ButtonSegment(value: false, label: Text(busy ? l10n.translatingShort : l10n.translationShort)),
+              ],
+              selected: {showOriginal},
+              onSelectionChanged: (v) => cubit.setShowOriginal(v.first),
+            ),
+          ),
+          IconButton(
+            tooltip: l10n.retranslate,
+            icon: const Icon(Icons.refresh),
+            onPressed: busy
+                ? null
+                : () {
+                    final chapter = reader.state.chapter;
+                    if (chapter != null) {
+                      cubit.translate(chapter, reader.language, book: reader.state.bookUrl, force: true);
+                    }
                   },
           ),
         ],

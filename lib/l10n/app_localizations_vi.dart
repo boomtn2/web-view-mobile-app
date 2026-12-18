@@ -1434,4 +1434,26 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get ebookDeleted => 'Đã xoá ebook.';
+
+  @override
+  String comicScanning(int done, int total) {
+    return 'Đang đọc chữ trên ảnh $done/$total';
+  }
+
+  @override
+  String comicTranslating(int done, int total) {
+    return 'Đang dịch $done/$total khung chữ';
+  }
+
+  @override
+  String get comicNeedsCodex => 'Dịch truyện tranh cần Codex Host (đọc lại chữ từ ảnh). Hãy chọn máy dịch Codex Host.';
+
+  @override
+  String get comicShowOriginal => 'Xem ảnh gốc';
+
+  @override
+  String get comicShowTranslation => 'Xem bản dịch';
+
+  @override
+  String get comicNoListen => 'Truyện tranh không có chữ để nghe.';
 }

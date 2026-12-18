@@ -239,6 +239,7 @@ class ChapterContent {
     this.prevUrl,
     this.bookUrl,
     this.audioUrl,
+    this.images = const [],
   });
 
   factory ChapterContent.fromJson(Map<String, dynamic> j) => ChapterContent(
@@ -250,6 +251,7 @@ class ChapterContent {
     prevUrl: _sn(j['prevUrl']),
     bookUrl: _sn(j['bookUrl']),
     audioUrl: _sn(j['audioUrl']),
+    images: [for (final p in (j['images'] as List? ?? const [])) _s(p)],
   );
 
   final String url;
@@ -265,6 +267,11 @@ class ChapterContent {
   /// File âm thanh của chương (truyện audio), URL tuyệt đối.
   final String? audioUrl;
 
+  /// Truyện tranh: ảnh các trang theo thứ tự đọc, URL tuyệt đối. Rỗng với truyện chữ.
+  final List<String> images;
+
+  bool get isComic => images.isNotEmpty;
+
   Map<String, dynamic> toJson() => {
     'url': url,
     'bookTitle': bookTitle,
@@ -274,5 +281,6 @@ class ChapterContent {
     'prevUrl': prevUrl,
     'bookUrl': bookUrl,
     'audioUrl': ?audioUrl,
+    if (images.isNotEmpty) 'images': images,
   };
 }

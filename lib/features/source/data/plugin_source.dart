@@ -207,6 +207,7 @@ class PluginSource extends NovelSource {
     final first = await _run(ScriptRole.chapter);
     final key = first['chapterKey'] as String?;
     final paragraphs = _paragraphs(first);
+    final images = _images(first, chapterUrl);
     final visited = <String>{chapterUrl};
     var page = first;
     var next = _url(first['nextUrl']);
@@ -223,12 +224,15 @@ class PluginSource extends NovelSource {
         break;
       }
       paragraphs.addAll(_paragraphs(more));
+      for (final img in _images(more, candidate)) {
+        if (!images.contains(img)) images.add(img);
+      }
       page = more;
       next = _url(more['nextUrl']);
     }
 
     final audioUrl = _audioUrl(first['audioUrl'], chapterUrl);
-    if (paragraphs.isEmpty && audioUrl == null) {
+    if (paragraphs.isEmpty && images.isEmpty && audioUrl == null) {
       if (first['loginRequired'] == true) _login(chapterUrl);
       throw SourceException(tr.errNoChapterContent);
     }
@@ -241,6 +245,7 @@ class PluginSource extends NovelSource {
       prevUrl: _url(first['prevUrl']),
       bookUrl: _url(first['bookUrl']),
       audioUrl: audioUrl,
+      images: images,
     );
   });
 }
@@ -251,6 +256,20 @@ String? _audioUrl(Object? v, String pageUrl) {
   if (s == null) return null;
   final uri = Uri.tryParse(pageUrl)?.resolve(s.trim());
   return uri != null && (uri.isScheme('https') || uri.isScheme('http')) ? uri.toString() : null;
+}
+
+/// Ảnh trang truyện tranh: URL tuyệt đối, bỏ trùng và ảnh nhúng `data:`.
+List<String> _images(Map<String, dynamic> json, String pageUrl) {
+  final out = <String>[];
+  for (final v in json['images'] as List? ?? const []) {
+    final s = _url(v)?.trim();
+    if (s == null) continue;
+    final uri = Uri.tryParse(pageUrl)?.resolve(s);
+    if (uri == null || !(uri.isScheme('https') || uri.isScheme('http'))) continue;
+    final u = uri.toString();
+    if (!out.contains(u)) out.add(u);
+  }
+  return out;
 }
 
 List<String> _paragraphs(Map<String, dynamic> json) => [

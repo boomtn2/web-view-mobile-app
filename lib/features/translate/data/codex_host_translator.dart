@@ -107,7 +107,7 @@ class CodexHostTranslator implements ChapterTranslator {
     final prompt = TranslatePrompts.forLanguage(language);
     final out = <String>[];
     for (var i = 0; i < parts.length; i++) {
-      final text = await _request('$prompt\n\n${parts[i].join('\n\n')}', (partial) {
+      final text = await request({'text': '$prompt\n\n${parts[i].join('\n\n')}'}, (partial) {
         onProgress?.call(
           TranslationProgress(part: i + 1, totalParts: parts.length, paragraphs: [...out, ...toParagraphs(partial)]),
         );
@@ -137,15 +137,20 @@ class CodexHostTranslator implements ChapterTranslator {
     return req.close();
   }
 
-  /// Gửi một lượt dịch, trả về toàn bộ văn bản; [onPartial] nhận bản đang viết.
-  Future<String> _request(String text, void Function(String) onPartial, bool Function()? isCancelled) async {
+  /// Gửi một lượt dịch ([body] của `POST /api/translate`), trả về toàn bộ văn bản;
+  /// [onPartial] nhận bản đang viết.
+  Future<String> request(
+    Map<String, Object?> body,
+    void Function(String) onPartial, [
+    bool Function()? isCancelled,
+  ]) async {
     final client = HttpClient()..connectionTimeout = _connectTimeout;
     // Huỷ giữa chừng: đóng kết nối, host thấy client ngắt sẽ dừng Codex.
     final watch = Timer.periodic(const Duration(milliseconds: 400), (_) {
       if (isCancelled?.call() ?? false) client.close(force: true);
     });
     try {
-      final res = await _post(client, {'text': text});
+      final res = await _post(client, body);
       if (res.statusCode != HttpStatus.ok) throw await _httpError(res);
 
       final buffer = StringBuffer();

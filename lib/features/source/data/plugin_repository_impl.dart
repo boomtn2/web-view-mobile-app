@@ -59,17 +59,18 @@ class PluginRepositoryImpl implements PluginRepository {
     await _loadRepos();
     await _reload();
 
+    // .seeded: id các plugin đi kèm app đã từng được cài sẵn. Plugin đi kèm mới
+    // (app bản sau mới có) thì cài; plugin người dùng đã gỡ thì không cài lại.
     final seeded = File(_path('.seeded'));
-    final firstRun = !await seeded.exists();
+    final offered = await _readSeeded(seeded);
     var changed = false;
     try {
       final index = await fetchRepo(PluginRepository.builtinRepo);
       for (final e in index.entries) {
         final installed = _plugins.where((p) => p.manifest.id == e.id).firstOrNull;
-        // Lần đầu: cài hết. Về sau: plugin cài từ bản đi kèm app thì tự nâng
-        // cấp khi app mang bản mới hơn (plugin người dùng gỡ thì không cài lại).
+        // Plugin cài từ bản đi kèm app thì tự nâng cấp khi app mang bản mới hơn.
         final upgrade = installed != null && installed.installedFrom == e.url && e.version > installed.manifest.version;
-        if ((firstRun && installed == null) || upgrade) {
+        if ((installed == null && !offered.contains(e.id)) || upgrade) {
           try {
             await _install(e.url);
             changed = true;
@@ -77,12 +78,23 @@ class PluginRepositoryImpl implements PluginRepository {
             debugPrint('Không cài được plugin có sẵn "${e.id}": $err');
           }
         }
+        offered.add(e.id);
       }
+      await seeded.writeAsString(jsonEncode(offered.toList()));
     } catch (e) {
       debugPrint('Không cài được plugin có sẵn: $e');
     }
-    if (firstRun) await seeded.writeAsString('1');
     if (changed) await _reload();
+  }
+
+  /// Id đã cài sẵn. Bản cũ ghi "1": khi đó app mới đi kèm wikicv, novel543.
+  static Future<Set<String>> _readSeeded(File f) async {
+    if (!await f.exists()) return {};
+    try {
+      final j = jsonDecode(await f.readAsString());
+      if (j is List) return {for (final x in j) '$x'};
+    } catch (_) {}
+    return {'wikicv', 'novel543'};
   }
 
   /// Dùng trong test: đặt sẵn danh sách plugin, không đụng tới ổ đĩa.

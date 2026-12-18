@@ -4,3 +4,14 @@
 -keep class com.tom_roush.pdfbox.** { *; }
 -keep class com.tom_roush.fontbox.** { *; }
 -keep class com.tom_roush.harmony.** { *; }
+
+# ML Kit nhận diện chữ (dịch truyện tranh): plugin tham chiếu cả bộ chữ Devanagari mà app
+# không đóng gói (chỉ Trung / Nhật / Hàn / Latin).
+-dontwarn com.google.mlkit.vision.text.devanagari.**
+# ML Kit đăng ký thành phần bằng reflection: R8 đổi tên thì nhận diện chữ báo NullPointerException.
+-keep class com.google.mlkit.** { *; }
+-keep class com.google.android.gms.internal.mlkit_vision_text_common.** { *; }
+-keep class com.google.android.gms.internal.mlkit_vision_common.** { *; }
+-keep class com.google.android.gms.internal.mlkit_vision_text_bundled_common.** { *; }
+-keep class com.google_mlkit_text_recognition.** { *; }
+-keep class com.google_mlkit_commons.** { *; }

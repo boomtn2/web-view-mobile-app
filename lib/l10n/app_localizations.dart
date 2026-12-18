@@ -2524,6 +2524,42 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Đã xoá ebook.'**
   String get ebookDeleted;
+
+  /// No description provided for @comicScanning.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang đọc chữ trên ảnh {done}/{total}'**
+  String comicScanning(int done, int total);
+
+  /// No description provided for @comicTranslating.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang dịch {done}/{total} khung chữ'**
+  String comicTranslating(int done, int total);
+
+  /// No description provided for @comicNeedsCodex.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dịch truyện tranh cần Codex Host (đọc lại chữ từ ảnh). Hãy chọn máy dịch Codex Host.'**
+  String get comicNeedsCodex;
+
+  /// No description provided for @comicShowOriginal.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem ảnh gốc'**
+  String get comicShowOriginal;
+
+  /// No description provided for @comicShowTranslation.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xem bản dịch'**
+  String get comicShowTranslation;
+
+  /// No description provided for @comicNoListen.
+  ///
+  /// In vi, this message translates to:
+  /// **'Truyện tranh không có chữ để nghe.'**
+  String get comicNoListen;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

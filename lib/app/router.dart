@@ -7,6 +7,8 @@ import '../core/widgets/paper/paper.dart';
 import '../features/book_detail/presentation/book_detail_cubit.dart';
 import '../features/book_detail/presentation/book_detail_page.dart';
 import '../features/browser/presentation/browser_page.dart';
+import '../features/comic/data/comic_translator.dart';
+import '../features/comic/presentation/comic_translate_cubit.dart';
 import '../features/explore/presentation/book_list_view.dart';
 import '../features/explore/presentation/explore_page.dart';
 import '../features/explore/presentation/filter_search_page.dart';
@@ -120,6 +122,12 @@ GoRouter createRouter() => GoRouter(
                   enabled: settings.state.translate,
                 );
               },
+            ),
+            BlocProvider(
+              create: (context) => ComicTranslateCubit(
+                ComicTranslator.instance,
+                enabled: context.read<ReaderSettingsCubit>().state.translate,
+              ),
             ),
           ],
           child: const ReaderPage(),

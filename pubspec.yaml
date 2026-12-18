@@ -54,6 +54,7 @@ dependencies:
   file_picker: ^13.6.3
   charset: ^2.0.1
   read_pdf_text: ^0.3.1
+  google_mlkit_text_recognition: ^1.0.3
 
 dev_dependencies:
   flutter_test:
@@ -85,6 +86,7 @@ flutter:
     - plugins/
     - plugins/wikicv/
     - plugins/novel543/
+    - plugins/twmanga/
     # Giọng đọc tiếng Việt sherpa-onnx có sẵn trong app: Piper cộng đồng Hoài My, Nam Minh (int8).
     - assets/tts/piper-hoaimy-int8/
     - assets/tts/piper-namminh-int8/

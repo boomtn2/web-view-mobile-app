@@ -20,6 +20,9 @@ class DiskCache {
   /// Ảnh bìa: hiếm khi đổi, giữ 30 ngày.
   static final DiskCache images = DiskCache._('images', const Duration(days: 30), 'img');
 
+  /// Dịch truyện tranh: chữ nhận diện trên ảnh, bản dịch, bảng tên riêng của truyện. Giữ 30 ngày.
+  static final DiskCache comic = DiskCache._('comic', const Duration(days: 30), 'json');
+
   final String namespace;
   final Duration maxAge;
   final String _ext;

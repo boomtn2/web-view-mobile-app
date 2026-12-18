@@ -15,7 +15,7 @@ abstract final class CacheMaintenance {
 
   static Future<void> run() async {
     try {
-      await Future.wait([DiskCache.data.prune(), DiskCache.images.prune(), _clearWebViewCacheDaily()]);
+      await Future.wait([DiskCache.data.prune(), DiskCache.images.prune(), DiskCache.comic.prune(), _clearWebViewCacheDaily()]);
     } catch (e) {
       debugPrint('Dọn cache lỗi: $e');
     }
