@@ -197,6 +197,8 @@ class SherpaTts {
         p = _active = ready;
       } else {
         p = _active ??= _newPlayerWithState();
+        if (p.playing) await p.pause();
+        if (gen != _gen) return;
         await p.setFilePath(path);
         if (gen != _gen) return;
       }
@@ -241,6 +243,10 @@ class SherpaTts {
     if (path == null || !stillNext()) return;
     final s = _standby ??= _newPlayerWithState();
     try {
+      // just_audio: trình phát đang ở chế độ "phát" thì nạp file xong là phát luôn — phải dừng
+      // trước, không thì mẩu nạp sẵn đọc chồng lên mẩu đang phát.
+      if (s.playing) await s.pause();
+      if (!stillNext() || !identical(_standby, s)) return;
       await s.setFilePath(path);
     } catch (e) {
       debugPrint('SherpaTts preload: $e');
@@ -253,6 +259,9 @@ class SherpaTts {
     final p = _newPlayer();
     _stateSubs.add(
       p.processingStateStream.listen((s) {
+        // Phát xong một mẩu, just_audio vẫn để `playing = true` (luồng âm thanh còn mở):
+        // tạm dừng để nhả luồng và để lần nạp file sau không tự phát.
+        if (s == ProcessingState.completed && p.playing) unawaited(p.pause().catchError((Object _) {}));
         final c = _current;
         if (s == ProcessingState.completed &&
             identical(p, _active) &&

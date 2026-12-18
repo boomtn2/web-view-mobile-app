@@ -12,8 +12,11 @@ import 'package:webview/features/tts/data/tts_engine.dart';
 import 'package:webview/l10n/l10n.dart';
 
 /// Các trình phát giả của một [SherpaTts] (nó dùng hai cái: một phát, một nạp
-/// sẵn mẩu sau). Ghi lại file theo thứ tự thực sự được phát; test gọi
+/// sẵn mẩu sau). Ghi lại file theo thứ tự thực sự phát ra tiếng; test gọi
 /// [complete] khi trình phát đang phát "phát xong".
+///
+/// Giống just_audio thật: phát xong một file thì `playing` vẫn là true, và nạp
+/// file mới khi `playing` là true thì phát luôn.
 class _Players {
   final all = <_FakePlayer>[];
 
@@ -21,13 +24,26 @@ class _Players {
   final played = <String>[];
   _FakePlayer? playing;
 
+  /// Số lần một mẩu bắt đầu kêu khi mẩu khác còn đang kêu.
+  int overlaps = 0;
+
   AudioPlayer create() {
     final p = _FakePlayer(this);
     all.add(p);
     return p;
   }
 
-  void complete() => playing!._state.add(ProcessingState.completed);
+  void complete() {
+    final p = playing!;
+    p._ended = true;
+    p._state.add(ProcessingState.completed);
+  }
+
+  void _sound(_FakePlayer p) {
+    if (all.any((o) => !identical(o, p) && o._audible)) overlaps++;
+    played.add(p._file!);
+    playing = p;
+  }
 }
 
 class _FakePlayer extends Fake implements AudioPlayer {
@@ -37,6 +53,13 @@ class _FakePlayer extends Fake implements AudioPlayer {
   final _state = StreamController<ProcessingState>.broadcast();
   String? _file;
   int loads = 0;
+  bool _playing = false;
+  bool _ended = false;
+
+  bool get _audible => _playing && !_ended && _file != null;
+
+  @override
+  bool get playing => _playing;
 
   @override
   Stream<ProcessingState> get processingStateStream => _state.stream;
@@ -44,19 +67,28 @@ class _FakePlayer extends Fake implements AudioPlayer {
   @override
   Future<Duration?> setFilePath(String filePath, {Duration? initialPosition, bool preload = true, dynamic tag}) async {
     _file = filePath;
+    _ended = false;
     loads++;
     _state.add(ProcessingState.ready);
+    if (_playing) _owner._sound(this);
     return const Duration(seconds: 2);
   }
 
   @override
   Future<void> play() async {
-    _owner.played.add(_file!);
-    _owner.playing = this;
+    _playing = true;
+    _ended = false;
+    _owner._sound(this);
   }
 
   @override
-  Future<void> stop() async => _state.add(ProcessingState.idle);
+  Future<void> pause() async => _playing = false;
+
+  @override
+  Future<void> stop() async {
+    _playing = false;
+    _state.add(ProcessingState.idle);
+  }
 
   @override
   Future<void> dispose() async {}
@@ -217,6 +249,8 @@ void main() {
     await _settle();
     expect(played(), ['một', 'hai', 'ba']);
     expect(done, 2);
+    expect(player.overlaps, 0, reason: 'không lúc nào hai mẩu cùng kêu');
+    expect(player.all.where((p) => p._audible), [player.playing], reason: 'trình phát đã xong mẩu thì dừng hẳn');
   });
 
   test('dừng thì bỏ hàng đợi cũ, kể cả mẩu đang tổng hợp dở', () async {
