@@ -141,6 +141,9 @@ class TtsPlayer extends Cubit<TtsState> {
   Future<_Prepared>? _next;
   String? _nextUrl;
 
+  /// Đang dừng đọc để áp giọng / tốc độ mới, xong sẽ đọc tiếp.
+  bool _reapplying = false;
+
   AudioSession? _session;
   bool _resumeAfterInterruption = false;
   final _subs = <StreamSubscription<Object?>>[];
@@ -290,15 +293,29 @@ class TtsPlayer extends Cubit<TtsState> {
     _store.savePrefs(p);
     emit(state.copyWith(prefs: p));
     if (!reapply || state.chapter == null) return;
+    // Đang đọc: dừng hẳn trước khi đổi giọng. Nạp giọng mới mất vài giây; nếu vẫn để
+    // "đang phát" thì giọng cũ đọc xong mẩu nào lại được nạp tiếp mẩu sau, và hai giọng
+    // đọc chồng lên nhau.
+    final resume = state.playing || (_reapplying && state.status == TtsStatus.loading);
+    if (resume) {
+      _gen++;
+      _watchdog?.cancel();
+      _reapplying = true;
+      await _engine.stop();
+      if (isClosed) return;
+      emit(state.copyWith(status: TtsStatus.loading));
+    }
+    final gen = _gen;
     await _configure();
-    // Đọc lại mẩu hiện tại để nghe ngay tốc độ / giọng mới.
-    if (state.playing) await _speakFrom(state.index);
+    // Đọc lại mẩu hiện tại để nghe ngay tốc độ / giọng mới (trừ khi đã có lệnh khác chen vào).
+    if (resume && gen == _gen && !isClosed && state.status == TtsStatus.loading) await _speakFrom(state.index);
   }
 
   // --- Hàng đợi --------------------------------------------------------------
 
   Future<void> _speakFrom(int i) async {
     final gen = ++_gen;
+    _reapplying = false;
     _watchdog?.cancel();
     await _engine.stop();
     _ignoreDoneUntil = DateTime.now().add(const Duration(milliseconds: 150));

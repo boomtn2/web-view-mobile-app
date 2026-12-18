@@ -153,8 +153,10 @@ class TtsEngine {
   }
 
   Future<String?> _configureSherpa(String id, double speed) async {
-    if (!_useSherpa) await _stopSystem();
+    // Bật cờ trước khi dừng: giọng máy báo "đọc xong" trong lúc dừng thì không còn được tính.
+    final wasSystem = !_useSherpa;
     _useSherpa = true;
+    if (wasSystem) await _stopSystem();
     try {
       await _sherpa.use(id, speed: speed);
     } catch (e) {
