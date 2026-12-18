@@ -1102,5 +1102,7 @@
   "comicNeedsCodex": "Dịch truyện tranh cần Codex Host (đọc lại chữ từ ảnh). Hãy chọn máy dịch Codex Host.",
   "comicShowOriginal": "Xem ảnh gốc",
   "comicShowTranslation": "Xem bản dịch",
-  "comicNoListen": "Truyện tranh không có chữ để nghe."
+  "comicNoListen": "Truyện tranh không có chữ để nghe.",
+  "comicTranslatePage": "Dịch ảnh truyện tranh trên trang",
+  "comicNoImages": "Không thấy ảnh truyện tranh trên trang này."
 }

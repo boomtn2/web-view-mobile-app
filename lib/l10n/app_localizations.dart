@@ -2560,6 +2560,18 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Truyện tranh không có chữ để nghe.'**
   String get comicNoListen;
+
+  /// No description provided for @comicTranslatePage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dịch ảnh truyện tranh trên trang'**
+  String get comicTranslatePage;
+
+  /// No description provided for @comicNoImages.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không thấy ảnh truyện tranh trên trang này.'**
+  String get comicNoImages;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

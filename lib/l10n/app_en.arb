@@ -411,5 +411,7 @@
   "comicNeedsCodex": "Comic translation needs Codex Host (it re-reads text from images). Choose Codex Host as the translator.",
   "comicShowOriginal": "Show original",
   "comicShowTranslation": "Show translation",
-  "comicNoListen": "Comics have no text to listen to."
+  "comicNoListen": "Comics have no text to listen to.",
+  "comicTranslatePage": "Translate comic images on this page",
+  "comicNoImages": "No comic images found on this page."
 }

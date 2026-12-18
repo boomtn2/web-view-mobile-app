@@ -1504,4 +1504,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get comicNoListen => 'Comics have no text to listen to.';
+
+  @override
+  String get comicTranslatePage => 'Translate comic images on this page';
+
+  @override
+  String get comicNoImages => 'No comic images found on this page.';
 }

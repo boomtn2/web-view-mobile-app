@@ -1456,4 +1456,10 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get comicNoListen => 'Truyện tranh không có chữ để nghe.';
+
+  @override
+  String get comicTranslatePage => 'Dịch ảnh truyện tranh trên trang';
+
+  @override
+  String get comicNoImages => 'Không thấy ảnh truyện tranh trên trang này.';
 }

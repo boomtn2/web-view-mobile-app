@@ -11,6 +11,14 @@ import '../../../core/webview/web_error.dart';
 import '../../../core/webview/webview_engine.dart';
 import '../../../core/widgets/paper/paper.dart';
 import '../../../l10n/l10n.dart';
+import '../../comic/data/comic_translator.dart';
+import '../../comic/domain/comic_text.dart';
+import '../../comic/presentation/comic_translate_cubit.dart';
+import '../../comic/presentation/comic_view.dart';
+import '../../comic/presentation/web_comic_overlay.dart';
+import '../../source/domain/book.dart';
+import '../../source/domain/novel_source.dart';
+import '../../source/domain/plugin_repository.dart';
 import '../domain/google_sign_in.dart';
 import 'browser_widgets.dart';
 
@@ -77,7 +85,109 @@ class _BrowserPageState extends State<BrowserPage> {
   void dispose() {
     _slowTimer?.cancel();
     _progress.dispose();
+    _comicSub?.cancel();
+    _comicRescan?.cancel();
+    _comic?.close();
     super.dispose();
+  }
+
+  // --------------------------------------------------------------------------
+  // Dịch truyện tranh trên trang
+
+  ComicTranslateCubit? _comic;
+  StreamSubscription<ComicTranslateState>? _comicSub;
+  bool _comicOn = false;
+
+  /// Trang tải thêm ảnh khi cuộn (lười tải / cuộn vô tận): dịch xong thì xem lại
+  /// có ảnh mới không để dịch tiếp.
+  Timer? _comicRescan;
+
+  /// URL ảnh → id các thẻ <img> mang ảnh đó; trang đã phủ (để chỉ phủ lại trang vừa đổi).
+  final _comicIds = <String, List<String>>{};
+  final _comicApplied = <String, ComicPageText>{};
+
+  Future<void> _toggleComic() async {
+    final c = _controller;
+    if (c == null) return;
+    if (_comicOn) return _stopComic(c);
+    final overlay = WebComicOverlay(c);
+    final found = await overlay.collect();
+    if (!mounted) return;
+    if (found.images.isEmpty) return _notify(context.l10n.comicNoImages);
+    final cubit = _comic ??= ComicTranslateCubit(ComicTranslator.instance);
+    _comicIds.clear();
+    _comicApplied.clear();
+    await _comicSub?.cancel();
+    _comicSub = cubit.stream.listen((s) => _applyComic(overlay, s));
+    setState(() => _comicOn = true);
+    _translateComic(found.images, found.lang);
+    _comicRescan?.cancel();
+    _comicRescan = Timer.periodic(const Duration(seconds: 3), (_) async {
+      if (!_comicOn || cubit.state.running || cubit.state.error != null) return;
+      final more = await overlay.collect();
+      if (mounted && _comicOn && more.images.any((i) => !(_comicIds[i.url]?.contains(i.id) ?? false))) {
+        _translateComic(more.images, more.lang);
+      }
+    });
+  }
+
+  /// Dịch các ảnh [images] (ảnh đã dịch thì lấy lại từ bộ đệm, không dịch lại).
+  void _translateComic(List<WebComicImage> images, String lang) {
+    final cubit = _comic;
+    if (cubit == null) return;
+    for (final img in images) {
+      final ids = _comicIds.putIfAbsent(img.url, () => []);
+      if (!ids.contains(img.id)) {
+        ids.add(img.id);
+        _comicApplied.remove(img.url); // thẻ mới mang ảnh cũ: phủ lại
+      }
+    }
+    final pageUrl = _url?.toString() ?? widget.url;
+    unawaited(
+      cubit.translate(
+        ChapterContent(
+          url: pageUrl,
+          bookTitle: _url?.host ?? '',
+          title: _pageTitle ?? '',
+          paragraphs: const [],
+          images: _comicIds.keys.toList(),
+        ),
+        _comicLanguage(lang, pageUrl),
+        book: _url?.host,
+      ),
+    );
+  }
+
+  /// Ngôn ngữ chữ trên ảnh: theo `<html lang>`, không có thì theo plugin của
+  /// trang (nếu có), mặc định tiếng Trung (phần lớn truyện tranh raw).
+  String _comicLanguage(String htmlLang, String pageUrl) {
+    final l = htmlLang.toLowerCase();
+    for (final code in const ['zh', 'ja', 'ko', 'en']) {
+      if (l.startsWith(code)) return code;
+    }
+    final source = context.read<PluginRepository>().sourceForUrl(pageUrl);
+    return source is MissingSource ? 'zh' : source.languageOf(pageUrl);
+  }
+
+  void _applyComic(WebComicOverlay overlay, ComicTranslateState s) {
+    if (!_comicOn) return;
+    unawaited(overlay.setHidden(s.showOriginal));
+    for (final e in s.pages.entries) {
+      if (identical(_comicApplied[e.key], e.value)) continue;
+      _comicApplied[e.key] = e.value;
+      for (final id in _comicIds[e.key] ?? const <String>[]) {
+        unawaited(overlay.apply(id, e.value));
+      }
+    }
+  }
+
+  Future<void> _stopComic(InAppWebViewController? c) async {
+    _comicRescan?.cancel();
+    _comic?.reset();
+    await _comicSub?.cancel();
+    _comicSub = null;
+    if (mounted) setState(() => _comicOn = false);
+    if (c != null) await WebComicOverlay(c).clear();
   }
 
   // --------------------------------------------------------------------------
@@ -127,6 +237,8 @@ class _BrowserPageState extends State<BrowserPage> {
 
   void _onLoadStart(InAppWebViewController c, WebUri? url) {
     _requestedUrl = url?.toString();
+    // Sang trang khác: lớp phủ cũ mất theo trang, bấm Dịch lại để dịch trang mới.
+    if (_comicOn) unawaited(_stopComic(null));
     _progress.value = 0.05;
     _slowTimer?.cancel();
     _slowTimer = Timer(_slowAfter, () {
@@ -416,7 +528,15 @@ class _BrowserPageState extends State<BrowserPage> {
             title: error == null && (_pageTitle?.trim().isNotEmpty ?? false) ? _pageTitle! : widget.title,
             url: url,
           ),
-          actions: [TextButton(onPressed: _done, child: Text(context.l10n.done))],
+          actions: [
+            IconButton(
+              tooltip: _comicOn ? context.l10n.translateOff : context.l10n.comicTranslatePage,
+              isSelected: _comicOn,
+              icon: const Icon(Icons.translate),
+              onPressed: _toggleComic,
+            ),
+            TextButton(onPressed: _done, child: Text(context.l10n.done)),
+          ],
           bottom: PreferredSize(
             preferredSize: const Size.fromHeight(3),
             child: ValueListenableBuilder<double>(
@@ -471,6 +591,17 @@ class _BrowserPageState extends State<BrowserPage> {
                       error: error,
                       onRetry: error.canRetry ? _retry : null,
                       onBack: _canBack && !_dead ? _back : null,
+                    ),
+                  if (_comic case final comic?)
+                    BlocProvider.value(
+                      value: comic,
+                      child: ComicTranslateStatus(
+                        onRetry: () async {
+                          await _stopComic(_controller);
+                          await _toggleComic();
+                        },
+                        onTurnOff: () => _stopComic(_controller),
+                      ),
                     ),
                   if (_slow && error == null)
                     Positioned(
