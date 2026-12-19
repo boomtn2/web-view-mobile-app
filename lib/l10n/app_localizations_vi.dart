@@ -10,6 +10,65 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String comicVisualNotice(String provider) {
+    return 'Gửi ảnh thu nhỏ và lời thoại đến $provider để kể lại cảnh và nhân vật. Bản review được lưu trên máy.';
+  }
+
+  @override
+  String get comicNoScenes => 'Không tìm thấy cảnh có nhân vật để minh hoạ.';
+
+  @override
+  String get comicSelectScenes => 'AI sẽ chọn cảnh có nhân vật, ghép những mảnh tranh liền nhau và cuộn theo lời kể.';
+
+  @override
+  String get miraiSettings => 'Cài đặt Mirai API';
+
+  @override
+  String get engineMiraiDesc =>
+      'Gửi nội dung tới Mirai API. Truyện tranh cần model hỗ trợ ảnh. Để trống model ảnh để dùng chung model văn bản.';
+
+  @override
+  String get miraiMissing => 'Nhập API key và tên model Mirai.';
+
+  @override
+  String get miraiAuth => 'Mirai từ chối truy cập. Kiểm tra khóa và quyền sử dụng model.';
+
+  @override
+  String miraiHttp(int status) {
+    return 'Mirai trả về HTTP $status. Kiểm tra model, hạn mức và hỗ trợ ảnh.';
+  }
+
+  @override
+  String get miraiConnection => 'Không thể kết nối với Mirai API.';
+
+  @override
+  String get miraiInvalid => 'Phản hồi Mirai không hợp lệ hoặc không có nội dung.';
+
+  @override
+  String get miraiStorage => 'Không thể lưu cấu hình bảo mật trên thiết bị.';
+
+  @override
+  String get miraiSaved => 'Giữ nguyên khóa đã lưu';
+
+  @override
+  String get miraiModels => 'Tải danh sách model';
+
+  @override
+  String get miraiModel => 'Model văn bản';
+
+  @override
+  String get miraiVision => 'Model ảnh (tuỳ chọn)';
+
+  @override
+  String get miraiRemove => 'Xoá khóa và cấu hình Mirai?';
+
+  @override
+  String get miraiTruncated => 'Mirai đã cắt ngắn kết quả. Hãy chọn model có giới hạn đầu ra lớn hơn.';
+
+  @override
+  String get sendingToMirai => 'Đang gửi đến Mirai…';
+
+  @override
   String get comicRecap => 'Review';
 
   @override
@@ -21,7 +80,9 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get comicPrepare => 'Nhận diện và dịch với Codex Host';
+  String comicPrepare(String provider) {
+    return 'Nhận diện và dịch với $provider';
+  }
 
   @override
   String get reviewInvalid => 'Không ghép được lời kể với khung thoại. Vui lòng thử lại.';
@@ -39,14 +100,17 @@ class AppLocalizationsVi extends AppLocalizations {
   String get reviewNeedsText => 'Chưa có nội dung chữ. Với truyện tranh, hãy dịch hết chương trước.';
 
   @override
-  String get reviewNeedsVietnamese => 'Hãy dịch chương sang tiếng Việt hoặc tạo bản tóm tắt bằng Codex Host.';
+  String reviewNeedsVietnamese(String provider) {
+    return 'Hãy dịch chương sang tiếng Việt hoặc tạo bản tóm tắt bằng $provider.';
+  }
 
   @override
   String get reviewGenerate => 'Tạo và nghe tóm tắt';
 
   @override
-  String get reviewHostNotice =>
-      'Gửi nội dung chữ của chương đến Codex Host. Bản tóm tắt được lưu trên máy và đọc bằng giọng Việt ngoại tuyến.';
+  String reviewHostNotice(String provider) {
+    return 'Gửi nội dung chữ của chương đến $provider. Bản tóm tắt được lưu trên máy và đọc bằng giọng Việt ngoại tuyến.';
+  }
 
   @override
   String get tabComics => 'Dịch tranh';
@@ -1525,7 +1589,7 @@ class AppLocalizationsVi extends AppLocalizations {
   }
 
   @override
-  String get comicNeedsCodex => 'Dịch truyện tranh cần Codex Host (đọc lại chữ từ ảnh). Hãy chọn máy dịch Codex Host.';
+  String get comicNeedsCodex => 'Hãy chọn Mirai API hoặc Codex Host để dịch truyện tranh.';
 
   @override
   String get comicShowOriginal => 'Xem ảnh gốc';

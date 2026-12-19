@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../l10n/l10n.dart';
 import '../../source/domain/book.dart';
+import '../../translate/data/api_translator.dart';
 import '../../translate/data/translator.dart';
 import '../data/comic_archive.dart';
 import '../data/comic_translator.dart';
@@ -70,13 +71,16 @@ class ComicTranslateState {
 /// các lượt dịch (lượt đầu nhỏ để trang đầu có bản dịch nhanh). Bản dịch hiện
 /// dần lên từng khung khi Codex viết tới.
 class ComicTranslateCubit extends Cubit<ComicTranslateState> {
-  ComicTranslateCubit(this._translator, {bool enabled = false}) : super(ComicTranslateState(enabled: enabled));
+  ComicTranslateCubit(this._translator, {this.api, bool enabled = false})
+    : super(ComicTranslateState(enabled: enabled));
 
   ComicTranslateCubit.offline(ComicArchive archive)
-    : _translator = ComicTranslator.instance,
+    : api = null,
+      _translator = ComicTranslator.instance,
       super(ComicTranslateState(enabled: true, chapterUrl: archive.chapter.url, pages: archive.pages));
 
   final ComicTranslator _translator;
+  final ApiTranslator Function()? api;
 
   /// Tăng mỗi lần bắt đầu / huỷ: lượt cũ thấy khác số thì tự dừng.
   int _gen = 0;
@@ -102,6 +106,7 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
   /// Dịch [chapter] ([language]: ngôn ngữ gốc của nguồn). [book]: khoá bảng tên riêng.
   /// [force]: đọc và dịch lại từ đầu, bỏ kết quả đã lưu.
   Future<void> translate(ChapterContent chapter, String language, {String? book, bool force = false}) async {
+    final provider = api?.call();
     final gen = ++_gen;
     bool stale() => gen != _gen || isClosed;
     final images = chapter.images;
@@ -175,6 +180,7 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
         final reply = await _translator.translateBatch(
           batch,
           sourceLanguage: language,
+          api: provider,
           crops: crops,
           glossary: glossary,
           onPartial: apply,

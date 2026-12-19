@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/storage/app_storage.dart';
 import '../../../l10n/l10n.dart';
+import 'api_translator.dart';
 import 'translator.dart';
 
 /// Địa chỉ và mã truy cập của Codex Host (dự án `codex-host`).
@@ -48,20 +49,14 @@ class CodexHostConfig {
 
 /// Dịch chương qua Codex Host: `POST /api/translate`, nhận NDJSON từng dòng
 /// (`{"t":"delta","d":...}` … `{"t":"done","text":...}`).
-class CodexHostTranslator implements ChapterTranslator {
+class CodexHostTranslator extends ApiTranslator {
   CodexHostTranslator._();
 
   static final CodexHostTranslator instance = CodexHostTranslator._();
 
-  /// Codex nhận ngữ cảnh dài; chỉ chia khi chương rất dài để mỗi lượt không
-  /// chạy quá lâu. Chữ Hán dịch ra dài hơn nên mỗi lượt ít hơn.
-  static const Map<String, int> maxCharsPerPart = {'vi': 12000, 'zh': 6000, 'en': 12000};
   static const Duration _connectTimeout = Duration(seconds: 8);
 
   final ValueNotifier<CodexHostConfig> config = ValueNotifier(CodexHostConfig.defaults);
-  final Map<String, List<String>> _cache = {};
-  final Map<String, Future<List<String>>> _inflight = {};
-
   static Future<File> _file() async => File(AppStorage.join((await AppStorage.root()).path, 'codex_host.json'));
 
   Future<void> load() async {
@@ -72,50 +67,6 @@ class CodexHostTranslator implements ChapterTranslator {
   Future<void> save(CodexHostConfig value) async {
     config.value = value;
     await AppStorage.writeJson(await _file(), value.toJson());
-  }
-
-  @override
-  List<String>? cached(String chapterUrl) => _cache[chapterUrl];
-
-  @override
-  void forget(String chapterUrl) => _cache.remove(chapterUrl);
-
-  @override
-  Future<List<String>> translateChapter(
-    String chapterUrl,
-    List<String> paragraphs, {
-    String language = 'vi',
-    void Function(TranslationProgress)? onProgress,
-    bool Function()? isCancelled,
-  }) {
-    final done = _cache[chapterUrl];
-    if (done != null) return Future.value(done);
-    return _inflight[chapterUrl] ??= _translate(paragraphs, language, onProgress, isCancelled)
-        .then((result) => _cache[chapterUrl] = result)
-        .whenComplete(() {
-          _inflight.remove(chapterUrl);
-        });
-  }
-
-  Future<List<String>> _translate(
-    List<String> paragraphs,
-    String language,
-    void Function(TranslationProgress)? onProgress,
-    bool Function()? isCancelled,
-  ) async {
-    final parts = splitIntoParts(paragraphs, maxCharsPerPart[language] ?? 12000);
-    final prompt = TranslatePrompts.forLanguage(language);
-    final out = <String>[];
-    for (var i = 0; i < parts.length; i++) {
-      final text = await request({'text': '$prompt\n\n${parts[i].join('\n\n')}'}, (partial) {
-        onProgress?.call(
-          TranslationProgress(part: i + 1, totalParts: parts.length, paragraphs: [...out, ...toParagraphs(partial)]),
-        );
-      }, isCancelled);
-      out.addAll(toParagraphs(text));
-      onProgress?.call(TranslationProgress(part: i + 1, totalParts: parts.length, paragraphs: List.of(out)));
-    }
-    return out;
   }
 
   Uri _endpoint(String path) {
@@ -139,6 +90,7 @@ class CodexHostTranslator implements ChapterTranslator {
 
   /// Gửi một lượt dịch ([body] của `POST /api/translate`), trả về toàn bộ văn bản;
   /// [onPartial] nhận bản đang viết.
+  @override
   Future<String> request(
     Map<String, Object?> body,
     void Function(String) onPartial, [

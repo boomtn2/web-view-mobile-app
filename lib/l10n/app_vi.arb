@@ -1,4 +1,57 @@
 {
+  "comicVisualNotice": "Gửi ảnh thu nhỏ và lời thoại đến {provider} để kể lại cảnh và nhân vật. Bản review được lưu trên máy.",
+  "comicNoScenes": "Không tìm thấy cảnh có nhân vật để minh hoạ.",
+  "comicSelectScenes": "AI sẽ chọn cảnh có nhân vật, ghép những mảnh tranh liền nhau và cuộn theo lời kể.",
+  "miraiSettings": "Cài đặt Mirai API",
+  "engineMiraiDesc": "Gửi nội dung tới Mirai API. Truyện tranh cần model hỗ trợ ảnh. Để trống model ảnh để dùng chung model văn bản.",
+  "miraiMissing": "Nhập API key và tên model Mirai.",
+  "miraiAuth": "Mirai từ chối truy cập. Kiểm tra khóa và quyền sử dụng model.",
+  "miraiHttp": "Mirai trả về HTTP {status}. Kiểm tra model, hạn mức và hỗ trợ ảnh.",
+  "miraiConnection": "Không thể kết nối với Mirai API.",
+  "miraiInvalid": "Phản hồi Mirai không hợp lệ hoặc không có nội dung.",
+  "miraiStorage": "Không thể lưu cấu hình bảo mật trên thiết bị.",
+  "miraiSaved": "Giữ nguyên khóa đã lưu",
+  "miraiModels": "Tải danh sách model",
+  "miraiModel": "Model văn bản",
+  "miraiVision": "Model ảnh (tuỳ chọn)",
+  "miraiRemove": "Xoá khóa và cấu hình Mirai?",
+  "miraiTruncated": "Mirai đã cắt ngắn kết quả. Hãy chọn model có giới hạn đầu ra lớn hơn.",
+  "sendingToMirai": "Đang gửi đến Mirai…",
+  "@miraiHttp": {
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "@comicVisualNotice": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "@comicPrepare": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "@reviewHostNotice": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
+  "@reviewNeedsVietnamese": {
+    "placeholders": {
+      "provider": {
+        "type": "String"
+      }
+    }
+  },
   "comicRecap": "Review",
   "comicDialogue": "Đọc thoại",
   "comicScenePage": "Trang {current} / {total}",
@@ -12,15 +65,15 @@
       }
     }
   },
-  "comicPrepare": "Nhận diện và dịch với Codex Host",
+  "comicPrepare": "Nhận diện và dịch với {provider}",
   "reviewInvalid": "Không ghép được lời kể với khung thoại. Vui lòng thử lại.",
   "chapterReview": "Review chương",
   "reviewNarration": "Tóm tắt bằng lời kể",
   "reviewHighlights": "Trích đoạn nổi bật",
   "reviewNeedsText": "Chưa có nội dung chữ. Với truyện tranh, hãy dịch hết chương trước.",
-  "reviewNeedsVietnamese": "Hãy dịch chương sang tiếng Việt hoặc tạo bản tóm tắt bằng Codex Host.",
+  "reviewNeedsVietnamese": "Hãy dịch chương sang tiếng Việt hoặc tạo bản tóm tắt bằng {provider}.",
   "reviewGenerate": "Tạo và nghe tóm tắt",
-  "reviewHostNotice": "Gửi nội dung chữ của chương đến Codex Host. Bản tóm tắt được lưu trên máy và đọc bằng giọng Việt ngoại tuyến.",
+  "reviewHostNotice": "Gửi nội dung chữ của chương đến {provider}. Bản tóm tắt được lưu trên máy và đọc bằng giọng Việt ngoại tuyến.",
   "tabComics": "Dịch tranh",
   "comicHistoryEmpty": "Chưa có truyện tranh đã dịch",
   "comicPageCount": "{count} trang",
@@ -1135,7 +1188,7 @@
       }
     }
   },
-  "comicNeedsCodex": "Dịch truyện tranh cần Codex Host (đọc lại chữ từ ảnh). Hãy chọn máy dịch Codex Host.",
+  "comicNeedsCodex": "Hãy chọn Mirai API hoặc Codex Host để dịch truyện tranh.",
   "comicShowOriginal": "Xem ảnh gốc",
   "comicShowTranslation": "Xem bản dịch",
   "comicNoListen": "Truyện tranh không có chữ để nghe.",

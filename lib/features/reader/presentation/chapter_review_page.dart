@@ -7,11 +7,12 @@ import '../../../core/widgets/book_cover.dart';
 import '../../../l10n/l10n.dart';
 import '../../audiobook/presentation/audio_book_player.dart';
 import '../../source/domain/book.dart';
-import '../../translate/data/codex_host_translator.dart';
+import '../../translate/data/mirai_translator.dart';
 import '../../tts/data/sherpa/sherpa_voices.dart';
 import '../../tts/domain/tts_text.dart';
 import '../../tts/presentation/tts_player.dart';
 import '../domain/chapter_review.dart';
+import 'reader_settings_cubit.dart';
 
 class ChapterReviewPage extends StatefulWidget {
   const ChapterReviewPage({
@@ -76,8 +77,10 @@ class _ChapterReviewPageState extends State<ChapterReviewPage> {
     });
     try {
       if (mine) await player.stop();
+      if (!mounted) return;
+      final provider = context.read<ReaderSettingsCubit>().state.translateEngine.api;
       final result = await review!.generate(
-        (prompt) => CodexHostTranslator.instance.request({'text': prompt}, (_) {}, () => !mounted),
+        (prompt) => provider.request({'text': prompt}, (_) {}, () => !mounted),
         () => !mounted,
       );
       if (!mounted) return;
@@ -139,6 +142,7 @@ class _ChapterReviewPageState extends State<ChapterReviewPage> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final providerName = context.select((ReaderSettingsCubit c) => c.state.translateEngine.apiName);
     final t = context.watch<TtsPlayer>().state;
     final active = mine;
     final loading = busy || active && t.status == TtsStatus.loading;
@@ -164,7 +168,7 @@ class _ChapterReviewPageState extends State<ChapterReviewPage> {
                           icon: const Icon(Icons.auto_awesome_outlined),
                           label: Text(l.reviewGenerate),
                         ),
-                        Text(l.reviewHostNotice, style: Theme.of(context).textTheme.bodySmall),
+                        Text(l.reviewHostNotice(providerName), style: Theme.of(context).textTheme.bodySmall),
                       ],
                       const SizedBox(height: 20),
                       if (lines.isNotEmpty) ...[
@@ -190,7 +194,9 @@ class _ChapterReviewPageState extends State<ChapterReviewPage> {
                             ),
                           ),
                       ] else if (!busy && error == null)
-                        Text(review?.source.isEmpty ?? true ? l.reviewNeedsText : l.reviewNeedsVietnamese),
+                        Text(
+                          review?.source.isEmpty ?? true ? l.reviewNeedsText : l.reviewNeedsVietnamese(providerName),
+                        ),
                       if (error != null) Text('$error', style: TextStyle(color: color.error)),
                       if (active && t.message != null) Text(t.message!, style: TextStyle(color: color.error)),
                     ],

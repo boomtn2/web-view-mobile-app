@@ -18,6 +18,7 @@ import 'features/source/data/local_demo_source.dart';
 import 'features/source/data/plugin_repository_impl.dart';
 import 'features/translate/data/chatgpt_translator.dart';
 import 'features/translate/data/codex_host_translator.dart';
+import 'features/translate/data/mirai_translator.dart';
 import 'features/tts/data/listen_store.dart';
 import 'l10n/l10n.dart';
 
@@ -36,7 +37,7 @@ Future<void> main() async {
   final listen = ListenStore();
   // Một phần khởi động lỗi (file hỏng, hết chỗ…) không được chặn cả app:
   // phần đó dùng giá trị mặc định, app vẫn mở.
-  final (_, _, settings, _, _, locale, themeMode, _) = await (
+  final (_, _, settings, _, _, locale, themeMode, _, _) = await (
     guardInit('plugins', plugins.init(), null),
     guardInit('library', library.init(), null),
     guardInit('reader settings', settingsRepository.load(), const ReaderSettings()),
@@ -44,6 +45,7 @@ Future<void> main() async {
     guardInit('listen', listen.init(), null),
     guardInit('locale', LocaleCubit.load(), null),
     guardInit('theme mode', ThemeModeCubit.load(), ThemeMode.system),
+    guardInit('mirai', MiraiTranslator.load(), null),
     guardInit('ebooks', LocalBookSource.instance.init(), null),
   ).wait;
   // Chuỗi cho phần chạy trước khi giao diện dựng xong (vd. kênh thông báo).

@@ -1,4 +1,4 @@
-/// Phần chung của các máy dịch chương (ChatGPT web, Codex Host).
+/// Phần chung của các máy dịch chương (ChatGPT web, Codex Host, Mirai API).
 library;
 
 class TranslateException implements Exception {
@@ -12,6 +12,7 @@ class TranslateException implements Exception {
 /// Máy dịch người dùng chọn.
 enum TranslateEngine {
   codex('Codex Host'),
+  mirai('Mirai API'),
   chatgpt('ChatGPT web');
 
   const TranslateEngine(this.label);

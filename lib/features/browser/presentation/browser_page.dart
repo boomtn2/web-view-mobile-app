@@ -16,9 +16,11 @@ import '../../comic/domain/comic_text.dart';
 import '../../comic/presentation/comic_translate_cubit.dart';
 import '../../comic/presentation/comic_view.dart';
 import '../../comic/presentation/web_comic_overlay.dart';
+import '../../reader/presentation/reader_settings_cubit.dart';
 import '../../source/domain/book.dart';
 import '../../source/domain/novel_source.dart';
 import '../../source/domain/plugin_repository.dart';
+import '../../translate/data/mirai_translator.dart';
 import '../domain/google_sign_in.dart';
 import 'browser_widgets.dart';
 
@@ -114,7 +116,11 @@ class _BrowserPageState extends State<BrowserPage> {
     final found = await overlay.collect();
     if (!mounted) return;
     if (found.images.isEmpty) return _notify(context.l10n.comicNoImages);
-    final cubit = _comic ??= ComicTranslateCubit(ComicTranslator.instance);
+    final settings = context.read<ReaderSettingsCubit>();
+    final cubit = _comic ??= ComicTranslateCubit(
+      ComicTranslator.instance,
+      api: () => settings.state.translateEngine.api,
+    );
     _comicIds.clear();
     _comicApplied.clear();
     await _comicSub?.cancel();

@@ -89,7 +89,11 @@ class ReaderTranslateStatus extends StatelessWidget {
       content = ReaderPill(
         icon: const SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2)),
         text: switch (p) {
-          null => engine == TranslateEngine.codex ? l10n.sendingToCodex : l10n.openingChatgpt,
+          null => switch (engine) {
+            TranslateEngine.mirai => l10n.sendingToMirai,
+            TranslateEngine.codex => l10n.sendingToCodex,
+            TranslateEngine.chatgpt => l10n.openingChatgpt,
+          },
           _ when p.totalParts > 1 => l10n.translatingPart(p.part, p.totalParts),
           _ => l10n.translating,
         },
@@ -134,9 +138,9 @@ class ReaderTranslateStatus extends StatelessWidget {
                   TextButton(
                     onPressed: () {
                       Navigator.pop(c);
-                      engine == TranslateEngine.codex ? onCodexSettings() : cubit.setPanelOpen(true);
+                      engine != TranslateEngine.chatgpt ? onCodexSettings() : cubit.setPanelOpen(true);
                     },
-                    child: Text(engine == TranslateEngine.codex ? l10n.settings : l10n.openChatgpt),
+                    child: Text(engine != TranslateEngine.chatgpt ? l10n.settings : l10n.openChatgpt),
                   ),
                   TextButton(
                     onPressed: () {

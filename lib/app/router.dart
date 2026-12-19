@@ -28,6 +28,7 @@ import '../features/source/presentation/plugins_cubit.dart';
 import '../features/source/presentation/plugins_page.dart';
 import '../features/translate/data/chatgpt_translator.dart';
 import '../features/translate/data/codex_host_translator.dart';
+import '../features/translate/data/mirai_translator.dart';
 import '../features/translate/data/translator.dart';
 import '../features/translate/presentation/translate_cubit.dart';
 import '../l10n/l10n.dart';
@@ -117,6 +118,7 @@ GoRouter createRouter() => GoRouter(
                 return TranslateCubit(
                   () => switch (settings.state.translateEngine) {
                     TranslateEngine.codex => codex,
+                    TranslateEngine.mirai => MiraiTranslator.current,
                     TranslateEngine.chatgpt => gpt,
                   },
                   enabled: settings.state.translate,
@@ -124,10 +126,14 @@ GoRouter createRouter() => GoRouter(
               },
             ),
             BlocProvider(
-              create: (context) => ComicTranslateCubit(
-                ComicTranslator.instance,
-                enabled: context.read<ReaderSettingsCubit>().state.translate,
-              ),
+              create: (context) {
+                final settings = context.read<ReaderSettingsCubit>();
+                return ComicTranslateCubit(
+                  ComicTranslator.instance,
+                  api: () => settings.state.translateEngine.api,
+                  enabled: settings.state.translate,
+                );
+              },
             ),
           ],
           child: const ReaderPage(),

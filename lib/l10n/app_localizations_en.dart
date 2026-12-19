@@ -10,6 +10,66 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String comicVisualNotice(String provider) {
+    return 'Sends resized pages and dialogue to $provider to describe scenes and characters. The recap is saved on this device.';
+  }
+
+  @override
+  String get comicNoScenes => 'No scenes with characters were found.';
+
+  @override
+  String get comicSelectScenes =>
+      'AI selects scenes with characters, joins split artwork and scrolls with the narration.';
+
+  @override
+  String get miraiSettings => 'Mirai API settings';
+
+  @override
+  String get engineMiraiDesc =>
+      'Sends content to Mirai API. Comics require an image-capable model. Leave the image model blank to use the text model for both.';
+
+  @override
+  String get miraiMissing => 'Enter the Mirai API key and model name.';
+
+  @override
+  String get miraiAuth => 'Mirai denied access. Check your API key and model permissions.';
+
+  @override
+  String miraiHttp(int status) {
+    return 'Mirai returned HTTP $status. Check the model, quota and image support.';
+  }
+
+  @override
+  String get miraiConnection => 'Could not connect to Mirai API.';
+
+  @override
+  String get miraiInvalid => 'Invalid or empty Mirai response.';
+
+  @override
+  String get miraiStorage => 'Could not save secure settings on this device.';
+
+  @override
+  String get miraiSaved => 'Keep saved key';
+
+  @override
+  String get miraiModels => 'Load models';
+
+  @override
+  String get miraiModel => 'Text model';
+
+  @override
+  String get miraiVision => 'Image model (optional)';
+
+  @override
+  String get miraiRemove => 'Delete Mirai key and settings?';
+
+  @override
+  String get miraiTruncated => 'Mirai truncated the response. Choose a model with a larger output limit.';
+
+  @override
+  String get sendingToMirai => 'Sending to Mirai…';
+
+  @override
   String get comicRecap => 'Recap';
 
   @override
@@ -21,7 +81,9 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get comicPrepare => 'Scan and translate with Codex Host';
+  String comicPrepare(String provider) {
+    return 'Scan and translate with $provider';
+  }
 
   @override
   String get reviewInvalid => 'Could not match narration to dialogue. Please try again.';
@@ -39,14 +101,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get reviewNeedsText => 'No text available. For comics, translate the entire chapter first.';
 
   @override
-  String get reviewNeedsVietnamese => 'Translate the chapter into Vietnamese or generate a summary with Codex Host.';
+  String reviewNeedsVietnamese(String provider) {
+    return 'Translate the chapter into Vietnamese or generate a summary with $provider.';
+  }
 
   @override
   String get reviewGenerate => 'Summarize and play';
 
   @override
-  String get reviewHostNotice =>
-      'Sends chapter text to Codex Host. The summary is saved on this device and read aloud using an offline Vietnamese voice.';
+  String reviewHostNotice(String provider) {
+    return 'Sends chapter text to $provider. The summary is saved on this device and read aloud using an offline Vietnamese voice.';
+  }
 
   @override
   String get tabComics => 'Comics';
@@ -1573,8 +1638,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get comicNeedsCodex =>
-      'Comic translation needs Codex Host (it re-reads text from images). Choose Codex Host as the translator.';
+  String get comicNeedsCodex => 'Select Mirai API or Codex Host to translate comics.';
 
   @override
   String get comicShowOriginal => 'Show original';

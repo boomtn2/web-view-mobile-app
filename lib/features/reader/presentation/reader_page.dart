@@ -16,6 +16,8 @@ import '../../comic/presentation/comic_view.dart';
 import '../../source/domain/book.dart';
 import '../../translate/data/translator.dart';
 import '../../translate/presentation/codex_host_dialog.dart';
+import '../../translate/presentation/engine_picker.dart';
+import '../../translate/presentation/mirai_dialog.dart';
 import '../../translate/presentation/translate_cubit.dart';
 import '../../tts/presentation/tts_player.dart';
 import '../../tts/presentation/tts_widgets.dart';
@@ -124,13 +126,13 @@ class _ReaderPageState extends State<ReaderPage> {
   }
 
   /// Dịch chương đang mở: truyện chữ qua [TranslateCubit], truyện tranh qua
-  /// [ComicTranslateCubit] (chỉ Codex Host, vì cần đọc lại chữ từ ảnh).
+  /// [ComicTranslateCubit] (cần model hỗ trợ ảnh).
   void _startTranslation(ChapterContent chapter) {
     if (!chapter.isComic) {
       _translate.translate(chapter, _reader.language);
       return;
     }
-    if (_settings.state.translateEngine != TranslateEngine.codex) {
+    if (_settings.state.translateEngine == TranslateEngine.chatgpt) {
       showToast(context, context.l10n.comicNeedsCodex);
       return;
     }
@@ -243,7 +245,7 @@ class _ReaderPageState extends State<ReaderPage> {
       case ReaderMenuAction.engine:
         _chooseEngine();
       case ReaderMenuAction.codex:
-        _openCodexSettings();
+        _openApiSettings();
       case ReaderMenuAction.panel:
         if (!_translate.state.enabled) _setTranslate(true);
         _translate.setPanelOpen(true);
@@ -383,34 +385,14 @@ class _ReaderPageState extends State<ReaderPage> {
   }
 
   Future<void> _chooseEngine() async {
-    final current = _settings.state.translateEngine;
-    final picked = await showDialog<TranslateEngine>(
-      context: context,
-      builder: (c) => SimpleDialog(
-        title: Text(context.l10n.translateEngine),
-        children: [
-          for (final e in TranslateEngine.values)
-            ListTile(
-              leading: Icon(e == current ? Icons.radio_button_checked : Icons.radio_button_unchecked),
-              title: Text(e.label),
-              subtitle: Text(switch (e) {
-                TranslateEngine.codex => context.l10n.engineCodexDesc,
-                TranslateEngine.chatgpt => context.l10n.engineChatgptDesc,
-              }),
-              onTap: () => Navigator.pop(c, e),
-            ),
-        ],
-      ),
-    );
-    if (picked == null || picked == current || !mounted) return;
-    _settings.update((s) => s.copyWith(translateEngine: picked));
-    if (picked == TranslateEngine.codex) await _openCodexSettings(retranslate: false);
-    _retranslateCurrent();
+    if (await showEnginePicker(context) && mounted) _retranslateCurrent();
   }
 
-  Future<void> _openCodexSettings({bool retranslate = true}) async {
-    final saved = await showCodexHostDialog(context);
-    if (saved == true && retranslate && mounted && _translate.state.enabled) {
+  Future<void> _openApiSettings() async {
+    final saved = _settings.state.translateEngine == TranslateEngine.mirai
+        ? await showMiraiDialog(context)
+        : await showCodexHostDialog(context);
+    if (saved == true && mounted && _translate.state.enabled) {
       _translate.reset();
       _retranslateCurrent();
     }
@@ -469,7 +451,7 @@ class _ReaderPageState extends State<ReaderPage> {
                     ),
                     const ReaderDimOverlay(),
                     const ReaderLoadingBar(),
-                    ReaderTranslateStatus(onCodexSettings: _openCodexSettings, onTurnOff: () => _setTranslate(false)),
+                    ReaderTranslateStatus(onCodexSettings: _openApiSettings, onTurnOff: () => _setTranslate(false)),
                     ComicTranslateStatus(onRetry: _retranslateCurrent, onTurnOff: () => _setTranslate(false)),
                     ValueListenableBuilder<bool>(
                       valueListenable: _menu,

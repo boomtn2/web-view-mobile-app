@@ -83,6 +83,8 @@ class TtsEngine {
   /// Giọng sherpa đang dùng, null nếu đang dùng giọng của máy.
   String? get activeSherpaVoice => _useSherpa ? _sherpa.voiceId : null;
 
+  double? get clipProgress => _useSherpa ? _sherpa.clipProgress : null;
+
   Future<FlutterTts> _ready() async {
     await (_init ??= _create());
     return _tts!;

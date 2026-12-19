@@ -17,6 +17,7 @@ import '../features/source/domain/plugin_repository.dart';
 import '../features/source/presentation/plugins_cubit.dart';
 import '../features/translate/data/chatgpt_translator.dart';
 import '../features/translate/data/codex_host_translator.dart';
+import '../features/translate/data/mirai_translator.dart';
 import '../features/tts/data/listen_store.dart';
 import '../features/tts/presentation/listen_audio_handler.dart';
 import '../features/tts/presentation/tts_player.dart';
@@ -78,6 +79,7 @@ class _AppState extends State<App> {
       chapters: d.chapters,
       store: d.listen,
       translators: () => switch (settings.state.translateEngine) {
+        TranslateEngine.mirai => (translator: MiraiTranslator.current, background: true),
         TranslateEngine.codex => (translator: d.codexHost, background: true),
         // ChatGPT web cần mở khung chat trên màn hình: chỉ dùng bản đã dịch sẵn.
         TranslateEngine.chatgpt => (translator: d.translator, background: false),

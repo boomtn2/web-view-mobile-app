@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../../core/storage/comic_files.dart';
 import '../../../core/storage/disk_cache.dart';
 import '../../../core/widgets/cached_image.dart';
+import '../../translate/data/api_translator.dart';
 import '../../translate/data/codex_host_translator.dart';
 import '../domain/comic_layout.dart';
 import '../domain/comic_text.dart';
@@ -17,7 +18,7 @@ import 'comic_ocr.dart';
 /// người, chiêu thức…) gửi kèm mọi lượt dịch để tên dịch thống nhất qua các chương.
 class ComicTranslator {
   ComicTranslator({
-    CodexHostTranslator? host,
+    ApiTranslator? host,
     ComicOcr? ocr,
     Future<Uint8List> Function(String url, Map<String, String>? headers)? download,
     DiskCache? cache,
@@ -31,7 +32,7 @@ class ComicTranslator {
   /// Đổi khi cách OCR / gộp khung đổi: bỏ kết quả cũ.
   static const _version = 1;
 
-  final CodexHostTranslator _host;
+  final ApiTranslator _host;
   final ComicOcr _ocr;
   final Future<Uint8List> Function(String url, Map<String, String>? headers) _download;
   final DiskCache _cache;
@@ -84,6 +85,7 @@ class ComicTranslator {
   Future<ComicReply> translateBatch(
     List<ComicBubble> bubbles, {
     required String sourceLanguage,
+    ApiTranslator? api,
     Map<String, String> crops = const {},
     Map<String, String> glossary = const {},
     void Function(Map<String, String> translations)? onPartial,
@@ -99,18 +101,20 @@ class ComicTranslator {
     }
     final prompt = buildComicPrompt(bubbles, sourceLanguage: sourceLanguage, imageOf: imageOf, glossary: glossary);
     var seen = 0;
-    final text = await _host.request({'text': prompt, 'mode': 'comic', if (images.isNotEmpty) 'images': images}, (
-      partial,
-    ) {
-      // Dòng cuối có thể đang viết dở: chỉ lấy các dòng đã xuống dòng.
-      final end = partial.lastIndexOf('\n');
-      if (end <= 0) return;
-      final reply = parseComicReply(partial.substring(0, end));
-      if (reply.translations.length > seen) {
-        seen = reply.translations.length;
-        onPartial?.call(reply.translations);
-      }
-    }, isCancelled);
+    final text = await (api ?? _host).request(
+      {'text': prompt, 'mode': 'comic', if (images.isNotEmpty) 'images': images},
+      (partial) {
+        // Dòng cuối có thể đang viết dở: chỉ lấy các dòng đã xuống dòng.
+        final end = partial.lastIndexOf('\n');
+        if (end <= 0) return;
+        final reply = parseComicReply(partial.substring(0, end));
+        if (reply.translations.length > seen) {
+          seen = reply.translations.length;
+          onPartial?.call(reply.translations);
+        }
+      },
+      isCancelled,
+    );
     final reply = parseComicReply(text);
     if (reply.translations.isEmpty) debugPrint('ComicTranslator: không đọc được kết quả:\n$text');
     return reply;

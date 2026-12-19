@@ -6,11 +6,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/widgets/cached_image.dart';
 import '../../../l10n/l10n.dart';
 import '../../audiobook/presentation/audio_book_player.dart';
+import '../../reader/presentation/reader_settings_cubit.dart';
 import '../../source/domain/book.dart';
-import '../../translate/data/codex_host_translator.dart';
+import '../../translate/data/mirai_translator.dart';
 import '../../tts/data/sherpa/sherpa_voices.dart';
 import '../../tts/presentation/tts_player.dart';
 import '../data/comic_archive.dart';
+import '../data/comic_preview.dart';
 import '../domain/comic_review.dart';
 import 'comic_translate_cubit.dart';
 import 'comic_view.dart';
@@ -38,10 +40,11 @@ class _ComicReviewPageState extends State<ComicReviewPage> {
   late String voice;
   late bool dialogue;
   ComicReview? model;
-  List<ComicCue> summary = const [];
-  List<ComicCue> get cues => dialogue ? model?.dialogue ?? const [] : summary;
+  List<ComicLine> summary = const [];
+  List<ComicLine> get cues => dialogue ? model?.dialogue ?? const [] : summary;
   bool busy = true;
   int cursor = 0;
+  double? progress;
   Object? error;
   bool get mine => player.state.reviewVoice != null && player.state.chapterUrl == widget.chapter.url;
   StreamSubscription<ComicTranslateState>? subscription;
@@ -73,7 +76,7 @@ class _ComicReviewPageState extends State<ComicReviewPage> {
         ...?archive?.pages,
         if (live != null && live.chapterUrl == ch.url) ...live.pages,
       }, archive?.language ?? widget.language);
-      final saved = m.complete ? await m.cached() : null;
+      final saved = await m.cached();
       if (!mounted) return;
       model = m;
       summary = saved ?? const [];
@@ -101,11 +104,19 @@ class _ComicReviewPageState extends State<ComicReviewPage> {
     setState(() {
       busy = true;
       error = null;
+      progress = null;
     });
     try {
+      if (mine) await player.stop();
+      if (!mounted) return;
+      final provider = context.read<ReaderSettingsCubit>().state.translateEngine.api;
       final result = await model!.generate(
-        (prompt) => CodexHostTranslator.instance.request({'text': prompt}, (_) {}, () => !mounted),
+        (prompt, images) => provider.request({'text': prompt, 'images': images}, (_) {}, () => !mounted),
         () => !mounted,
+        preview: (url) => comicPreview(url, widget.chapter.url),
+        progress: (done, total) {
+          if (mounted) setState(() => progress = done / total);
+        },
       );
       if (!mounted) return;
       setState(() {
@@ -149,12 +160,13 @@ class _ComicReviewPageState extends State<ComicReviewPage> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final providerName = context.select((ReaderSettingsCubit c) => c.state.translateEngine.apiName);
     final state = context.watch<TtsPlayer>().state;
     final active = mine;
     final locked = busy || active && state.status == TtsStatus.loading;
     final list = cues;
     final index = list.isEmpty ? 0 : (active ? state.paragraph : cursor).clamp(0, list.length - 1);
-    final cue = list.isEmpty ? model?.dialogue.firstOrNull : list[index];
+    final cue = list.isEmpty ? null : list[index];
     final ready = model?.complete ?? false;
     return Scaffold(
       appBar: AppBar(
@@ -212,9 +224,18 @@ class _ComicReviewPageState extends State<ComicReviewPage> {
                       },
               ),
             ),
-            if (locked) const LinearProgressIndicator(),
+            if (locked) LinearProgressIndicator(value: busy ? progress : null),
             Expanded(
-              child: cue == null
+              child: !dialogue && (cue == null || model?.legacy == true)
+                  ? Center(
+                      child: busy
+                          ? const CircularProgressIndicator()
+                          : Padding(
+                              padding: const EdgeInsets.all(28),
+                              child: Text(l.comicSelectScenes, textAlign: TextAlign.center),
+                            ),
+                    )
+                  : cue == null
                   ? Center(
                       child: busy
                           ? const CircularProgressIndicator()
@@ -227,7 +248,26 @@ class _ComicReviewPageState extends State<ComicReviewPage> {
                               final v = d.primaryVelocity ?? 0;
                               if (v.abs() > 120) unawaited(seek(index + (v < 0 ? 1 : -1)));
                             },
-                      child: _Frame(cue: cue, referer: widget.chapter.url),
+                      child: dialogue && cue is ComicCue
+                          ? _Frame(cue: cue, referer: widget.chapter.url)
+                          : AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 340),
+                              transitionBuilder: (child, animation) => SlideTransition(
+                                position: Tween<Offset>(
+                                  begin: const Offset(0, 1),
+                                  end: Offset.zero,
+                                ).animate(CurvedAnimation(parent: animation, curve: Curves.easeOutCubic)),
+                                child: child,
+                              ),
+                              child: ComicReviewStrip(
+                                key: ValueKey((cue.pageIndex, cue.lastPage)),
+                                urls: widget.chapter.images.sublist(cue.pageIndex, cue.lastPage + 1),
+                                referer: widget.chapter.url,
+                                player: player,
+                                paragraph: index,
+                                playing: active && state.playing,
+                              ),
+                            ),
                     ),
             ),
             ConstrainedBox(
@@ -239,31 +279,33 @@ class _ComicReviewPageState extends State<ComicReviewPage> {
                   children: [
                     if (cue != null)
                       Text(
-                        l.comicScenePage(cue.pageIndex + 1, widget.chapter.images.length),
+                        cue.lastPage == cue.pageIndex
+                            ? l.comicScenePage(cue.pageIndex + 1, widget.chapter.images.length)
+                            : '${cue.pageIndex + 1}–${cue.lastPage + 1} / ${widget.chapter.images.length}',
                         style: Theme.of(context).textTheme.labelMedium,
                       ),
                     if (error != null || active && state.message != null)
                       Text('${error ?? state.message}', style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                    if (!ready && !busy && widget.live != null)
-                      OutlinedButton(onPressed: prepare, child: Text(l.comicPrepare)),
+                    if (dialogue && !ready && !busy && widget.live != null)
+                      OutlinedButton(onPressed: prepare, child: Text(l.comicPrepare(providerName))),
                     if (list.isNotEmpty)
                       Text(
                         list[index].text,
                         textAlign: TextAlign.center,
                         style: const TextStyle(fontSize: 18, height: 1.4),
-                      )
-                    else if (!dialogue && ready && cue != null) ...[
+                      ),
+                    if (!dialogue && model != null && (list.isEmpty || model!.legacy)) ...[
                       FilledButton.icon(
                         onPressed: locked ? null : generate,
                         icon: const Icon(Icons.auto_awesome),
                         label: Text(l.reviewGenerate),
                       ),
                       Text(
-                        l.reviewHostNotice,
+                        l.comicVisualNotice(providerName),
                         textAlign: TextAlign.center,
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
-                    ] else if (!ready && cue != null)
+                    ] else if (dialogue && !ready && cue != null)
                       Text(l.comicIncomplete),
                   ],
                 ),
@@ -311,6 +353,100 @@ class _ComicReviewPageState extends State<ComicReviewPage> {
       ),
     );
   }
+}
+
+class ComicReviewStrip extends StatefulWidget {
+  const ComicReviewStrip({
+    super.key,
+    required this.urls,
+    required this.referer,
+    required this.player,
+    required this.paragraph,
+    required this.playing,
+  });
+  final List<String> urls;
+  final String referer;
+  final TtsPlayer player;
+  final int paragraph;
+  final bool playing;
+  @override
+  State<ComicReviewStrip> createState() => _ComicReviewStripState();
+}
+
+class _ComicReviewStripState extends State<ComicReviewStrip> {
+  final controller = ScrollController();
+  Timer? timer;
+  @override
+  void initState() {
+    super.initState();
+    sync();
+  }
+
+  @override
+  void didUpdateWidget(ComicReviewStrip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.playing != widget.playing) sync();
+  }
+
+  void sync() {
+    timer?.cancel();
+    if (!widget.playing) return;
+    timer = Timer.periodic(const Duration(milliseconds: 32), (_) {
+      if (!controller.hasClients || !controller.position.hasContentDimensions) return;
+      final state = widget.player.state;
+      if (!state.playing || state.paragraph != widget.paragraph) return;
+      final clip = widget.player.engine.clipProgress;
+      if (clip == null) return;
+      final extent = controller.position.maxScrollExtent;
+      if (extent <= 0) return;
+      var first = state.index, last = first;
+      while (first > 0 && state.chunks[first - 1].paragraph == widget.paragraph) {
+        first--;
+      }
+      while (last + 1 < state.chunks.length && state.chunks[last + 1].paragraph == widget.paragraph) {
+        last++;
+      }
+      final fraction = (state.index - first + clip) / (last - first + 1);
+      final target = extent * ((fraction - .05) / .87).clamp(0.0, 1.0);
+      if ((controller.offset - target).abs() > .4) controller.jumpTo(target);
+    });
+  }
+
+  @override
+  void dispose() {
+    timer?.cancel();
+    controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: const Color(0xff161515),
+    child: LayoutBuilder(
+      builder: (context, c) {
+        return SingleChildScrollView(
+          controller: controller,
+          physics: widget.playing ? const NeverScrollableScrollPhysics() : const ClampingScrollPhysics(),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: c.maxHeight),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final url in widget.urls)
+                  Image(
+                    image: CachedNetworkImage(url, headers: {'Referer': widget.referer}),
+                    fit: BoxFit.fitWidth,
+                    errorBuilder: (_, _, _) =>
+                        const SizedBox(height: 96, child: Icon(Icons.broken_image_outlined, color: Colors.white)),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+  );
 }
 
 class _Frame extends StatelessWidget {

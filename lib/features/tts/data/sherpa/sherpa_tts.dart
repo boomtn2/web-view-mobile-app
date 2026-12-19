@@ -100,6 +100,15 @@ class SherpaTts {
   bool _busy = false;
   _Clip? _current;
 
+  /// Null while synthesizing or waiting for the next sound file.
+  double? get clipProgress {
+    final p = _active;
+    if (p == null || _current == null) return null;
+    final length = p.duration?.inMicroseconds ?? 0;
+    if (length <= 0) return null;
+    return (p.position.inMicroseconds / length).clamp(0.0, 1.0);
+  }
+
   /// Giọng đang dùng (id trong [sherpaVietnameseVoices]).
   String? get voiceId => _voiceId;
 

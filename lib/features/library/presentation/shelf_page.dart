@@ -11,6 +11,7 @@ import '../../../core/widgets/paper/paper.dart';
 import '../../../l10n/l10n.dart';
 import '../../ebook/data/local_book_source.dart';
 import '../../ebook/presentation/add_book.dart';
+import '../../translate/presentation/engine_picker.dart';
 import '../domain/library_book.dart';
 import 'book_navigation.dart';
 import 'download_cubit.dart';
@@ -34,6 +35,11 @@ class ShelfPage extends StatelessWidget {
             tooltip: context.l10n.addBook,
             icon: const Icon(Icons.add),
             onPressed: () => showAddBookSheet(context),
+          ),
+          IconButton(
+            tooltip: context.l10n.translateEngine,
+            icon: const Icon(Icons.auto_awesome_outlined),
+            onPressed: () => showEnginePicker(context),
           ),
           IconButton(
             tooltip: context.l10n.themeMode,

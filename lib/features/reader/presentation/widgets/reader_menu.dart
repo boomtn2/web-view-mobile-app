@@ -133,8 +133,13 @@ class _TopMenu extends StatelessWidget {
                       value: ReaderMenuAction.engine,
                       child: Text(context.l10n.translateEngineValue(engine.label)),
                     ),
-                    if (engine == TranslateEngine.codex)
-                      PopupMenuItem(value: ReaderMenuAction.codex, child: Text(context.l10n.codexSettings)),
+                    if (engine != TranslateEngine.chatgpt)
+                      PopupMenuItem(
+                        value: ReaderMenuAction.codex,
+                        child: Text(
+                          engine == TranslateEngine.mirai ? context.l10n.miraiSettings : context.l10n.codexSettings,
+                        ),
+                      ),
                     if (engine == TranslateEngine.chatgpt)
                       PopupMenuItem(value: ReaderMenuAction.panel, child: Text(context.l10n.openChatgptLogin)),
                   ],

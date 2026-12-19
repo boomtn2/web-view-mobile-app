@@ -89,6 +89,114 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('vi')];
 
+  /// No description provided for @comicVisualNotice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi ảnh thu nhỏ và lời thoại đến {provider} để kể lại cảnh và nhân vật. Bản review được lưu trên máy.'**
+  String comicVisualNotice(String provider);
+
+  /// No description provided for @comicNoScenes.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy cảnh có nhân vật để minh hoạ.'**
+  String get comicNoScenes;
+
+  /// No description provided for @comicSelectScenes.
+  ///
+  /// In vi, this message translates to:
+  /// **'AI sẽ chọn cảnh có nhân vật, ghép những mảnh tranh liền nhau và cuộn theo lời kể.'**
+  String get comicSelectScenes;
+
+  /// No description provided for @miraiSettings.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cài đặt Mirai API'**
+  String get miraiSettings;
+
+  /// No description provided for @engineMiraiDesc.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi nội dung tới Mirai API. Truyện tranh cần model hỗ trợ ảnh. Để trống model ảnh để dùng chung model văn bản.'**
+  String get engineMiraiDesc;
+
+  /// No description provided for @miraiMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập API key và tên model Mirai.'**
+  String get miraiMissing;
+
+  /// No description provided for @miraiAuth.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mirai từ chối truy cập. Kiểm tra khóa và quyền sử dụng model.'**
+  String get miraiAuth;
+
+  /// No description provided for @miraiHttp.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mirai trả về HTTP {status}. Kiểm tra model, hạn mức và hỗ trợ ảnh.'**
+  String miraiHttp(int status);
+
+  /// No description provided for @miraiConnection.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không thể kết nối với Mirai API.'**
+  String get miraiConnection;
+
+  /// No description provided for @miraiInvalid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Phản hồi Mirai không hợp lệ hoặc không có nội dung.'**
+  String get miraiInvalid;
+
+  /// No description provided for @miraiStorage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không thể lưu cấu hình bảo mật trên thiết bị.'**
+  String get miraiStorage;
+
+  /// No description provided for @miraiSaved.
+  ///
+  /// In vi, this message translates to:
+  /// **'Giữ nguyên khóa đã lưu'**
+  String get miraiSaved;
+
+  /// No description provided for @miraiModels.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tải danh sách model'**
+  String get miraiModels;
+
+  /// No description provided for @miraiModel.
+  ///
+  /// In vi, this message translates to:
+  /// **'Model văn bản'**
+  String get miraiModel;
+
+  /// No description provided for @miraiVision.
+  ///
+  /// In vi, this message translates to:
+  /// **'Model ảnh (tuỳ chọn)'**
+  String get miraiVision;
+
+  /// No description provided for @miraiRemove.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá khóa và cấu hình Mirai?'**
+  String get miraiRemove;
+
+  /// No description provided for @miraiTruncated.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mirai đã cắt ngắn kết quả. Hãy chọn model có giới hạn đầu ra lớn hơn.'**
+  String get miraiTruncated;
+
+  /// No description provided for @sendingToMirai.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang gửi đến Mirai…'**
+  String get sendingToMirai;
+
   /// No description provided for @comicRecap.
   ///
   /// In vi, this message translates to:
@@ -110,8 +218,8 @@ abstract class AppLocalizations {
   /// No description provided for @comicPrepare.
   ///
   /// In vi, this message translates to:
-  /// **'Nhận diện và dịch với Codex Host'**
-  String get comicPrepare;
+  /// **'Nhận diện và dịch với {provider}'**
+  String comicPrepare(String provider);
 
   /// No description provided for @reviewInvalid.
   ///
@@ -146,8 +254,8 @@ abstract class AppLocalizations {
   /// No description provided for @reviewNeedsVietnamese.
   ///
   /// In vi, this message translates to:
-  /// **'Hãy dịch chương sang tiếng Việt hoặc tạo bản tóm tắt bằng Codex Host.'**
-  String get reviewNeedsVietnamese;
+  /// **'Hãy dịch chương sang tiếng Việt hoặc tạo bản tóm tắt bằng {provider}.'**
+  String reviewNeedsVietnamese(String provider);
 
   /// No description provided for @reviewGenerate.
   ///
@@ -158,8 +266,8 @@ abstract class AppLocalizations {
   /// No description provided for @reviewHostNotice.
   ///
   /// In vi, this message translates to:
-  /// **'Gửi nội dung chữ của chương đến Codex Host. Bản tóm tắt được lưu trên máy và đọc bằng giọng Việt ngoại tuyến.'**
-  String get reviewHostNotice;
+  /// **'Gửi nội dung chữ của chương đến {provider}. Bản tóm tắt được lưu trên máy và đọc bằng giọng Việt ngoại tuyến.'**
+  String reviewHostNotice(String provider);
 
   /// No description provided for @tabComics.
   ///
@@ -2684,7 +2792,7 @@ abstract class AppLocalizations {
   /// No description provided for @comicNeedsCodex.
   ///
   /// In vi, this message translates to:
-  /// **'Dịch truyện tranh cần Codex Host (đọc lại chữ từ ảnh). Hãy chọn máy dịch Codex Host.'**
+  /// **'Hãy chọn Mirai API hoặc Codex Host để dịch truyện tranh.'**
   String get comicNeedsCodex;
 
   /// No description provided for @comicShowOriginal.
