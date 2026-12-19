@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/widgets/paper/paper.dart';
 import '../../../../l10n/l10n.dart';
+import '../../../comic/domain/comic_translate_mode.dart';
 import '../../../comic/presentation/comic_translate_cubit.dart';
 import '../../../translate/presentation/translate_cubit.dart';
 import '../../domain/reader_settings.dart';
@@ -33,6 +34,7 @@ class ReaderMenu extends StatelessWidget {
     required this.onSeek,
     required this.onOpenToc,
     required this.onAppearance,
+    required this.onComicImageSettings,
   });
 
   final ValueListenable<ReaderPagePosition> position;
@@ -45,6 +47,7 @@ class ReaderMenu extends StatelessWidget {
   final ValueChanged<double> onSeek;
   final VoidCallback onOpenToc;
   final VoidCallback onAppearance;
+  final VoidCallback onComicImageSettings;
 
   @override
   Widget build(BuildContext context) => Stack(
@@ -62,6 +65,7 @@ class ReaderMenu extends StatelessWidget {
           onSeek: onSeek,
           onOpenToc: onOpenToc,
           onAppearance: onAppearance,
+          onComicImageSettings: onComicImageSettings,
         ),
       ),
     ],
@@ -222,6 +226,8 @@ class _ComicTranslateSwitch extends StatelessWidget {
     final (showOriginal, busy) = context.select((ComicTranslateCubit c) => (c.state.showOriginal, c.state.running));
     final cubit = context.read<ComicTranslateCubit>();
     final reader = context.read<ReaderCubit>();
+    final settings = context.watch<ReaderSettingsCubit>();
+    final mode = settings.state.comicTranslateMode;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 4, 6),
       child: Row(
@@ -249,9 +255,32 @@ class _ComicTranslateSwitch extends StatelessWidget {
                 : () {
                     final chapter = reader.state.chapter;
                     if (chapter != null) {
-                      cubit.translate(chapter, reader.language, book: reader.state.bookUrl, force: true);
+                      cubit.translate(chapter, reader.language, book: reader.state.bookUrl, force: true, mode: mode);
                     }
                   },
+          ),
+          PopupMenuButton<ComicTranslateMode>(
+            tooltip: l10n.comicTranslateMode,
+            initialValue: mode,
+            icon: const Icon(Icons.tune),
+            onSelected: (value) => settings.update((s) => s.copyWith(comicTranslateMode: value)),
+            itemBuilder: (_) => [
+              CheckedPopupMenuItem(
+                value: ComicTranslateMode.perBubble,
+                checked: mode == ComicTranslateMode.perBubble,
+                child: Text(l10n.comicTranslateModeBubble),
+              ),
+              CheckedPopupMenuItem(
+                value: ComicTranslateMode.fixed500,
+                checked: mode == ComicTranslateMode.fixed500,
+                child: Text(l10n.comicTranslateMode500),
+              ),
+              CheckedPopupMenuItem(
+                value: ComicTranslateMode.current,
+                checked: mode == ComicTranslateMode.current,
+                child: Text(l10n.comicTranslateModeCurrent),
+              ),
+            ],
           ),
         ],
       ),
@@ -266,6 +295,7 @@ class _BottomMenu extends StatelessWidget {
     required this.onSeek,
     required this.onOpenToc,
     required this.onAppearance,
+    required this.onComicImageSettings,
   });
 
   final ValueListenable<ReaderPagePosition> position;
@@ -273,6 +303,7 @@ class _BottomMenu extends StatelessWidget {
   final ValueChanged<double> onSeek;
   final VoidCallback onOpenToc;
   final VoidCallback onAppearance;
+  final VoidCallback onComicImageSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -283,6 +314,7 @@ class _BottomMenu extends StatelessWidget {
     );
     final mode = context.select((ReaderSettingsCubit c) => c.state.mode);
     final dark = context.select((ReaderSettingsCubit c) => c.state.theme.dark);
+    final isComic = context.select((ReaderCubit c) => c.state.chapter?.isComic ?? false);
     return _MenuSheet(
       atTop: false,
       child: SafeArea(
@@ -318,13 +350,27 @@ class _BottomMenu extends StatelessWidget {
                     label: context.l10n.tableOfContents,
                     onPressed: hasBook ? onOpenToc : null,
                   ),
-                  PaperTile(seed: 13, icon: Icons.text_fields, label: context.l10n.appearance, onPressed: onAppearance),
-                  PaperTile(
-                    seed: 12,
-                    icon: mode.icon,
-                    label: context.l10n.readerModeName(mode.name),
-                    onPressed: settings.nextMode,
-                  ),
+                  if (isComic)
+                    PaperTile(
+                      seed: 13,
+                      icon: Icons.photo_size_select_large,
+                      label: context.l10n.comicImageSize,
+                      onPressed: onComicImageSettings,
+                    )
+                  else ...[
+                    PaperTile(
+                      seed: 13,
+                      icon: Icons.text_fields,
+                      label: context.l10n.appearance,
+                      onPressed: onAppearance,
+                    ),
+                    PaperTile(
+                      seed: 12,
+                      icon: mode.icon,
+                      label: context.l10n.readerModeName(mode.name),
+                      onPressed: settings.nextMode,
+                    ),
+                  ],
                   PaperTile(
                     seed: 14,
                     icon: dark ? Icons.light_mode : Icons.dark_mode,

@@ -1,8 +1,11 @@
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:webview/features/comic/domain/comic_image_mode.dart';
 import 'package:webview/features/comic/domain/comic_layout.dart';
 import 'package:webview/features/comic/domain/comic_text.dart';
+import 'package:webview/features/comic/domain/comic_translate_mode.dart';
+import 'package:webview/features/reader/domain/reader_settings.dart';
 
 OcrLine line(double l, double t, double w, double h, String text, [double? c]) =>
     OcrLine(Rect.fromLTWH(l, t, w, h), text, confidence: c);
@@ -104,6 +107,26 @@ void main() {
       comicBatches(bubbles, withImage: withImage, maxImages: 4, maxChars: 99999).every((b) => b.length <= 4),
       isTrue,
     );
+  });
+
+  test('gom 500 ký tự giữ đúng thứ tự và không vượt giới hạn', () {
+    final bubbles = [bubble('1', 'a' * 240), bubble('2', 'b' * 240), bubble('3', 'c' * 240)];
+    final batches = comicBatches(bubbles, firstChars: 500, maxChars: 500);
+    expect(batches, hasLength(2));
+    expect(batches.first.map((b) => b.id), ['1', '2']);
+    expect(batches.last.single.id, '3');
+  });
+
+  test('lưu chế độ dịch truyện tranh trong cài đặt', () {
+    const settings = ReaderSettings(
+      comicTranslateMode: ComicTranslateMode.fixed500,
+      comicImageMode: ComicImageMode.fitPage,
+      comicImageScale: 0.7,
+    );
+    final restored = ReaderSettings.fromJson(settings.toJson());
+    expect(restored.comicTranslateMode, ComicTranslateMode.fixed500);
+    expect(restored.comicImageMode, ComicImageMode.fitPage);
+    expect(restored.comicImageScale, 0.7);
   });
 
   test('yêu cầu dịch có id, đánh dấu ảnh và bảng tên đã dùng', () {

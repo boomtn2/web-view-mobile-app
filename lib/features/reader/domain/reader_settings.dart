@@ -1,5 +1,7 @@
 import 'dart:ui' show Color;
 
+import '../../comic/domain/comic_image_mode.dart';
+import '../../comic/domain/comic_translate_mode.dart';
 import '../../translate/data/translator.dart';
 
 export '../../translate/data/translator.dart' show TranslateEngine;
@@ -61,6 +63,9 @@ class ReaderSettings {
     this.fullscreen = true,
     this.translate = false,
     this.translateEngine = TranslateEngine.codex,
+    this.comicTranslateMode = ComicTranslateMode.current,
+    this.comicImageMode = ComicImageMode.fitWidth,
+    this.comicImageScale = 1,
   });
 
   factory ReaderSettings.fromJson(Map<String, dynamic> j) {
@@ -83,6 +88,9 @@ class ReaderSettings {
       fullscreen: b('fullscreen', d.fullscreen),
       translate: b('translate', d.translate),
       translateEngine: TranslateEngine.values.asNameMap()[j['translateEngine']] ?? d.translateEngine,
+      comicTranslateMode: ComicTranslateMode.values.asNameMap()[j['comicTranslateMode']] ?? d.comicTranslateMode,
+      comicImageMode: ComicImageMode.values.asNameMap()[j['comicImageMode']] ?? d.comicImageMode,
+      comicImageScale: n('comicImageScale', d.comicImageScale, 0.5, 1),
     );
   }
 
@@ -113,6 +121,15 @@ class ReaderSettings {
   /// Máy dịch: Codex Host hoặc ChatGPT web.
   final TranslateEngine translateEngine;
 
+  /// Cách gom các khung OCR khi dịch truyện tranh.
+  final ComicTranslateMode comicTranslateMode;
+
+  /// Cách đặt ảnh trong vùng đọc truyện tranh.
+  final ComicImageMode comicImageMode;
+
+  /// Tỉ lệ ảnh so với chiều rộng / chiều cao tối đa (50%..100%).
+  final double comicImageScale;
+
   /// Đổi khi bố cục chữ đổi (thì phải chia lại trang).
   String get layoutKey => '${font.id}|$fontSize|$lineHeight|$paragraphSpacing|$horizontalPadding|$justify|$indent';
 
@@ -134,6 +151,9 @@ class ReaderSettings {
     bool? fullscreen,
     bool? translate,
     TranslateEngine? translateEngine,
+    ComicTranslateMode? comicTranslateMode,
+    ComicImageMode? comicImageMode,
+    double? comicImageScale,
   }) => ReaderSettings(
     mode: mode ?? this.mode,
     theme: theme ?? this.theme,
@@ -149,6 +169,9 @@ class ReaderSettings {
     fullscreen: fullscreen ?? this.fullscreen,
     translate: translate ?? this.translate,
     translateEngine: translateEngine ?? this.translateEngine,
+    comicTranslateMode: comicTranslateMode ?? this.comicTranslateMode,
+    comicImageMode: comicImageMode ?? this.comicImageMode,
+    comicImageScale: comicImageScale ?? this.comicImageScale,
   );
 
   Map<String, dynamic> toJson() => {
@@ -166,6 +189,9 @@ class ReaderSettings {
     'fullscreen': fullscreen,
     'translate': translate,
     'translateEngine': translateEngine.name,
+    'comicTranslateMode': comicTranslateMode.name,
+    'comicImageMode': comicImageMode.name,
+    'comicImageScale': comicImageScale,
   };
 }
 

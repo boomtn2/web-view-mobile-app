@@ -69,8 +69,7 @@ class MiraiTranslator extends ApiTranslator {
       final res = await req.close().timeout(Duration(seconds: payload == null ? 20 : 180));
       check();
       if (res.statusCode != 200) {
-        if (res.statusCode == 401 || res.statusCode == 403) throw TranslateException(tr.miraiAuth);
-        throw TranslateException(tr.miraiHttp(res.statusCode));
+        throw await _httpError(res);
       }
       final raw = await res.transform(utf8.decoder).join().timeout(const Duration(seconds: 60));
       check();
@@ -108,7 +107,10 @@ class MiraiTranslator extends ApiTranslator {
     if (selected.isEmpty) throw TranslateException(tr.miraiMissing);
     return {
       'model': selected,
-      'stream': false,
+      'temperature': 0.9,
+      'max_tokens': 4000,
+      'stream_options': {'include_usage': true},
+      'stream': true,
       'messages': [
         {
           'role': 'user',
@@ -147,8 +149,97 @@ class MiraiTranslator extends ApiTranslator {
     void Function(String) onPartial, [
     bool Function()? isCancelled,
   ]) async {
-    final result = readReply(await _call(payload: payload(body), cancelled: isCancelled));
-    onPartial(result);
-    return result;
+    if (key.trim().isEmpty) throw TranslateException(tr.miraiMissing);
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
+    void check() {
+      if (isCancelled?.call() ?? false) throw TranslateException(tr.translationCancelled);
+    }
+
+    final timer = Timer.periodic(const Duration(milliseconds: 350), (_) {
+      if (isCancelled?.call() ?? false) client.close(force: true);
+    });
+    try {
+      check();
+      final req = await client.postUrl(Uri.parse('$endpoint/chat/completions'));
+      req.followRedirects = false;
+      req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $key');
+      req.headers.contentType = ContentType.json;
+      req.add(utf8.encode(jsonEncode(payload(body))));
+      final res = await req.close().timeout(const Duration(seconds: 180));
+      check();
+      if (res.statusCode != 200) throw await _httpError(res);
+
+      final buffer = StringBuffer();
+      final nonStreaming = StringBuffer();
+      var sawSse = false;
+      var lastEmit = DateTime.fromMillisecondsSinceEpoch(0);
+      await for (final line in res.transform(utf8.decoder).transform(const LineSplitter())) {
+        check();
+        if (line.isEmpty) continue;
+        if (!line.startsWith('data:')) {
+          if (!sawSse) nonStreaming.writeln(line);
+          continue;
+        }
+        sawSse = true;
+        final data = line.substring(5).trim();
+        if (data.isEmpty) continue;
+        if (data == '[DONE]') break;
+        final event = jsonDecode(data);
+        if (event is! Map<String, dynamic>) continue;
+        final error = event['error'];
+        if (error != null) {
+          final message = error is Map ? error['message']?.toString() : error.toString();
+          throw TranslateException(message?.trim().isNotEmpty == true ? message! : tr.miraiInvalid);
+        }
+        final choices = event['choices'];
+        if (choices is! List || choices.isEmpty || choices.first is! Map) continue;
+        final delta = (choices.first as Map)['delta'];
+        final content = delta is Map ? delta['content'] : null;
+        if (content is! String || content.isEmpty) continue;
+        buffer.write(content);
+        final now = DateTime.now();
+        if (now.difference(lastEmit) >= const Duration(milliseconds: 120)) {
+          lastEmit = now;
+          onPartial(buffer.toString());
+        }
+      }
+      check();
+      if (!sawSse && nonStreaming.isNotEmpty) {
+        final result = jsonDecode(nonStreaming.toString());
+        if (result is! Map<String, dynamic>) throw TranslateException(tr.miraiInvalid);
+        final text = readReply(result);
+        onPartial(text);
+        return text;
+      }
+      final text = buffer.toString().trim();
+      if (text.isEmpty) throw TranslateException(tr.miraiInvalid);
+      onPartial(text);
+      return text;
+    } on TranslateException {
+      rethrow;
+    } on FormatException {
+      throw TranslateException(tr.miraiInvalid);
+    } catch (_) {
+      check();
+      throw TranslateException(tr.miraiConnection);
+    } finally {
+      timer.cancel();
+      client.close(force: true);
+    }
+  }
+
+  Future<TranslateException> _httpError(HttpClientResponse res) async {
+    String? detail;
+    try {
+      final raw = await res.transform(utf8.decoder).join().timeout(const Duration(seconds: 20));
+      final result = jsonDecode(raw);
+      final error = result is Map ? result['error'] : null;
+      detail = error is Map ? error['message']?.toString() : error?.toString();
+    } catch (_) {}
+    final suffix = detail?.trim().isNotEmpty == true ? ': ${detail!.trim()}' : '';
+    if (res.statusCode == 401 || res.statusCode == 403) {
+      return TranslateException('${tr.miraiAuth}$suffix');
+    }
+    return TranslateException('${tr.miraiHttp(res.statusCode)}$suffix');
   }
 }

@@ -9,6 +9,7 @@ import '../../../l10n/l10n.dart';
 import '../../reader/domain/reader_settings.dart';
 import '../../reader/presentation/widgets/pages/page_common.dart';
 import '../../reader/presentation/widgets/reader_panels.dart';
+import '../domain/comic_image_mode.dart';
 import '../domain/comic_text.dart';
 import 'comic_translate_cubit.dart';
 
@@ -20,6 +21,8 @@ class ComicReaderView extends StatefulWidget {
     required this.images,
     required this.referer,
     required this.theme,
+    this.imageMode = ComicImageMode.fitWidth,
+    this.imageScale = 1,
     required this.initialFraction,
     required this.padding,
     required this.onProgress,
@@ -33,6 +36,8 @@ class ComicReaderView extends StatefulWidget {
   /// Trang chương: gửi làm Referer khi tải ảnh (nhiều trang chặn ảnh nếu thiếu).
   final String referer;
   final ReaderTheme theme;
+  final ComicImageMode imageMode;
+  final double imageScale;
   final double initialFraction;
   final EdgeInsets padding;
   final ValueChanged<double> onProgress;
@@ -100,50 +105,61 @@ class ComicReaderViewState extends State<ComicReaderView> {
     final images = widget.images;
     final secondary = widget.theme.secondaryText;
     return LayoutBuilder(
-      builder: (context, c) => GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onTapUp: (d) => widget.onTap(tapZoneFor(d.localPosition, c.biggest, vertical: true)),
-        // Nhấn giữ: xem ảnh gốc, thả tay thì hiện lại bản dịch.
-        onLongPressStart: (_) => context.read<ComicTranslateCubit>().setShowOriginal(true),
-        onLongPressEnd: (_) => context.read<ComicTranslateCubit>().setShowOriginal(false),
-        onLongPressCancel: () => context.read<ComicTranslateCubit>().setShowOriginal(false),
-        child: ListView.builder(
-          controller: _controller,
-          padding: EdgeInsets.only(top: widget.padding.top, bottom: widget.padding.bottom),
-          // Tải trước khoảng hai màn hình ảnh phía dưới.
-          scrollCacheExtent: ScrollCacheExtent.pixels(c.maxHeight * 2),
-          itemCount: images.length + 2,
-          itemBuilder: (context, i) {
-            if (i == 0) {
-              return widget.onPrevChapter == null
-                  ? const SizedBox(height: 8)
-                  : TextButton.icon(
-                      onPressed: widget.onPrevChapter,
-                      icon: Icon(Icons.keyboard_arrow_up, color: secondary),
-                      label: Text(context.l10n.previousChapter, style: TextStyle(color: secondary)),
-                    );
-            }
-            if (i == images.length + 1) {
-              return Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
-                child: widget.onNextChapter == null
-                    ? Center(
-                        child: Text(context.l10n.ttsBookEnded, style: TextStyle(color: secondary)),
-                      )
-                    : Center(
-                        child: FilledButton.icon(
-                          onPressed: widget.onNextChapter,
-                          icon: const Icon(Icons.keyboard_arrow_down),
-                          label: Text(context.l10n.nextChapter),
+      builder: (context, c) {
+        final viewportHeight = math.max(1.0, c.maxHeight - widget.padding.vertical);
+        return GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTapUp: (d) => widget.onTap(tapZoneFor(d.localPosition, c.biggest, vertical: true)),
+          // Nhấn giữ: xem ảnh gốc, thả tay thì hiện lại bản dịch.
+          onLongPressStart: (_) => context.read<ComicTranslateCubit>().setShowOriginal(true),
+          onLongPressEnd: (_) => context.read<ComicTranslateCubit>().setShowOriginal(false),
+          onLongPressCancel: () => context.read<ComicTranslateCubit>().setShowOriginal(false),
+          child: ListView.builder(
+            controller: _controller,
+            padding: EdgeInsets.only(top: widget.padding.top, bottom: widget.padding.bottom),
+            // Tải trước khoảng hai màn hình ảnh phía dưới.
+            scrollCacheExtent: ScrollCacheExtent.pixels(c.maxHeight * 2),
+            itemCount: images.length + 2,
+            itemBuilder: (context, i) {
+              if (i == 0) {
+                return widget.onPrevChapter == null
+                    ? const SizedBox(height: 8)
+                    : TextButton.icon(
+                        onPressed: widget.onPrevChapter,
+                        icon: Icon(Icons.keyboard_arrow_up, color: secondary),
+                        label: Text(context.l10n.previousChapter, style: TextStyle(color: secondary)),
+                      );
+              }
+              if (i == images.length + 1) {
+                return Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: widget.onNextChapter == null
+                      ? Center(
+                          child: Text(context.l10n.ttsBookEnded, style: TextStyle(color: secondary)),
+                        )
+                      : Center(
+                          child: FilledButton.icon(
+                            onPressed: widget.onNextChapter,
+                            icon: const Icon(Icons.keyboard_arrow_down),
+                            label: Text(context.l10n.nextChapter),
+                          ),
                         ),
-                      ),
+                );
+              }
+              final url = images[i - 1];
+              return ComicPageView(
+                key: ValueKey(url),
+                url: url,
+                referer: widget.referer,
+                background: secondary,
+                imageMode: widget.imageMode,
+                imageScale: widget.imageScale,
+                viewportHeight: viewportHeight,
               );
-            }
-            final url = images[i - 1];
-            return ComicPageView(key: ValueKey(url), url: url, referer: widget.referer, background: secondary);
-          },
-        ),
-      ),
+            },
+          ),
+        );
+      },
     );
   }
 }
@@ -153,11 +169,22 @@ final _aspects = <String, double>{};
 
 /// Một trang ảnh, kèm lớp bản dịch (nếu đang bật dịch và trang đã có chữ).
 class ComicPageView extends StatefulWidget {
-  const ComicPageView({super.key, required this.url, required this.referer, required this.background});
+  const ComicPageView({
+    super.key,
+    required this.url,
+    required this.referer,
+    required this.background,
+    required this.imageMode,
+    required this.imageScale,
+    required this.viewportHeight,
+  });
 
   final String url;
   final String referer;
   final Color background;
+  final ComicImageMode imageMode;
+  final double imageScale;
+  final double viewportHeight;
 
   @override
   State<ComicPageView> createState() => _ComicPageViewState();
@@ -202,45 +229,50 @@ class _ComicPageViewState extends State<ComicPageView> {
       (ComicTranslateCubit c) => (c.state.pages[widget.url], c.state.showTranslation),
     );
     final aspect = _aspects[widget.url] ?? text?.aspectRatio;
-    if (_failed) {
-      return AspectRatio(
-        aspectRatio: aspect ?? 1,
-        child: Center(
-          child: IconButton(
-            tooltip: context.l10n.retry,
-            onPressed: _retry,
-            icon: Icon(Icons.refresh, color: widget.background),
-          ),
-        ),
-      );
-    }
-    return AspectRatio(
-      aspectRatio: aspect ?? 0.75,
-      child: LayoutBuilder(
-        builder: (context, c) {
-          final size = c.biggest;
-          return Stack(
+    final ratio = aspect ?? 0.75;
+    final maxWidth = MediaQuery.sizeOf(context).width;
+    final width = widget.imageMode == ComicImageMode.fitPage
+        ? math.min(maxWidth * widget.imageScale, widget.viewportHeight * ratio)
+        : maxWidth * widget.imageScale;
+    final height = width / ratio;
+    return SizedBox(
+      width: maxWidth,
+      height: height,
+      child: Center(
+        child: SizedBox(
+          width: width,
+          height: height,
+          child: Stack(
             fit: StackFit.expand,
             children: [
-              Image(
-                image: _image,
-                fit: BoxFit.fill,
-                gaplessPlayback: true,
-                frameBuilder: (context, child, frame, sync) => frame == null && !sync
-                    ? Center(
-                        child: SizedBox.square(
-                          dimension: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2, color: widget.background),
-                        ),
-                      )
-                    : child,
-              ),
-              if (show && text != null && aspect != null)
+              if (_failed)
+                Center(
+                  child: IconButton(
+                    tooltip: context.l10n.retry,
+                    onPressed: _retry,
+                    icon: Icon(Icons.refresh, color: widget.background),
+                  ),
+                )
+              else
+                Image(
+                  image: _image,
+                  fit: BoxFit.fill,
+                  gaplessPlayback: true,
+                  frameBuilder: (context, child, frame, sync) => frame == null && !sync
+                      ? Center(
+                          child: SizedBox.square(
+                            dimension: 22,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: widget.background),
+                          ),
+                        )
+                      : child,
+                ),
+              if (!_failed && show && text != null && aspect != null)
                 for (final b in text.bubbles)
-                  if (b.translation?.isNotEmpty ?? false) _bubble(b, size),
+                  if (b.translation?.isNotEmpty ?? false) _bubble(b, Size(width, height)),
             ],
-          );
-        },
+          ),
+        ),
       ),
     );
   }

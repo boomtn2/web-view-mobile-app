@@ -146,6 +146,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get comicMissingText => 'Some text boxes are missing from the translation.';
 
   @override
+  String get comicTranslateMode => 'Translation mode';
+
+  @override
+  String get comicTranslateModeBubble => 'One sentence / bubble';
+
+  @override
+  String get comicTranslateMode500 => 'Batch up to 500 characters';
+
+  @override
+  String get comicTranslateModeCurrent => 'Current (500 → 3,500 characters)';
+
+  @override
   String get comicEmptyImage => 'Empty image';
 
   @override
@@ -849,6 +861,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appearance => 'Appearance';
+
+  @override
+  String get comicImageSize => 'Image size';
+
+  @override
+  String get comicImageMode => 'Image fit';
+
+  @override
+  String get comicImageFitWidth => 'Fit width';
+
+  @override
+  String get comicImageFitPage => 'Fit whole page';
+
+  @override
+  String get comicImageScale => 'Image scale';
 
   @override
   String get dayMode => 'Day';

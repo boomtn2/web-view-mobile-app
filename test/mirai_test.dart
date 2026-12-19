@@ -16,6 +16,10 @@ void main() {
     final client = MiraiTranslator('fake-test-credential', 'model-text', visionModel: 'model-vision');
     final text = client.payload({'text': 'chapter'});
     expect(text['model'], 'model-text');
+    expect(text['temperature'], 0.9);
+    expect(text['max_tokens'], 4000);
+    expect(text['stream'], isTrue);
+    expect(text['stream_options'], {'include_usage': true});
     expect(text['messages'], [
       {'role': 'user', 'content': 'chapter'},
     ]);

@@ -323,6 +323,30 @@ abstract class AppLocalizations {
   /// **'Bản dịch thiếu khung chữ'**
   String get comicMissingText;
 
+  /// No description provided for @comicTranslateMode.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cách dịch'**
+  String get comicTranslateMode;
+
+  /// No description provided for @comicTranslateModeBubble.
+  ///
+  /// In vi, this message translates to:
+  /// **'Từng câu / khung'**
+  String get comicTranslateModeBubble;
+
+  /// No description provided for @comicTranslateMode500.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gom tối đa 500 ký tự'**
+  String get comicTranslateMode500;
+
+  /// No description provided for @comicTranslateModeCurrent.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hiện tại (500 → 3.500 ký tự)'**
+  String get comicTranslateModeCurrent;
+
   /// No description provided for @comicEmptyImage.
   ///
   /// In vi, this message translates to:
@@ -1456,6 +1480,36 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Giao diện'**
   String get appearance;
+
+  /// No description provided for @comicImageSize.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cỡ ảnh'**
+  String get comicImageSize;
+
+  /// No description provided for @comicImageMode.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cách đặt ảnh'**
+  String get comicImageMode;
+
+  /// No description provided for @comicImageFitWidth.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vừa chiều rộng'**
+  String get comicImageFitWidth;
+
+  /// No description provided for @comicImageFitPage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Vừa toàn khung'**
+  String get comicImageFitPage;
+
+  /// No description provided for @comicImageScale.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kích thước ảnh'**
+  String get comicImageScale;
 
   /// No description provided for @dayMode.
   ///

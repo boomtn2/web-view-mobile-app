@@ -88,6 +88,7 @@ flutter:
     - plugins/wikicv/
     - plugins/novel543/
     - plugins/twmanga/
+    - plugins/manhwa18/
     # Giọng đọc tiếng Việt sherpa-onnx có sẵn trong app: Piper cộng đồng Hoài My, Nam Minh (int8).
     - assets/tts/piper-hoaimy-int8/
     - assets/tts/piper-namminh-int8/

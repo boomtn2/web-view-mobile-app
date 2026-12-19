@@ -11,6 +11,7 @@ import '../data/comic_archive.dart';
 import '../data/comic_translator.dart';
 import '../domain/comic_layout.dart';
 import '../domain/comic_text.dart';
+import '../domain/comic_translate_mode.dart';
 
 @immutable
 class ComicTranslateState {
@@ -105,7 +106,13 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
 
   /// Dịch [chapter] ([language]: ngôn ngữ gốc của nguồn). [book]: khoá bảng tên riêng.
   /// [force]: đọc và dịch lại từ đầu, bỏ kết quả đã lưu.
-  Future<void> translate(ChapterContent chapter, String language, {String? book, bool force = false}) async {
+  Future<void> translate(
+    ChapterContent chapter,
+    String language, {
+    String? book,
+    bool force = false,
+    ComicTranslateMode mode = ComicTranslateMode.current,
+  }) async {
     final provider = api?.call();
     final gen = ++_gen;
     bool stale() => gen != _gen || isClosed;
@@ -167,14 +174,33 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
       var first = true;
       while (!stale()) {
         final chars = queue.fold(0, (n, b) => n + b.source.length);
-        final enough = chars >= (first ? 500 : 3500);
+        final threshold = switch (mode) {
+          ComicTranslateMode.perBubble => 1,
+          ComicTranslateMode.fixed500 => 500,
+          ComicTranslateMode.current => first ? 500 : 3500,
+        };
+        final enough = mode == ComicTranslateMode.perBubble ? queue.isNotEmpty : chars >= threshold;
         if (queue.isEmpty && !scanning) return;
         if (!enough && scanning) {
           await wake.future;
           wake = Completer<void>();
           continue;
         }
-        final batch = comicBatches(queue, withImage: crops.keys.toSet(), firstChars: first ? 500 : 3500).first;
+        final batch = switch (mode) {
+          ComicTranslateMode.perBubble => [queue.first],
+          ComicTranslateMode.fixed500 => comicBatches(
+              queue,
+              withImage: crops.keys.toSet(),
+              firstChars: 500,
+              maxChars: 500,
+            ).first,
+          ComicTranslateMode.current => comicBatches(
+              queue,
+              withImage: crops.keys.toSet(),
+              firstChars: first ? 500 : 3500,
+              maxChars: 3500,
+            ).first,
+        };
         queue.removeRange(0, batch.length);
         first = false;
         final reply = await _translator.translateBatch(

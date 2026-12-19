@@ -2,10 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:typed_data';
 import 'dart:ui' as ui;
-import 'dart:ui' show Rect;
 
+import 'package:flutter/services.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -26,16 +25,27 @@ class ComicOcr {
 
   static final ComicOcr instance = ComicOcr._();
 
+  static const _iosKoreanChannel = MethodChannel('comic_ocr/korean');
   final _recognizers = <TextRecognitionScript, TextRecognizer>{};
   Future<void> _queue = Future.value();
   Future<String>? _dir;
 
-  static TextRecognitionScript _script(String language) => switch (language) {
-    'zh' => TextRecognitionScript.chinese,
-    'ja' => TextRecognitionScript.japanese,
-    'ko' => TextRecognitionScript.korean,
-    _ => TextRecognitionScript.latin,
-  };
+  /// Returns the OCR model that is available on the current platform.
+  ///
+  /// The iOS ML Kit plugin currently bundles only its Latin recognizer. Korean
+  /// therefore uses the native Vision bridge on iOS 16+, while the ML Kit
+  /// script-specific models remain in use on Android.
+  static TextRecognitionScript scriptFor(String language, {bool? isIOS}) {
+    if (isIOS ?? Platform.isIOS) return TextRecognitionScript.latin;
+    return switch (language) {
+      'zh' => TextRecognitionScript.chinese,
+      'ja' => TextRecognitionScript.japanese,
+      'ko' => TextRecognitionScript.korean,
+      _ => TextRecognitionScript.latin,
+    };
+  }
+
+  static bool usesVisionKorean(String language, {bool? isIOS}) => (isIOS ?? Platform.isIOS) && language == 'ko';
 
   Future<String> _tempDir() => _dir ??= getTemporaryDirectory()
       .then((d) => Directory('${d.path}/comic_ocr').create(recursive: true))
@@ -61,15 +71,29 @@ class ComicOcr {
     codec.dispose();
     try {
       final w = image.width, h = image.height;
-      final recognizer = _recognizers[_script(language)] ??= TextRecognizer(script: _script(language));
+      final script = scriptFor(language);
+      final useVisionKorean = usesVisionKorean(language);
+      final recognizer = _recognizers[script] ??= TextRecognizer(script: script);
       final dir = await _tempDir();
       final tiles = ocrTiles(w, h);
       final lines = <OcrLine>[];
       for (var i = 0; i < tiles.length; i++) {
         final t = tiles[i];
-        final file = File('$dir/tile_$i.png');
         // Ảnh vừa phải: đọc thẳng file gốc. Ảnh dài: cắt đoạn ra PNG.
-        await file.writeAsBytes(tiles.length == 1 ? bytes : await _png(image, t), flush: true);
+        final tileBytes = tiles.length == 1 ? bytes : await _png(image, t);
+        if (useVisionKorean) {
+          try {
+            lines.addAll(await _visionKorean(tileBytes, t));
+            continue;
+          } on PlatformException {
+            // iOS 15 has no Korean Vision model; use the safe Latin fallback
+            // rather than bringing back the ML Kit native abort.
+          } on MissingPluginException {
+            // Keep the same fallback if an older iOS build has no bridge yet.
+          }
+        }
+        final file = File('$dir/tile_$i.png');
+        await file.writeAsBytes(tileBytes, flush: true);
         final r = await recognizer.processImage(InputImage.fromFilePath(file.path));
         for (final block in r.blocks) {
           for (final line in block.lines) {
@@ -108,6 +132,24 @@ class ComicOcr {
     } finally {
       image.dispose();
     }
+  }
+
+  static Future<List<OcrLine>> _visionKorean(Uint8List bytes, Rect tile) async {
+    final raw = await _iosKoreanChannel.invokeMethod<List<dynamic>>('recognize', bytes);
+    return [
+      for (final item in raw ?? const <dynamic>[])
+        if (item is Map)
+          OcrLine(
+            Rect.fromLTRB(
+              (item['left'] as num).toDouble() * tile.width,
+              (item['top'] as num).toDouble() * tile.height,
+              (item['right'] as num).toDouble() * tile.width,
+              (item['bottom'] as num).toDouble() * tile.height,
+            ),
+            item['text'] as String,
+            confidence: (item['confidence'] as num?)?.toDouble(),
+          ).shift(tile.top),
+    ];
   }
 
   /// Cắt vùng [r] của ảnh ra PNG, thu nhỏ nếu cạnh dài hơn [maxSide].

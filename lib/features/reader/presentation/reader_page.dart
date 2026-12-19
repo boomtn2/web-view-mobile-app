@@ -10,6 +10,7 @@ import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../l10n/l10n.dart';
 import '../../audiobook/presentation/audio_book_player.dart';
+import '../../comic/presentation/comic_image_settings_sheet.dart';
 import '../../comic/presentation/comic_review_page.dart';
 import '../../comic/presentation/comic_translate_cubit.dart';
 import '../../comic/presentation/comic_view.dart';
@@ -136,7 +137,7 @@ class _ReaderPageState extends State<ReaderPage> {
       showToast(context, context.l10n.comicNeedsCodex);
       return;
     }
-    _comic.translate(chapter, _reader.language, book: _reader.state.bookUrl);
+    _comic.translate(chapter, _reader.language, book: _reader.state.bookUrl, mode: _settings.state.comicTranslateMode);
   }
 
   void _onProgress(double f) {
@@ -468,6 +469,7 @@ class _ReaderPageState extends State<ReaderPage> {
                               onSeek: _seek,
                               onOpenToc: _openToc,
                               onAppearance: _openAppearance,
+                              onComicImageSettings: () => showComicImageSettingsSheet(context),
                             )
                           : const SizedBox.shrink(),
                     ),
@@ -540,6 +542,8 @@ class _ReaderPageState extends State<ReaderPage> {
       images: chapter.images,
       referer: chapter.url,
       theme: s.theme,
+      imageMode: s.comicImageMode,
+      imageScale: s.comicImageScale,
       initialFraction: _fraction >= 0.999 ? 0 : _fraction,
       padding: EdgeInsets.only(top: _topInset, bottom: _bottomInset),
       onProgress: _onProgress,

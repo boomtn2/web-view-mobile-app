@@ -144,6 +144,18 @@ class AppLocalizationsVi extends AppLocalizations {
   String get comicMissingText => 'Bản dịch thiếu khung chữ';
 
   @override
+  String get comicTranslateMode => 'Cách dịch';
+
+  @override
+  String get comicTranslateModeBubble => 'Từng câu / khung';
+
+  @override
+  String get comicTranslateMode500 => 'Gom tối đa 500 ký tự';
+
+  @override
+  String get comicTranslateModeCurrent => 'Hiện tại (500 → 3.500 ký tự)';
+
+  @override
   String get comicEmptyImage => 'Ảnh trống';
 
   @override
@@ -805,6 +817,21 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get appearance => 'Giao diện';
+
+  @override
+  String get comicImageSize => 'Cỡ ảnh';
+
+  @override
+  String get comicImageMode => 'Cách đặt ảnh';
+
+  @override
+  String get comicImageFitWidth => 'Vừa chiều rộng';
+
+  @override
+  String get comicImageFitPage => 'Vừa toàn khung';
+
+  @override
+  String get comicImageScale => 'Kích thước ảnh';
 
   @override
   String get dayMode => 'Ban ngày';

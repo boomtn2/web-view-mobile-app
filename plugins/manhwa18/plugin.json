@@ -1,0 +1,30 @@
+{
+  "id": "manhwa18",
+  "name": "Manhwa18 Raw",
+  "version": 1,
+  "api": 1,
+  "description": "Nguồn truyện tranh raw tiếng Hàn từ Manhwa18CC. Bật Dịch để OCR và đè bản dịch tiếng Việt lên ảnh.",
+  "language": "ko",
+  "baseUrl": "https://manhwa18.cc",
+  "hosts": ["manhwa18.cc"],
+  "categories": {
+    "Manhwa Raw": "https://manhwa18.cc/raw"
+  },
+  "searchUrl": "https://manhwa18.cc/search?q={query}",
+  "searchHint": "Tên truyện",
+  "links": {
+    "book": "^/webtoon/[^/]+/?$",
+    "chapter": "^/webtoon/[^/]+/chapter-[^/]+/?$",
+    "list": "^/(raw(?:/\\d+)?|webtoons(?:/\\d+)?|completed|search|webtoon-genre/[^/]+)/?$"
+  },
+  "limits": {
+    "chapterPages": 1,
+    "tocPages": 1
+  },
+  "scripts": {
+    "lib": "lib.js",
+    "bookList": "book_list.js",
+    "bookDetail": "book_detail.js",
+    "chapter": "chapter.js"
+  }
+}
