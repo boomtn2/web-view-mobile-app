@@ -6,6 +6,6 @@ enum ComicTranslateMode {
   /// Gom các khung theo thứ tự đọc, mỗi lượt tối đa khoảng 500 ký tự.
   fixed500,
 
-  /// Cách cũ: lượt đầu khoảng 500 ký tự, các lượt sau khoảng 3.500 ký tự.
+  /// Tự động theo máy dịch, kích thước hàng đợi và thời gian chờ.
   current,
 }

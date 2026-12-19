@@ -234,30 +234,41 @@ const _languageNames = {'zh': 'tiếng Trung', 'ja': 'tiếng Nhật', 'ko': 'ti
 String buildComicPrompt(
   List<ComicBubble> bubbles, {
   required String sourceLanguage,
+  bool compact = false,
   Map<String, int> imageOf = const {},
   Map<String, String> glossary = const {},
 }) {
   final from = _languageNames[sourceLanguage] ?? 'ngôn ngữ gốc';
-  final b = StringBuffer()
-    ..writeln('Dịch lời thoại truyện tranh $from sang tiếng Việt.')
-    ..writeln(
-      '- Văn phong truyện tranh: ngắn gọn, tự nhiên, đúng giọng nhân vật; xưng hô hợp ngữ cảnh '
-      '(ta/ngươi, huynh/đệ, anh/em…). Tên người, địa danh, chiêu thức Trung Quốc: dùng Hán Việt.',
-    )
-    ..writeln('- Bản dịch sẽ được in đè vào đúng khung chữ gốc nên phải gọn, không dài hơn cần thiết, không chú thích.')
-    ..writeln('- Đầu vào mỗi dòng: id<TAB>chữ OCR, theo thứ tự đọc. Các khung liền nhau thường là một câu nói tiếp.')
-    ..writeln(
-      '- Dòng có [ảnh N]: chữ OCR có thể sai. Hãy đọc chữ trong ảnh đính kèm thứ N (ảnh cắt đúng khung đó) rồi mới dịch.',
-    )
-    ..writeln(
-      '- Khung không phải lời thoại / lời dẫn (watermark, chữ ký tác giả, số trang, chữ rác do OCR đọc nhầm nét vẽ): '
-      'trả "t":"". Tiếng động (hiệu ứng âm thanh) thì dịch rất ngắn, vd "Rầm!".',
-    )
-    ..writeln('- Trả về mỗi khung đúng một dòng JSON, giữ nguyên id, không gộp hay tách khung:')
-    ..writeln('{"id":"<id>","t":"<bản dịch>"}')
-    ..writeln(
-      '- Cuối cùng, mỗi tên riêng MỚI (chưa có trong bảng tên) thêm một dòng: {"term":"<chữ gốc>","vi":"<tên dịch>"}',
+  final b = StringBuffer();
+  if (compact) {
+    b.writeln(
+      'Dịch thoại truyện tranh $from sang tiếng Việt ngắn gọn, tự nhiên. Giữ mạch câu, xưng hô nhất quán, tên Trung dùng Hán Việt. Mỗi dòng vào id và chữ OCR trả đúng một dòng id|bản dịch, giữ nguyên id, không giải thích. Chữ rác, quảng cáo: id|. Dịch hiệu ứng ngắn. Cuối cùng thêm tên riêng mới dạng {"term":"gốc","vi":"tên dịch"}.',
     );
+    if (imageOf.isNotEmpty) b.writeln('Với [ảnh N], ưu tiên đọc lại chữ ở ảnh đính kèm thứ N.');
+  } else {
+    b
+      ..writeln('Dịch lời thoại truyện tranh $from sang tiếng Việt.')
+      ..writeln(
+        '- Văn phong truyện tranh: ngắn gọn, tự nhiên, đúng giọng nhân vật; xưng hô hợp ngữ cảnh '
+        '(ta/ngươi, huynh/đệ, anh/em…). Tên người, địa danh, chiêu thức Trung Quốc: dùng Hán Việt.',
+      )
+      ..writeln(
+        '- Bản dịch sẽ được in đè vào đúng khung chữ gốc nên phải gọn, không dài hơn cần thiết, không chú thích.',
+      )
+      ..writeln('- Đầu vào mỗi dòng: id<TAB>chữ OCR, theo thứ tự đọc. Các khung liền nhau thường là một câu nói tiếp.')
+      ..writeln(
+        '- Dòng có [ảnh N]: chữ OCR có thể sai. Hãy đọc chữ trong ảnh đính kèm thứ N (ảnh cắt đúng khung đó) rồi mới dịch.',
+      )
+      ..writeln(
+        '- Khung không phải lời thoại / lời dẫn (watermark, chữ ký tác giả, số trang, chữ rác do OCR đọc nhầm nét vẽ): '
+        'trả "t":"". Tiếng động (hiệu ứng âm thanh) thì dịch rất ngắn, vd "Rầm!".',
+      )
+      ..writeln('- Trả về mỗi khung đúng một dòng JSON, giữ nguyên id, không gộp hay tách khung:')
+      ..writeln('{"id":"<id>","t":"<bản dịch>"}')
+      ..writeln(
+        '- Cuối cùng, mỗi tên riêng MỚI (chưa có trong bảng tên) thêm một dòng: {"term":"<chữ gốc>","vi":"<tên dịch>"}',
+      );
+  }
   final source = bubbles.map((b) => b.source).join('\n');
   final relevant = glossary.entries.where((e) => e.key.isNotEmpty && source.contains(e.key)).take(150);
   if (relevant.isNotEmpty) {
@@ -281,12 +292,19 @@ class ComicReply {
   final Map<String, String> terms;
 }
 
+final _compactLine = RegExp(r'^\s*(\d+\.\d+)\s*\|(.*)$');
+
 /// Đọc kết quả (cả khi đang viết dở: bỏ qua dòng chưa trọn). Chịu được dòng
 /// có chữ thừa quanh JSON hoặc khối ```.
 ComicReply parseComicReply(String text) {
   final translations = <String, String>{};
   final terms = <String, String>{};
   for (final raw in const LineSplitter().convert(text)) {
+    final match = _compactLine.firstMatch(raw);
+    if (match != null) {
+      translations[match[1]!] = match[2]!.trim();
+      continue;
+    }
     final start = raw.indexOf('{');
     final end = raw.lastIndexOf('}');
     if (start < 0 || end <= start) continue;

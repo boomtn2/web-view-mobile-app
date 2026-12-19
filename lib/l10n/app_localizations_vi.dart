@@ -153,7 +153,7 @@ class AppLocalizationsVi extends AppLocalizations {
   String get comicTranslateMode500 => 'Gom tối đa 500 ký tự';
 
   @override
-  String get comicTranslateModeCurrent => 'Hiện tại (500 → 3.500 ký tự)';
+  String get comicTranslateModeCurrent => 'Tự động (tối ưu cho Mirai)';
 
   @override
   String get comicEmptyImage => 'Ảnh trống';

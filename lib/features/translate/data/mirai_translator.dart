@@ -143,6 +143,9 @@ class MiraiTranslator extends ApiTranslator {
     throw TranslateException(tr.miraiInvalid);
   }
 
+  // Lease a dedicated client so cancelling one stream never closes its sibling.
+  final _idle = <HttpClient>[];
+
   @override
   Future<String> request(
     Map<String, Object?> body,
@@ -150,7 +153,12 @@ class MiraiTranslator extends ApiTranslator {
     bool Function()? isCancelled,
   ]) async {
     if (key.trim().isEmpty) throw TranslateException(tr.miraiMissing);
-    final client = HttpClient()..connectionTimeout = const Duration(seconds: 12);
+    final client = _idle.isNotEmpty
+        ? _idle.removeLast()
+        : (HttpClient()
+            ..connectionTimeout = const Duration(seconds: 12)
+            ..idleTimeout = const Duration(seconds: 45));
+    var reusable = false;
     void check() {
       if (isCancelled?.call() ?? false) throw TranslateException(tr.translationCancelled);
     }
@@ -173,7 +181,8 @@ class MiraiTranslator extends ApiTranslator {
       final nonStreaming = StringBuffer();
       var sawSse = false;
       var lastEmit = DateTime.fromMillisecondsSinceEpoch(0);
-      await for (final line in res.transform(utf8.decoder).transform(const LineSplitter())) {
+      await for (final line
+          in res.timeout(const Duration(seconds: 90)).transform(utf8.decoder).transform(const LineSplitter())) {
         check();
         if (line.isEmpty) continue;
         if (!line.startsWith('data:')) {
@@ -189,10 +198,13 @@ class MiraiTranslator extends ApiTranslator {
         final error = event['error'];
         if (error != null) {
           final message = error is Map ? error['message']?.toString() : error.toString();
-          throw TranslateException(message?.trim().isNotEmpty == true ? message! : tr.miraiInvalid);
+          throw TranslateException(
+            message?.trim().isNotEmpty == true ? message!.replaceAll(key, '***') : tr.miraiInvalid,
+          );
         }
         final choices = event['choices'];
         if (choices is! List || choices.isEmpty || choices.first is! Map) continue;
+        if ((choices.first as Map)['finish_reason'] == 'length') throw TranslateException(tr.miraiTruncated);
         final delta = (choices.first as Map)['delta'];
         final content = delta is Map ? delta['content'] : null;
         if (content is! String || content.isEmpty) continue;
@@ -205,12 +217,14 @@ class MiraiTranslator extends ApiTranslator {
       }
       check();
       if (!sawSse && nonStreaming.isNotEmpty) {
+        reusable = true;
         final result = jsonDecode(nonStreaming.toString());
         if (result is! Map<String, dynamic>) throw TranslateException(tr.miraiInvalid);
         final text = readReply(result);
         onPartial(text);
         return text;
       }
+      reusable = true;
       final text = buffer.toString().trim();
       if (text.isEmpty) throw TranslateException(tr.miraiInvalid);
       onPartial(text);
@@ -224,7 +238,11 @@ class MiraiTranslator extends ApiTranslator {
       throw TranslateException(tr.miraiConnection);
     } finally {
       timer.cancel();
-      client.close(force: true);
+      if (reusable && _idle.length < 2 && !(isCancelled?.call() ?? false)) {
+        _idle.add(client);
+      } else {
+        client.close(force: true);
+      }
     }
   }
 
@@ -236,7 +254,7 @@ class MiraiTranslator extends ApiTranslator {
       final error = result is Map ? result['error'] : null;
       detail = error is Map ? error['message']?.toString() : error?.toString();
     } catch (_) {}
-    final suffix = detail?.trim().isNotEmpty == true ? ': ${detail!.trim()}' : '';
+    final suffix = detail?.trim().isNotEmpty == true ? ': ${detail!.trim().replaceAll(key, '***')}' : '';
     if (res.statusCode == 401 || res.statusCode == 403) {
       return TranslateException('${tr.miraiAuth}$suffix');
     }

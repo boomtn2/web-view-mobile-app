@@ -6,10 +6,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../l10n/l10n.dart';
 import '../../source/domain/book.dart';
 import '../../translate/data/api_translator.dart';
+import '../../translate/data/mirai_translator.dart';
 import '../../translate/data/translator.dart';
 import '../data/comic_archive.dart';
 import '../data/comic_translator.dart';
-import '../domain/comic_layout.dart';
 import '../domain/comic_text.dart';
 import '../domain/comic_translate_mode.dart';
 
@@ -114,6 +114,7 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
     ComicTranslateMode mode = ComicTranslateMode.current,
   }) async {
     final provider = api?.call();
+    final fast = provider is MiraiTranslator;
     final gen = ++_gen;
     bool stale() => gen != _gen || isClosed;
     final images = chapter.images;
@@ -140,7 +141,9 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
     var scanning = true;
     var wake = Completer<void>();
     void notify() {
-      if (!wake.isCompleted) wake.complete();
+      final previous = wake;
+      wake = Completer<void>();
+      previous.complete();
     }
 
     void put(ComicPageText page) {
@@ -169,49 +172,66 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
       }
     }
 
-    // Luồng dịch: chờ đủ chữ cho một lượt (hoặc OCR xong) rồi gửi.
-    Future<void> translateLoop() async {
-      var first = true;
-      while (!stale()) {
-        final chars = queue.fold(0, (n, b) => n + b.source.length);
-        final threshold = switch (mode) {
-          ComicTranslateMode.perBubble => 1,
-          ComicTranslateMode.fixed500 => 500,
-          ComicTranslateMode.current => first ? 500 : 3500,
-        };
-        final enough = mode == ComicTranslateMode.perBubble ? queue.isNotEmpty : chars >= threshold;
-        if (queue.isEmpty && !scanning) return;
-        if (!enough && scanning) {
+    // Both workers take a disjoint prefix synchronously, before any network await.
+    Object? failure;
+    StackTrace? failureStack;
+    var first = true;
+    final waiting = Stopwatch();
+    final automatic = mode == ComicTranslateMode.current;
+    Future<void> worker() async {
+      while (!stale() && failure == null) {
+        if (queue.isEmpty) {
+          if (!scanning) return;
           await wake.future;
-          wake = Completer<void>();
           continue;
         }
-        final batch = switch (mode) {
-          ComicTranslateMode.perBubble => [queue.first],
-          ComicTranslateMode.fixed500 => comicBatches(
-              queue,
-              withImage: crops.keys.toSet(),
-              firstChars: 500,
-              maxChars: 500,
-            ).first,
-          ComicTranslateMode.current => comicBatches(
-              queue,
-              withImage: crops.keys.toSet(),
-              firstChars: first ? 500 : 3500,
-              maxChars: 3500,
-            ).first,
-        };
-        queue.removeRange(0, batch.length);
+        final single = mode == ComicTranslateMode.perBubble;
+        final limit = mode == ComicTranslateMode.fixed500
+            ? 500
+            : fast
+            ? (first ? 180 : 1000)
+            : (first ? 500 : 3500);
+        final maxBubbles = fast ? (first && automatic ? 12 : 44) : queue.length + 1;
+        final maxImages = fast ? 8 : 16;
+        var count = 0, chars = 0, imageCount = 0;
+        for (final b in queue) {
+          final img = crops.containsKey(b.id) ? 1 : 0;
+          if (count > 0 && (chars + b.source.length > limit || imageCount + img > maxImages)) break;
+          count++;
+          chars += b.source.length;
+          imageCount += img;
+          if (single || count >= maxBubbles || chars >= limit || imageCount >= maxImages) break;
+        }
+        final full = single || count < queue.length || count >= maxBubbles || chars >= limit || imageCount >= maxImages;
+        if (scanning && !full) {
+          if (!fast) {
+            await wake.future;
+            continue;
+          }
+          final delay = Duration(milliseconds: first ? 650 : 2500) - waiting.elapsed;
+          if (delay > Duration.zero) {
+            await wake.future.timeout(delay, onTimeout: () {});
+            continue;
+          }
+        }
+        final batch = queue.sublist(0, count);
+        queue.removeRange(0, count);
         first = false;
+        waiting.reset();
+        final ids = batch.map((b) => b.id).toSet();
         final reply = await _translator.translateBatch(
           batch,
           sourceLanguage: language,
           api: provider,
           crops: crops,
           glossary: glossary,
-          onPartial: apply,
+          onPartial: (partial) => apply({
+            for (final e in partial.entries)
+              if (ids.contains(e.key)) e.key: e.value,
+          }),
           isCancelled: stale,
         );
+        if (stale()) return;
         apply({
           for (final b in batch)
             if (reply.translations.containsKey(b.id)) b.id: reply.translations[b.id]!,
@@ -219,7 +239,7 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
         for (final b in batch) {
           crops.remove(b.id);
         }
-        await checkpoint();
+        if (!fast || !single || queue.isEmpty) await checkpoint();
         if (batch.any((b) => !reply.translations.containsKey(b.id))) {
           throw FormatException(tr.comicMissingText);
         }
@@ -234,12 +254,28 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
       }
     }
 
-    Object? failure;
-    StackTrace? failureStack;
-    final translating = translateLoop().catchError((Object e, StackTrace stack) {
-      failureStack = stack;
-      failure = e;
-    });
+    Future<void> runWorker() async {
+      try {
+        await worker();
+      } catch (e, stack) {
+        failureStack ??= stack;
+        failure ??= e;
+        notify();
+      }
+    }
+
+    final translating = Future.wait([runWorker(), if (fast) runWorker()]);
+    final downloads = <int, Future<void>>{};
+    void prefetch(int start) {
+      for (var i = start; i < images.length && i < start + 3; i++) {
+        if (downloads.containsKey(i)) continue;
+        final pending = _translator.keepImage(chapter.url, images[i]);
+        // The ordered await below propagates errors; the scan may be cancelled before then.
+        pending.ignore();
+        downloads[i] = pending;
+      }
+    }
+
     try {
       final archive = force ? null : await ComicArchive.find(chapter.url);
       if (stale()) return;
@@ -258,7 +294,8 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
         if (stale()) return;
         if (failure != null) break;
         final url = images[i];
-        await _translator.keepImage(chapter.url, url);
+        prefetch(i);
+        await downloads.remove(i)!;
         if (stale()) return;
         var page =
             (archive?.language == language ? archive?.pages[url] : null) ??
@@ -271,13 +308,18 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
         }
         if (stale()) return;
         put(page);
-        if (i == 0 && archive == null) await checkpoint();
+        if (queue.isEmpty) {
+          waiting
+            ..reset()
+            ..start();
+        }
         for (final b in page.bubbles) {
           pageOf[b.id] = url;
           if (b.translation == null) queue.add(b);
         }
         emit(state.copyWith(scanned: i + 1));
         notify();
+        if (i == 0 && archive == null) await checkpoint();
       }
       scanning = false;
       notify();

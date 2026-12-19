@@ -344,7 +344,7 @@ abstract class AppLocalizations {
   /// No description provided for @comicTranslateModeCurrent.
   ///
   /// In vi, this message translates to:
-  /// **'Hiện tại (500 → 3.500 ký tự)'**
+  /// **'Tự động (tối ưu cho Mirai)'**
   String get comicTranslateModeCurrent;
 
   /// No description provided for @comicEmptyImage.

@@ -41,7 +41,7 @@
   "comicTranslateMode": "Translation mode",
   "comicTranslateModeBubble": "One sentence / bubble",
   "comicTranslateMode500": "Batch up to 500 characters",
-  "comicTranslateModeCurrent": "Current (500 → 3,500 characters)",
+  "comicTranslateModeCurrent": "Automatic (optimized for Mirai)",
   "comicEmptyImage": "Empty image",
   "imageRecentFailure": "Image recently failed to load",
   "imageInvalidType": "Not an image",

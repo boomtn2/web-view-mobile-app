@@ -86,7 +86,7 @@
   "comicTranslateMode": "Cách dịch",
   "comicTranslateModeBubble": "Từng câu / khung",
   "comicTranslateMode500": "Gom tối đa 500 ký tự",
-  "comicTranslateModeCurrent": "Hiện tại (500 → 3.500 ký tự)",
+  "comicTranslateModeCurrent": "Tự động (tối ưu cho Mirai)",
   "comicEmptyImage": "Ảnh trống",
   "imageRecentFailure": "Ảnh lỗi gần đây",
   "imageInvalidType": "Không phải ảnh",

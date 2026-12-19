@@ -7,6 +7,7 @@ import '../../../core/storage/disk_cache.dart';
 import '../../../core/widgets/cached_image.dart';
 import '../../translate/data/api_translator.dart';
 import '../../translate/data/codex_host_translator.dart';
+import '../../translate/data/mirai_translator.dart';
 import '../domain/comic_layout.dart';
 import '../domain/comic_text.dart';
 import 'comic_ocr.dart';
@@ -99,24 +100,26 @@ class ComicTranslator {
       images.add(c);
       imageOf[b.id] = images.length;
     }
-    final prompt = buildComicPrompt(bubbles, sourceLanguage: sourceLanguage, imageOf: imageOf, glossary: glossary);
-    var seen = 0;
-    final text = await (api ?? _host).request(
-      {'text': prompt, 'mode': 'comic', if (images.isNotEmpty) 'images': images},
-      (partial) {
-        // Dòng cuối có thể đang viết dở: chỉ lấy các dòng đã xuống dòng.
-        final end = partial.lastIndexOf('\n');
-        if (end <= 0) return;
-        final reply = parseComicReply(partial.substring(0, end));
-        if (reply.translations.length > seen) {
-          seen = reply.translations.length;
-          onPartial?.call(reply.translations);
-        }
-      },
-      isCancelled,
+    final provider = api ?? _host;
+    final prompt = buildComicPrompt(
+      bubbles,
+      compact: provider is MiraiTranslator,
+      sourceLanguage: sourceLanguage,
+      imageOf: imageOf,
+      glossary: glossary,
     );
+    var seen = 0;
+    final text = await provider.request({'text': prompt, 'mode': 'comic', if (images.isNotEmpty) 'images': images}, (
+      partial,
+    ) {
+      // Dòng cuối có thể đang viết dở: chỉ lấy các dòng đã xuống dòng.
+      final end = partial.lastIndexOf('\n');
+      if (end <= seen) return;
+      final reply = parseComicReply(partial.substring(seen, end));
+      seen = end + 1;
+      if (reply.translations.isNotEmpty) onPartial?.call(reply.translations);
+    }, isCancelled);
     final reply = parseComicReply(text);
-    if (reply.translations.isEmpty) debugPrint('ComicTranslator: không đọc được kết quả:\n$text');
     return reply;
   }
 }

@@ -155,7 +155,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get comicTranslateMode500 => 'Batch up to 500 characters';
 
   @override
-  String get comicTranslateModeCurrent => 'Current (500 → 3,500 characters)';
+  String get comicTranslateModeCurrent => 'Automatic (optimized for Mirai)';
 
   @override
   String get comicEmptyImage => 'Empty image';
