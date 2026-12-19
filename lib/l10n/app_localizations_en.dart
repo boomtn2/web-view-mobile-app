@@ -10,6 +10,47 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get tabComics => 'Comics';
+
+  @override
+  String get comicHistoryEmpty => 'No translated comics yet';
+
+  @override
+  String comicPageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(count, locale: localeName, other: '$count pages', one: '1 page');
+    return '$_temp0';
+  }
+
+  @override
+  String get comicOffline => 'Offline';
+
+  @override
+  String get comicIncomplete => 'Partially translated';
+
+  @override
+  String get comicDelete => 'Delete translation';
+
+  @override
+  String get comicDeleteTitle => 'Delete translation?';
+
+  @override
+  String comicDeleteMessage(String title) {
+    return 'Delete the translation and images saved in history for “$title”?';
+  }
+
+  @override
+  String get comicMissingText => 'Some text boxes are missing from the translation.';
+
+  @override
+  String get comicEmptyImage => 'Empty image';
+
+  @override
+  String get imageRecentFailure => 'Image recently failed to load';
+
+  @override
+  String get imageInvalidType => 'Not an image';
+
+  @override
   String get appTitle => 'Novels';
 
   @override

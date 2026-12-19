@@ -89,6 +89,78 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('vi')];
 
+  /// No description provided for @tabComics.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dịch tranh'**
+  String get tabComics;
+
+  /// No description provided for @comicHistoryEmpty.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có truyện tranh đã dịch'**
+  String get comicHistoryEmpty;
+
+  /// No description provided for @comicPageCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} trang'**
+  String comicPageCount(int count);
+
+  /// No description provided for @comicOffline.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ngoại tuyến'**
+  String get comicOffline;
+
+  /// No description provided for @comicIncomplete.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dịch dở'**
+  String get comicIncomplete;
+
+  /// No description provided for @comicDelete.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá bản dịch'**
+  String get comicDelete;
+
+  /// No description provided for @comicDeleteTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá bản dịch?'**
+  String get comicDeleteTitle;
+
+  /// No description provided for @comicDeleteMessage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Xoá bản dịch và ảnh lưu trong lịch sử của “{title}”?'**
+  String comicDeleteMessage(String title);
+
+  /// No description provided for @comicMissingText.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bản dịch thiếu khung chữ'**
+  String get comicMissingText;
+
+  /// No description provided for @comicEmptyImage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh trống'**
+  String get comicEmptyImage;
+
+  /// No description provided for @imageRecentFailure.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ảnh lỗi gần đây'**
+  String get imageRecentFailure;
+
+  /// No description provided for @imageInvalidType.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không phải ảnh'**
+  String get imageInvalidType;
+
   /// No description provided for @appTitle.
   ///
   /// In vi, this message translates to:

@@ -258,9 +258,11 @@ String buildComicPrompt(
     ..writeln(
       '- Cuối cùng, mỗi tên riêng MỚI (chưa có trong bảng tên) thêm một dòng: {"term":"<chữ gốc>","vi":"<tên dịch>"}',
     );
-  if (glossary.isNotEmpty) {
+  final source = bubbles.map((b) => b.source).join('\n');
+  final relevant = glossary.entries.where((e) => e.key.isNotEmpty && source.contains(e.key)).take(150);
+  if (relevant.isNotEmpty) {
     b.writeln('Bảng tên đã dùng ở các chương trước (bắt buộc dịch đúng như sau):');
-    for (final e in glossary.entries.take(150)) {
+    for (final e in relevant) {
       b.writeln('${e.key} = ${e.value}');
     }
   }

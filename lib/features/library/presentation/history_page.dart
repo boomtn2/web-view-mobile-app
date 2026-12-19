@@ -8,19 +8,20 @@ import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/empty_view.dart';
 import '../../../core/widgets/paper/paper.dart';
 import '../../../l10n/l10n.dart';
+import '../../comic/presentation/comic_history.dart';
 import '../../tts/presentation/listen_history_view.dart';
 import '../domain/library_book.dart';
 import 'book_navigation.dart';
 import 'library_cubit.dart';
 
-/// Lịch sử đọc và lịch sử nghe (hai tab): mới nhất lên đầu, vuốt để xoá.
+/// Lịch sử đọc, nghe và dịch truyện tranh.
 class HistoryPage extends StatelessWidget {
   const HistoryPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: PaperAppBar(
           seal: '阅',
@@ -29,11 +30,12 @@ class HistoryPage extends StatelessWidget {
             tabs: [
               Tab(icon: const Icon(Icons.chrome_reader_mode_outlined, size: 20), text: context.l10n.tabRead),
               Tab(icon: const Icon(Icons.headphones_outlined, size: 20), text: context.l10n.tabListen),
+              Tab(icon: const Icon(Icons.translate, size: 20), text: context.l10n.tabComics),
             ],
           ),
           actions: const [_ClearHistoryButton()],
         ),
-        body: const TabBarView(children: [_ReadHistoryList(), ListenHistoryView()]),
+        body: const TabBarView(children: [_ReadHistoryList(), ListenHistoryView(), ComicHistory()]),
       ),
     );
   }
@@ -44,6 +46,15 @@ class _ClearHistoryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final controller = DefaultTabController.of(context);
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (_, child) => controller.index == 2 ? const SizedBox.shrink() : child!,
+      child: _button(context),
+    );
+  }
+
+  Widget _button(BuildContext context) {
     final hasHistory = context.select((LibraryCubit c) => c.state.books.values.any((b) => b.hasHistory));
     if (!hasHistory) return const SizedBox.shrink();
     return IconButton(

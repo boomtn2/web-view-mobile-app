@@ -6,6 +6,8 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
 
+import '../../l10n/l10n.dart';
+import '../storage/comic_files.dart';
 import '../storage/disk_cache.dart';
 
 /// Ảnh mạng lưu về máy ([DiskCache.images], 30 ngày): mỗi ảnh chỉ tải từ
@@ -75,6 +77,13 @@ class ImageFileCache {
       });
 
   Future<Uint8List> _load(String url, Map<String, String>? headers) async {
+    final chapter = headers?['Referer'];
+    if (chapter != null) {
+      for (final download in [false, true]) {
+        final local = await ComicFiles(chapter, download: download).image(url);
+        if (await local.exists()) return local.readAsBytes();
+      }
+    }
     final fresh = await _cache.freshFile(url);
     if (fresh != null) return fresh.readAsBytes();
 
@@ -83,7 +92,7 @@ class ImageFileCache {
     if (failed != null && DateTime.now().difference(failed) < _failureTtl) {
       // Vừa lỗi: dùng bản cũ nếu có, không gọi lại server.
       if (await file.exists()) return file.readAsBytes();
-      throw StateError('Ảnh lỗi gần đây: $url');
+      throw StateError('${tr.imageRecentFailure}: $url');
     }
 
     try {
@@ -110,10 +119,10 @@ class ImageFileCache {
     final type = res.headers.contentType?.primaryType;
     if (type != null && type != 'image' && type != 'application') {
       await res.drain<void>();
-      throw HttpException('Không phải ảnh ($type)', uri: Uri.parse(url));
+      throw HttpException('${tr.imageInvalidType} ($type)', uri: Uri.parse(url));
     }
     final data = await consolidateHttpClientResponseBytes(res).timeout(_timeout);
-    if (data.isEmpty) throw HttpException('Ảnh rỗng', uri: Uri.parse(url));
+    if (data.isEmpty) throw HttpException(tr.comicEmptyImage, uri: Uri.parse(url));
     return data;
   }
 

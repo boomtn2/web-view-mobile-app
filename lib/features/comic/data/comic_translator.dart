@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../core/storage/comic_files.dart';
 import '../../../core/storage/disk_cache.dart';
 import '../../../core/widgets/cached_image.dart';
 import '../../translate/data/codex_host_translator.dart';
@@ -50,6 +51,9 @@ class ComicTranslator {
 
   Future<void> savePage(ComicPageText page, String language) =>
       _cache.writeJson(_pageKey(page.url, language), page.toJson());
+
+  Future<void> keepImage(String chapter, String url) =>
+      ComicFiles(chapter).save(url, () => _download(url, {'Referer': chapter}));
 
   /// Tải ảnh (dùng chung bộ đệm với trình đọc) rồi OCR.
   Future<ComicOcrResult> recognize(

@@ -111,11 +111,12 @@ void main() {
       [bubble('1.1', '苏岐\n出山'), bubble('1.2', '你好')],
       sourceLanguage: 'zh',
       imageOf: {'1.2': 1},
-      glossary: {'苏岐': 'Tô Kỳ'},
+      glossary: {'无关': 'Không liên quan', '苏岐': 'Tô Kỳ'},
     );
     expect(prompt, contains('tiếng Trung'));
     expect(prompt, contains('1.1\t苏岐 出山\n'));
     expect(prompt, contains('1.2\t你好 [ảnh 1]'));
+    expect(prompt, isNot(contains('Không liên quan')));
     expect(prompt, contains('苏岐 = Tô Kỳ'));
   });
 

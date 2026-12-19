@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../l10n/l10n.dart';
 import '../../source/domain/book.dart';
 import '../../translate/data/translator.dart';
+import '../data/comic_archive.dart';
 import '../data/comic_translator.dart';
 import '../domain/comic_layout.dart';
 import '../domain/comic_text.dart';
@@ -71,6 +72,10 @@ class ComicTranslateState {
 class ComicTranslateCubit extends Cubit<ComicTranslateState> {
   ComicTranslateCubit(this._translator, {bool enabled = false}) : super(ComicTranslateState(enabled: enabled));
 
+  ComicTranslateCubit.offline(ComicArchive archive)
+    : _translator = ComicTranslator.instance,
+      super(ComicTranslateState(enabled: true, chapterUrl: archive.chapter.url, pages: archive.pages));
+
   final ComicTranslator _translator;
 
   /// Tăng mỗi lần bắt đầu / huỷ: lượt cũ thấy khác số thì tự dừng.
@@ -112,7 +117,11 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
     );
     final headers = {'Referer': chapter.url};
     final bookKey = book ?? chapter.bookUrl ?? chapter.bookTitle;
-    final glossary = await _translator.glossary(bookKey);
+    final glossary = <String, String>{};
+    Future<void> checkpoint() async {
+      if (!stale() && state.pages.isNotEmpty) await ComicArchive(chapter, language, state.pages).save();
+    }
+
     final queue = <ComicBubble>[];
     final crops = <String, String>{};
     final pageOf = <String, String>{}; // id khung → URL ảnh
@@ -171,8 +180,17 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
           onPartial: apply,
           isCancelled: stale,
         );
-        // Khung Codex bỏ sót: coi như không cần dịch, để không chờ mãi.
-        apply({for (final b in batch) b.id: reply.translations[b.id] ?? ''}, save: true);
+        apply({
+          for (final b in batch)
+            if (reply.translations.containsKey(b.id)) b.id: reply.translations[b.id]!,
+        }, save: true);
+        for (final b in batch) {
+          crops.remove(b.id);
+        }
+        await checkpoint();
+        if (batch.any((b) => !reply.translations.containsKey(b.id))) {
+          throw FormatException(tr.comicMissingText);
+        }
         final fresh = {
           for (final e in reply.terms.entries)
             if (!glossary.containsKey(e.key)) e.key: e.value,
@@ -184,12 +202,35 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
       }
     }
 
-    final translating = translateLoop();
+    Object? failure;
+    StackTrace? failureStack;
+    final translating = translateLoop().catchError((Object e, StackTrace stack) {
+      failureStack = stack;
+      failure = e;
+    });
     try {
+      final archive = force ? null : await ComicArchive.find(chapter.url);
+      if (stale()) return;
+      if (archive != null && archive.language == language) {
+        emit(
+          state.copyWith(
+            pages: {
+              for (final url in images)
+                if (archive.pages.containsKey(url)) url: archive.pages[url]!,
+            },
+          ),
+        );
+      }
+      glossary.addAll(await _translator.glossary(bookKey));
       for (var i = 0; i < images.length; i++) {
         if (stale()) return;
+        if (failure != null) break;
         final url = images[i];
-        var page = state.pages[url] ?? (force ? null : await _translator.cachedPage(url, language));
+        await _translator.keepImage(chapter.url, url);
+        if (stale()) return;
+        var page =
+            (archive?.language == language ? archive?.pages[url] : null) ??
+            (force ? null : await _translator.cachedPage(url, language));
         if (page == null) {
           final r = await _translator.recognize(url, language: language, page: i + 1, headers: headers);
           page = r.page;
@@ -198,6 +239,7 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
         }
         if (stale()) return;
         put(page);
+        if (i == 0 && archive == null) await checkpoint();
         for (final b in page.bubbles) {
           pageOf[b.id] = url;
           if (b.translation == null) queue.add(b);
@@ -208,6 +250,8 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
       scanning = false;
       notify();
       await translating;
+      await checkpoint();
+      if (failure != null) Error.throwWithStackTrace(failure!, failureStack!);
       if (!stale()) emit(state.copyWith(running: false, clearError: true));
     } catch (e) {
       scanning = false;
@@ -220,11 +264,6 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
     } finally {
       scanning = false;
       notify();
-      unawaited(
-        translating.catchError((Object e) {
-          if (gen == _gen && !isClosed) emit(state.copyWith(running: false, error: e));
-        }),
-      );
     }
   }
 }

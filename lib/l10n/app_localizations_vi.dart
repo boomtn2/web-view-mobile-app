@@ -10,6 +10,46 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get tabComics => 'Dịch tranh';
+
+  @override
+  String get comicHistoryEmpty => 'Chưa có truyện tranh đã dịch';
+
+  @override
+  String comicPageCount(int count) {
+    return '$count trang';
+  }
+
+  @override
+  String get comicOffline => 'Ngoại tuyến';
+
+  @override
+  String get comicIncomplete => 'Dịch dở';
+
+  @override
+  String get comicDelete => 'Xoá bản dịch';
+
+  @override
+  String get comicDeleteTitle => 'Xoá bản dịch?';
+
+  @override
+  String comicDeleteMessage(String title) {
+    return 'Xoá bản dịch và ảnh lưu trong lịch sử của “$title”?';
+  }
+
+  @override
+  String get comicMissingText => 'Bản dịch thiếu khung chữ';
+
+  @override
+  String get comicEmptyImage => 'Ảnh trống';
+
+  @override
+  String get imageRecentFailure => 'Ảnh lỗi gần đây';
+
+  @override
+  String get imageInvalidType => 'Không phải ảnh';
+
+  @override
   String get appTitle => 'Truyện';
 
   @override

@@ -3,7 +3,9 @@ import 'dart:collection';
 import 'dart:io';
 
 import '../../../core/storage/app_storage.dart';
+import '../../../core/storage/comic_files.dart';
 import '../../../core/storage/disk_cache.dart';
+import '../../../core/widgets/cached_image.dart';
 import '../../source/domain/book.dart';
 import '../../source/domain/plugin_repository.dart';
 import '../domain/chapter_repository.dart';
@@ -41,14 +43,20 @@ class ChapterRepositoryImpl implements ChapterRepository {
   }
 
   @override
-  Future<void> saveOffline(ChapterContent chapter) async =>
-      AppStorage.writeJson(await _file(chapter.url), chapter.toJson());
+  Future<void> saveOffline(ChapterContent chapter) async {
+    final files = ComicFiles(chapter.url, download: true);
+    for (final url in chapter.images) {
+      await files.save(url, () => ImageFileCache.instance.bytes(url, {'Referer': chapter.url}));
+    }
+    await AppStorage.writeJson(await _file(chapter.url), chapter.toJson());
+  }
 
   @override
   Future<void> deleteOffline(Iterable<String> urls) async {
     for (final u in urls) {
       final f = await _file(u);
       if (await f.exists()) await f.delete();
+      await ComicFiles(u, download: true).remove();
       _memory.remove(u);
     }
   }
