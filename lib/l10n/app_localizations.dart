@@ -89,6 +89,78 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[Locale('en'), Locale('vi')];
 
+  /// No description provided for @comicRecap.
+  ///
+  /// In vi, this message translates to:
+  /// **'Review'**
+  String get comicRecap;
+
+  /// No description provided for @comicDialogue.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đọc thoại'**
+  String get comicDialogue;
+
+  /// No description provided for @comicScenePage.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trang {current} / {total}'**
+  String comicScenePage(int current, int total);
+
+  /// No description provided for @comicPrepare.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhận diện và dịch với Codex Host'**
+  String get comicPrepare;
+
+  /// No description provided for @reviewInvalid.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không ghép được lời kể với khung thoại. Vui lòng thử lại.'**
+  String get reviewInvalid;
+
+  /// No description provided for @chapterReview.
+  ///
+  /// In vi, this message translates to:
+  /// **'Review chương'**
+  String get chapterReview;
+
+  /// No description provided for @reviewNarration.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tóm tắt bằng lời kể'**
+  String get reviewNarration;
+
+  /// No description provided for @reviewHighlights.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trích đoạn nổi bật'**
+  String get reviewHighlights;
+
+  /// No description provided for @reviewNeedsText.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có nội dung chữ. Với truyện tranh, hãy dịch hết chương trước.'**
+  String get reviewNeedsText;
+
+  /// No description provided for @reviewNeedsVietnamese.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hãy dịch chương sang tiếng Việt hoặc tạo bản tóm tắt bằng Codex Host.'**
+  String get reviewNeedsVietnamese;
+
+  /// No description provided for @reviewGenerate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo và nghe tóm tắt'**
+  String get reviewGenerate;
+
+  /// No description provided for @reviewHostNotice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Gửi nội dung chữ của chương đến Codex Host. Bản tóm tắt được lưu trên máy và đọc bằng giọng Việt ngoại tuyến.'**
+  String get reviewHostNotice;
+
   /// No description provided for @tabComics.
   ///
   /// In vi, this message translates to:

@@ -15,7 +15,7 @@ import 'reader_style.dart';
 typedef ReaderPagePosition = ({int page, int count});
 
 /// Các mục trong menu "thêm" của trình đọc.
-enum ReaderMenuAction { reload, web, book, prompt, engine, codex, panel }
+enum ReaderMenuAction { review, reload, web, book, prompt, engine, codex, panel }
 
 /// Menu trình đọc (thanh trên + thanh dưới) phủ lên trang.
 ///
@@ -124,6 +124,7 @@ class _TopMenu extends StatelessWidget {
                 PopupMenuButton<ReaderMenuAction>(
                   onSelected: onAction,
                   itemBuilder: (_) => [
+                    PopupMenuItem(value: ReaderMenuAction.review, child: Text(context.l10n.chapterReview)),
                     PopupMenuItem(value: ReaderMenuAction.reload, child: Text(context.l10n.reloadChapter)),
                     PopupMenuItem(value: ReaderMenuAction.web, child: Text(context.l10n.openWebsite)),
                     if (hasBook) PopupMenuItem(value: ReaderMenuAction.book, child: Text(context.l10n.bookInfo)),

@@ -17,6 +17,7 @@ enum TtsStatus { idle, loading, playing, paused, error }
 class TtsState {
   const TtsState({
     this.status = TtsStatus.idle,
+    this.reviewVoice,
     this.bookUrl,
     this.bookTitle = '',
     this.chapter,
@@ -29,6 +30,7 @@ class TtsState {
   });
 
   final TtsStatus status;
+  final String? reviewVoice;
   final String? bookUrl;
   final String bookTitle;
   final ChapterContent? chapter;
@@ -69,6 +71,7 @@ class TtsState {
     TtsPrefs? prefs,
   }) => TtsState(
     status: status ?? this.status,
+    reviewVoice: reviewVoice,
     bookUrl: bookUrl ?? this.bookUrl,
     bookTitle: bookTitle ?? this.bookTitle,
     chapter: chapter ?? this.chapter,
@@ -150,6 +153,38 @@ class TtsPlayer extends Cubit<TtsState> {
 
   // --- Bắt đầu / nghe tiếp ---------------------------------------------------
 
+  /// Temporary playback. Keep the chapter's listening position and voice preferences intact.
+  Future<void> startReview(ChapterContent chapter, List<String> lines, String voice, {int fromParagraph = 0}) async {
+    final chunks = chunkChapter('', lines);
+    if (chunks.isEmpty) return;
+    final gen = ++_gen;
+    _watchdog?.cancel();
+    if (state.active) _record();
+    emit(
+      TtsState(
+        prefs: state.prefs,
+        status: TtsStatus.loading,
+        reviewVoice: voice,
+        chapter: ChapterContent(
+          url: chapter.url,
+          title: chapter.title,
+          bookTitle: chapter.bookTitle,
+          paragraphs: lines,
+        ),
+        bookTitle: chapter.bookTitle,
+        paragraphs: lines,
+        chunks: chunks,
+        index: chunks.indexWhere((c) => c.paragraph >= fromParagraph).clamp(0, chunks.length - 1),
+      ),
+    );
+    await _engine.stop();
+    if (gen != _gen || isClosed) return;
+    await _ensureSession();
+    if (gen != _gen || isClosed) return;
+    await _configure();
+    if (gen == _gen && !isClosed && state.status == TtsStatus.loading) await _speakFrom(state.index);
+  }
+
   /// Nghe chương đang mở trong trình đọc, từ đoạn [fromParagraph] (-1 = tiêu đề).
   Future<void> start({
     required ChapterContent chapter,
@@ -164,7 +199,7 @@ class TtsPlayer extends Cubit<TtsState> {
     _watchdog?.cancel();
     await _engine.stop();
     if (isClosed) return;
-    emit(state.copyWith(status: TtsStatus.loading));
+    emit(TtsState(status: TtsStatus.loading, prefs: state.prefs));
     _sourceLanguage = sourceLanguage ?? _sourceLanguageOf(chapter.url);
     await _ensureSession();
     final ok = await _setChapter(
@@ -180,7 +215,8 @@ class TtsPlayer extends Cubit<TtsState> {
     final gen = ++_gen;
     await _engine.stop();
     emit(
-      state.copyWith(
+      TtsState(
+        prefs: state.prefs,
         status: TtsStatus.loading,
         bookUrl: e.bookUrl.isEmpty ? null : e.bookUrl,
         bookTitle: e.bookTitle,
@@ -256,6 +292,11 @@ class TtsPlayer extends Cubit<TtsState> {
       i = state.chunks.indexWhere((c) => c.paragraph == prevP);
     }
     await _jump(i.clamp(0, state.chunks.length - 1));
+  }
+
+  Future<void> seekReview(int paragraph) async {
+    if (state.reviewVoice == null || state.chunks.isEmpty) return;
+    await _jump(_chunkOfParagraph(paragraph));
   }
 
   Future<void> _jump(int i) async {
@@ -404,6 +445,7 @@ class TtsPlayer extends Cubit<TtsState> {
   Future<void> _chapterEnded({bool force = false}) async {
     final ch = state.chapter;
     if (ch == null) return;
+    if (state.reviewVoice != null) return stop();
     if (ch.nextUrl == null || (!state.prefs.autoNext && !force)) {
       _gen++;
       await _engine.stop();
@@ -496,11 +538,12 @@ class TtsPlayer extends Cubit<TtsState> {
   }
 
   Future<String?> _configure() async {
-    final lang = detectSpeechLanguage(state.paragraphs);
+    final review = state.reviewVoice;
+    final lang = review == null ? detectSpeechLanguage(state.paragraphs) : 'vi';
     try {
       return await _engine.configure(
         language: lang,
-        voice: state.prefs.voices[lang],
+        voice: review == null ? state.prefs.voices[lang] : TtsVoice(review, 'vi-VN', sherpa: true).toMap(),
         speed: state.prefs.speed,
         pitch: state.prefs.pitch,
       );
@@ -516,6 +559,7 @@ class TtsPlayer extends Cubit<TtsState> {
   }
 
   void _record() {
+    if (state.reviewVoice != null) return;
     final ch = state.chapter;
     if (ch == null) return;
     _store.record(

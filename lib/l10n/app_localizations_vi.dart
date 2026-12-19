@@ -10,6 +10,45 @@ class AppLocalizationsVi extends AppLocalizations {
   AppLocalizationsVi([String locale = 'vi']) : super(locale);
 
   @override
+  String get comicRecap => 'Review';
+
+  @override
+  String get comicDialogue => 'Đọc thoại';
+
+  @override
+  String comicScenePage(int current, int total) {
+    return 'Trang $current / $total';
+  }
+
+  @override
+  String get comicPrepare => 'Nhận diện và dịch với Codex Host';
+
+  @override
+  String get reviewInvalid => 'Không ghép được lời kể với khung thoại. Vui lòng thử lại.';
+
+  @override
+  String get chapterReview => 'Review chương';
+
+  @override
+  String get reviewNarration => 'Tóm tắt bằng lời kể';
+
+  @override
+  String get reviewHighlights => 'Trích đoạn nổi bật';
+
+  @override
+  String get reviewNeedsText => 'Chưa có nội dung chữ. Với truyện tranh, hãy dịch hết chương trước.';
+
+  @override
+  String get reviewNeedsVietnamese => 'Hãy dịch chương sang tiếng Việt hoặc tạo bản tóm tắt bằng Codex Host.';
+
+  @override
+  String get reviewGenerate => 'Tạo và nghe tóm tắt';
+
+  @override
+  String get reviewHostNotice =>
+      'Gửi nội dung chữ của chương đến Codex Host. Bản tóm tắt được lưu trên máy và đọc bằng giọng Việt ngoại tuyến.';
+
+  @override
   String get tabComics => 'Dịch tranh';
 
   @override

@@ -52,6 +52,62 @@ class _NoChapters extends Fake implements ChapterRepository {}
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('Đọc thoại giữ đúng khung khi chia nhỏ câu và chuyển khung lúc tạm dừng', () async {
+    final engine = _FakeEngine();
+    final player = TtsPlayer(
+      chapters: _NoChapters(),
+      store: ListenStore(),
+      translators: () => throw UnimplementedError(),
+      sourceLanguageOf: (_) => 'vi',
+      engine: engine,
+    );
+    addTearDown(player.close);
+    const chapter = ChapterContent(url: 'c', bookTitle: 'Sách', title: 'C', paragraphs: []);
+    await player.startReview(
+      chapter,
+      ['Đầu.', 'Đây là một câu rất dài. ' * 24, 'Cuối.'],
+      'piper-namminh-int8',
+      fromParagraph: 1,
+    );
+    expect(player.state.paragraph, 1);
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    engine.onDone?.call();
+    expect(player.state.paragraph, 1);
+    await player.pause();
+    await player.seekReview(2);
+    expect(player.state.paragraph, 2);
+    expect(player.state.playing, isFalse);
+    await player.play();
+    expect(engine.log.last, 'enqueue Cuối.');
+    await player.stop();
+  });
+
+  test('Review dùng giọng local và không ghi đè lịch sử chương', () async {
+    final engine = _FakeEngine();
+    final player = TtsPlayer(
+      chapters: _NoChapters(),
+      store: ListenStore(),
+      translators: () => throw UnimplementedError(),
+      sourceLanguageOf: (_) => 'zh',
+      engine: engine,
+    );
+    addTearDown(player.close);
+    const chapter = ChapterContent(url: 'c1', bookTitle: 'Sách', title: 'Chương 1', paragraphs: ['Gốc'], nextUrl: 'c2');
+    await player.startReview(chapter, ['Lời kể.'], 'piper-hoaimy-int8');
+    expect(player.state.playing, isTrue);
+    expect(player.state.chapter!.nextUrl, isNull);
+    expect(engine.log, contains('configure piper-hoaimy-int8'));
+    expect(engine.log.last, 'enqueue Lời kể.');
+    await player.pause();
+    expect(player.state.playing, isFalse);
+    await player.play();
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    engine.onDone?.call();
+    await Future<void>.delayed(Duration.zero);
+    expect(player.state.active, isFalse);
+    expect(player.store.history, isEmpty);
+  });
+
   test('đổi giọng khi đang đọc: dừng hẳn giọng cũ, nạp xong mới đọc tiếp bằng giọng mới', () async {
     final engine = _FakeEngine();
     final player = TtsPlayer(

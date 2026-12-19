@@ -1,4 +1,26 @@
 {
+  "comicRecap": "Review",
+  "comicDialogue": "Đọc thoại",
+  "comicScenePage": "Trang {current} / {total}",
+  "@comicScenePage": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "comicPrepare": "Nhận diện và dịch với Codex Host",
+  "reviewInvalid": "Không ghép được lời kể với khung thoại. Vui lòng thử lại.",
+  "chapterReview": "Review chương",
+  "reviewNarration": "Tóm tắt bằng lời kể",
+  "reviewHighlights": "Trích đoạn nổi bật",
+  "reviewNeedsText": "Chưa có nội dung chữ. Với truyện tranh, hãy dịch hết chương trước.",
+  "reviewNeedsVietnamese": "Hãy dịch chương sang tiếng Việt hoặc tạo bản tóm tắt bằng Codex Host.",
+  "reviewGenerate": "Tạo và nghe tóm tắt",
+  "reviewHostNotice": "Gửi nội dung chữ của chương đến Codex Host. Bản tóm tắt được lưu trên máy và đọc bằng giọng Việt ngoại tuyến.",
   "tabComics": "Dịch tranh",
   "comicHistoryEmpty": "Chưa có truyện tranh đã dịch",
   "comicPageCount": "{count} trang",

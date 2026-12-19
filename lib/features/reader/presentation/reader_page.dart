@@ -10,6 +10,7 @@ import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../l10n/l10n.dart';
 import '../../audiobook/presentation/audio_book_player.dart';
+import '../../comic/presentation/comic_review_page.dart';
 import '../../comic/presentation/comic_translate_cubit.dart';
 import '../../comic/presentation/comic_view.dart';
 import '../../source/domain/book.dart';
@@ -19,6 +20,7 @@ import '../../translate/presentation/translate_cubit.dart';
 import '../../tts/presentation/tts_player.dart';
 import '../../tts/presentation/tts_widgets.dart';
 import '../domain/reader_settings.dart';
+import 'chapter_review_page.dart';
 import 'reader_cubit.dart';
 import 'reader_settings_cubit.dart';
 import 'widgets/page_views.dart';
@@ -205,9 +207,30 @@ class _ReaderPageState extends State<ReaderPage> {
     if (on && chapter != null) _startTranslation(chapter);
   }
 
+  void _openComicReview(ChapterContent chapter, {bool dialogue = false}) {
+    _setMenu(false);
+    final page = ComicReviewPage(chapter: chapter, language: _reader.language, live: _comic, dialogue: dialogue);
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  }
+
   void _onMenuAction(ReaderMenuAction action) {
     final reader = _reader.state;
     switch (action) {
+      case ReaderMenuAction.review:
+        final ch = reader.chapter;
+        if (ch == null) return;
+        if (ch.isComic) {
+          _openComicReview(ch);
+          return;
+        }
+        _setMenu(false);
+        final page = ChapterReviewPage(
+          chapter: ch,
+          cover: _reader.coverUrl,
+          translation: _translate.state.translated,
+          language: _reader.language,
+        );
+        Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
       case ReaderMenuAction.reload:
         _reader.load(progress: _fraction, refresh: true);
       case ReaderMenuAction.web:
@@ -237,7 +260,9 @@ class _ReaderPageState extends State<ReaderPage> {
 
   /// Đoạn trình phát đang đọc, nếu nó đang đọc đúng văn bản đang hiện.
   static int? _ttsParagraphFor(TtsState t, ChapterContent chapter, bool showingTranslation) =>
-      t.active && t.chapterUrl == chapter.url && t.translated == showingTranslation ? t.paragraph : null;
+      t.reviewVoice == null && t.active && t.chapterUrl == chapter.url && t.translated == showingTranslation
+      ? t.paragraph
+      : null;
 
   /// Chương có file âm thanh: phát từ chương này, hết thì nối tiếp chương sau.
   void _listenAudio(ChapterContent chapter) {
@@ -253,7 +278,7 @@ class _ReaderPageState extends State<ReaderPage> {
     final chapter = _reader.state.chapter;
     if (chapter == null) return;
     if (chapter.isComic) {
-      showToast(context, context.l10n.comicNoListen);
+      _openComicReview(chapter, dialogue: true);
       return;
     }
     final translate = _translate.state;
@@ -263,7 +288,11 @@ class _ReaderPageState extends State<ReaderPage> {
     }
     final t = _tts.state;
     // Đang nghe đúng chương này mà bấm nút Nghe: chỉ phát / tạm dừng.
-    if (from == null && t.active && t.chapterUrl == chapter.url && t.translated == translate.showingTranslation) {
+    if (from == null &&
+        t.reviewVoice == null &&
+        t.active &&
+        t.chapterUrl == chapter.url &&
+        t.translated == translate.showingTranslation) {
       _tts.toggle();
       return;
     }
@@ -295,7 +324,7 @@ class _ReaderPageState extends State<ReaderPage> {
   /// Trình phát đổi đoạn / chương: lật trang hoặc mở chương theo.
   void _followTts(TtsState prev, TtsState t) {
     final chapter = _reader.state.chapter;
-    if (chapter == null || !t.active) return;
+    if (t.reviewVoice != null || chapter == null || !t.active) return;
     // Nghe hết chương đang mở và sang chương sau: trình đọc mở theo.
     if (t.chapterUrl != prev.chapterUrl && prev.chapterUrl == chapter.url && t.chapterUrl != null) {
       _fraction = 0;

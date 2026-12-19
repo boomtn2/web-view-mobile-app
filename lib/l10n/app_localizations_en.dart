@@ -10,6 +10,45 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get comicRecap => 'Recap';
+
+  @override
+  String get comicDialogue => 'Dialogue';
+
+  @override
+  String comicScenePage(int current, int total) {
+    return 'Page $current / $total';
+  }
+
+  @override
+  String get comicPrepare => 'Scan and translate with Codex Host';
+
+  @override
+  String get reviewInvalid => 'Could not match narration to dialogue. Please try again.';
+
+  @override
+  String get chapterReview => 'Chapter review';
+
+  @override
+  String get reviewNarration => 'Narrated summary';
+
+  @override
+  String get reviewHighlights => 'Chapter highlights';
+
+  @override
+  String get reviewNeedsText => 'No text available. For comics, translate the entire chapter first.';
+
+  @override
+  String get reviewNeedsVietnamese => 'Translate the chapter into Vietnamese or generate a summary with Codex Host.';
+
+  @override
+  String get reviewGenerate => 'Summarize and play';
+
+  @override
+  String get reviewHostNotice =>
+      'Sends chapter text to Codex Host. The summary is saved on this device and read aloud using an offline Vietnamese voice.';
+
+  @override
   String get tabComics => 'Comics';
 
   @override

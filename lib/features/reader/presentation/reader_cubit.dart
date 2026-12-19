@@ -73,6 +73,8 @@ class ReaderCubit extends Cubit<ReaderState> {
 
   NovelSource get source => _plugins.sourceForUrl(state.url);
 
+  String? get coverUrl => state.toc?.coverUrl ?? _library.books[state.bookUrl]?.coverUrl;
+
   /// Ngôn ngữ của chương đang mở (chọn yêu cầu dịch).
   String get language => source.languageOf(state.url);
 

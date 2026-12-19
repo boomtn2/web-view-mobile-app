@@ -8,6 +8,8 @@ import '../../../core/widgets/dialogs.dart';
 import '../../../l10n/l10n.dart';
 import '../../reader/domain/reader_settings.dart';
 import '../data/comic_archive.dart';
+import '../domain/comic_review.dart';
+import 'comic_review_page.dart';
 import 'comic_translate_cubit.dart';
 import 'comic_view.dart';
 
@@ -52,6 +54,7 @@ class _ComicHistoryState extends State<ComicHistory> {
                     return;
                   }
                   await ComicFiles(c.url).remove();
+                  await ComicReview.remove(c.url);
                   if (mounted) {
                     setState(() {
                       files = ComicArchive.history();
@@ -64,7 +67,35 @@ class _ComicHistoryState extends State<ComicHistory> {
                   builder: (_) => BlocProvider(
                     create: (_) => ComicTranslateCubit.offline(archive),
                     child: Scaffold(
-                      appBar: AppBar(title: Text(title)),
+                      appBar: AppBar(
+                        title: Text(title),
+                        actions: [
+                          IconButton(
+                            tooltip: l.chapterReview,
+                            icon: const Icon(Icons.auto_stories_outlined),
+                            onPressed: () => Navigator.of(context, rootNavigator: true).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    ComicReviewPage(chapter: c, language: archive.language, archive: archive),
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: l.comicDialogue,
+                            icon: const Icon(Icons.headphones_outlined),
+                            onPressed: () => Navigator.of(context, rootNavigator: true).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) => ComicReviewPage(
+                                  chapter: c,
+                                  language: archive.language,
+                                  archive: archive,
+                                  dialogue: true,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                       body: ComicReaderView(
                         images: c.images.where(archive.pages.containsKey).toList(),
                         referer: c.url,
