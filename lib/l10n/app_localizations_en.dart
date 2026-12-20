@@ -25,6 +25,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get miraiSettings => 'Mirai API settings';
 
   @override
+  String get artTitle => 'Chapter illustration';
+
+  @override
+  String get artSettings => 'Image generation API';
+
+  @override
+  String get artApiHint =>
+      'Use an HTTPS endpoint compatible with OpenAI Images that returns b64_json. Re-enter your key when changing the URL.';
+
+  @override
+  String get artMissing => 'Check the HTTPS URL, image model and API key.';
+
+  @override
+  String get artFailed => 'Could not create the illustration. Check connectivity, image model and b64_json support.';
+
+  @override
+  String get artWatercolor => 'Watercolor';
+
+  @override
+  String get artManga => 'Color manga';
+
+  @override
+  String get artDigital => 'Digital painting';
+
+  @override
+  String get artScene => 'Excerpt or scene description';
+
+  @override
+  String get artHint =>
+      'The text above will be sent to the image API and may incur fees. One image is saved locally per chapter.';
+
+  @override
+  String get artGenerate => 'Create illustration';
+
+  @override
+  String get artReplace => 'Replace illustration';
+
+  @override
   String get engineMiraiDesc =>
       'Sends content to Mirai API. Comics require an image-capable model. Leave the image model blank to use the text model for both.';
 
@@ -70,6 +108,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sendingToMirai => 'Sending to Mirai…';
 
   @override
+  String get miraiWaiting => 'Sent, waiting for Mirai to respond…';
+
+  @override
+  String get miraiReceiving => 'Receiving translation from Mirai…';
+
+  @override
   String get comicRecap => 'Recap';
 
   @override
@@ -90,6 +134,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chapterReview => 'Chapter review';
+
+  @override
+  String get switchTranslationTitle => 'Translation in progress';
+
+  @override
+  String get switchTranslationHint =>
+      'Switching chapters will cancel the current translation. Stay here to keep translating?';
+
+  @override
+  String get cancelAndSwitch => 'Cancel translation and switch';
+
+  @override
+  String get stayAndTranslate => 'Stay and keep translating';
+
+  @override
+  String get batchTranslate => 'Translate chapters';
+
+  @override
+  String get batchCount => 'Chapter count';
+
+  @override
+  String get batchHint =>
+      'Start with the current chapter. Completed translations are saved on this device. Close this dialog to stop.';
 
   @override
   String get reviewNarration => 'Narrated summary';

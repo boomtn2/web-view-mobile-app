@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../l10n/l10n.dart';
 import '../../source/domain/book.dart';
 import '../../translate/data/api_translator.dart';
+import '../../translate/data/mirai_activity.dart';
 import '../../translate/data/mirai_translator.dart';
 import '../../translate/data/translator.dart';
 import '../data/comic_archive.dart';
@@ -91,22 +92,39 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
 
   /// Tăng mỗi lần bắt đầu / huỷ: lượt cũ thấy khác số thì tự dừng.
   int _gen = 0;
+  final mirai = MiraiActivity();
+  void Function()? _wake;
+  void _invalidate() {
+    mirai.reset();
+    _gen++;
+    _wake?.call();
+    _wake = null;
+  }
+
+  ComicTranslateCubit fork() => ComicTranslateCubit(_translator, api: api, enabled: true);
+
+  @override
+  Future<void> close() {
+    _invalidate();
+    mirai.dispose();
+    return super.close();
+  }
 
   void setEnabled(bool on) {
-    if (!on) _gen++;
+    if (!on) _invalidate();
     emit(state.copyWith(enabled: on, running: on && state.running));
   }
 
   void setShowOriginal(bool v) => emit(state.copyWith(showOriginal: v));
 
   void cancel() {
-    _gen++;
+    _invalidate();
     emit(state.copyWith(running: false, error: TranslateException(tr.translationCancelled)));
   }
 
   /// Bỏ kết quả của chương cũ (mở chương khác).
   void reset() {
-    _gen++;
+    _invalidate();
     emit(ComicTranslateState(enabled: state.enabled, showOriginal: state.showOriginal));
   }
 
@@ -122,7 +140,8 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
   }) async {
     final provider = api?.call();
     final fast = provider is MiraiTranslator;
-    final gen = ++_gen;
+    _invalidate();
+    final gen = _gen;
     bool stale() => gen != _gen || isClosed;
     final images = chapter.images;
     final previous = state.chapterUrl == chapter.url && _language == language
@@ -163,6 +182,7 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
       previous.complete();
     }
 
+    _wake = notify;
     void put(ComicPageText page) {
       if (stale()) return;
       emit(state.copyWith(pages: {...state.pages, page.url: page}));
@@ -239,17 +259,19 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
         first = false;
         waiting.reset();
         final ids = batch.map((b) => b.id).toSet();
-        final reply = await _translator.translateBatch(
-          batch,
-          sourceLanguage: language,
-          api: provider,
-          crops: crops,
-          glossary: glossary,
-          onPartial: (partial) => apply({
-            for (final e in partial.entries)
-              if (ids.contains(e.key)) e.key: e.value,
-          }),
-          isCancelled: stale,
+        final reply = await mirai.track(
+          () => _translator.translateBatch(
+            batch,
+            sourceLanguage: language,
+            api: provider,
+            crops: crops,
+            glossary: glossary,
+            onPartial: (partial) => apply({
+              for (final e in partial.entries)
+                if (ids.contains(e.key)) e.key: e.value,
+            }),
+            isCancelled: stale,
+          ),
         );
         if (stale()) return;
         apply({
@@ -328,7 +350,13 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
         var page = rescan ? null : state.pages[url] ?? await _translator.cachedPage(url, language);
         if (stale()) return;
         if (page == null) {
-          final r = await _translator.recognize(url, language: language, page: i + 1, headers: headers);
+          final r = await _translator.recognize(
+            url,
+            language: language,
+            page: i + 1,
+            headers: headers,
+            isCancelled: stale,
+          );
           page = r.page;
           crops.addAll(r.crops);
           if (stale()) return;
@@ -364,6 +392,7 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
         emit(state.copyWith(running: false, error: e));
       }
     } finally {
+      if (identical(_wake, notify)) _wake = null;
       scanning = false;
       notify();
     }

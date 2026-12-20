@@ -59,11 +59,12 @@ class ComicOcr {
     required String language,
     required int page,
     String? localPath,
+    bool Function()? isCancelled,
   }) {
     final done = Completer<ComicOcrResult>();
     _queue = _queue.then((_) async {
       try {
-        done.complete(await _recognize(url, bytes, language, page, localPath));
+        done.complete(await _recognize(url, bytes, language, page, localPath, isCancelled));
       } catch (e, st) {
         done.completeError(e, st);
       }
@@ -71,7 +72,19 @@ class ComicOcr {
     return done.future;
   }
 
-  Future<ComicOcrResult> _recognize(String url, Uint8List bytes, String language, int page, String? localPath) async {
+  Future<ComicOcrResult> _recognize(
+    String url,
+    Uint8List bytes,
+    String language,
+    int page,
+    String? localPath,
+    bool Function()? isCancelled,
+  ) async {
+    void check() {
+      if (isCancelled?.call() ?? false) throw StateError('OCR cancelled');
+    }
+
+    check();
     final codec = await ui.instantiateImageCodec(bytes);
     final image = (await codec.getNextFrame()).image;
     codec.dispose();
@@ -85,9 +98,11 @@ class ComicOcr {
       final lines = <OcrLine>[];
       Future<Uint8List>? prepared;
       for (var i = 0; i < tiles.length; i++) {
+        check();
         final t = tiles[i];
         // Ảnh vừa phải: đọc thẳng file gốc. Ảnh dài: cắt đoạn ra PNG.
         final tileBytes = tiles.length == 1 ? bytes : await (prepared ?? _png(image, t));
+        check();
         if (useVisionKorean) {
           try {
             lines.addAll(await _visionKorean(tileBytes, t));
@@ -103,6 +118,7 @@ class ComicOcr {
         final path = original ?? '${await _tempDir()}/tile_$i.png';
         if (original == null) await File(path).writeAsBytes(tileBytes);
         // Prepare only one tile ahead while native OCR processes the current one.
+        check();
         final reading = recognizer.processImage(InputImage.fromFilePath(path));
         prepared = !useVisionKorean && i + 1 < tiles.length ? _png(image, tiles[i + 1]) : null;
         prepared?.ignore();
@@ -113,6 +129,7 @@ class ComicOcr {
           }
         }
       }
+      check();
       final groups = groupLines(tiles.length > 1 ? mergeTileLines(lines) : lines)
           .where((g) => !isNoiseText(g.text))
           .toList();
@@ -125,6 +142,7 @@ class ComicOcr {
       final crops = <String, String>{};
       var k = 0;
       for (final g in groups) {
+        check();
         final id = '$page.${++k}';
         final tone = _sampleTone(rgba, w, h, g);
         bubbles.add(

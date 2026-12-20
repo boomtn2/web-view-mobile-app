@@ -45,6 +45,9 @@ return JSON.stringify({
 const sendScript =
     '''
 $_lib
+const ticket = window.__readerSend = {};
+const cancelled = () => window.__readerSend !== ticket;
+const aborted = JSON.stringify({ok:false});
 if (!q(COMPOSER)) return JSON.stringify({ ok: false, error: 'Không tìm thấy ô nhập của ChatGPT.' });
 // Tìm lại ô nhập mỗi lần: lúc trang hydrate, React có thể thay phần tử khác.
 const fill = () => {
@@ -68,14 +71,17 @@ const pending = () => { const box = q(COMPOSER); return box ? composerText(box) 
 const sent = () => pending() === '' || assistantMessages().length > before;
 // Trang vừa tải xong có thể chưa gắn sự kiện (hydrate) nên lần bấm đầu bị bỏ qua: thử lại vài lần.
 for (let attempt = 0; attempt < 4; attempt++) {
+  if (cancelled()) return aborted;
   if (pending() === '') fill();
   let btn = null;
   const end = Date.now() + 10000;
   while (Date.now() < end) {
+    if (cancelled()) return aborted;
     btn = q(SEND);
     if (btn && !btn.disabled) break;
     await sleep(200);
   }
+  if (cancelled()) return aborted;
   if (btn && !btn.disabled) {
     btn.click();
   } else {
@@ -86,4 +92,12 @@ for (let attempt = 0; attempt < 4; attempt++) {
   await sleep(1500);
 }
 return JSON.stringify({ ok: false, error: 'Không gửi được tin nhắn tới ChatGPT.' });
+''';
+
+const stopReplyScript =
+    _lib +
+    r'''
+window.__readerSend = null;
+q(STOP)?.click();
+return JSON.stringify({});
 ''';

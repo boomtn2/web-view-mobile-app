@@ -6,6 +6,7 @@ import '../core/widgets/paper/paper.dart';
 import '../features/comic/domain/comic_image_mode.dart';
 import '../features/comic/domain/comic_translate_mode.dart';
 import '../features/comic/presentation/comic_image_settings_sheet.dart';
+import '../features/reader/presentation/illustration_page.dart';
 import '../features/reader/presentation/reader_settings_cubit.dart';
 import '../features/reader/presentation/widgets/settings_sheet.dart';
 import '../features/source/presentation/plugins_cubit.dart';
@@ -133,6 +134,7 @@ class SettingsPage extends StatelessWidget {
                     );
                     if (choice != null && context.mounted) cubit.update((s) => s.copyWith(comicTranslateMode: choice));
                   }, modes[reader.comicTranslateMode]),
+                  tile(Icons.palette_outlined, l.artSettings, () => showIllustrationSettings(context)),
                   tile(Icons.key_outlined, l.miraiSettings, () => showMiraiDialog(context)),
                   tile(Icons.dns_outlined, l.codexSettings, () => showCodexHostDialog(context)),
                 ]),

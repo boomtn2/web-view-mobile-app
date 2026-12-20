@@ -7,6 +7,7 @@ import '../../../audiobook/presentation/audio_book_widgets.dart';
 import '../../../source/domain/book.dart';
 import '../../../translate/data/translator.dart';
 import '../../../translate/presentation/chatgpt_panel.dart';
+import '../../../translate/presentation/mirai_status.dart';
 import '../../../translate/presentation/translate_cubit.dart';
 import '../../../tts/presentation/tts_player.dart';
 import '../../../tts/presentation/tts_widgets.dart';
@@ -88,9 +89,16 @@ class ReaderTranslateStatus extends StatelessWidget {
       final p = state.progress;
       content = ReaderPill(
         icon: const SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+        status: engine == TranslateEngine.mirai
+            ? MiraiStatus(
+                cubit.mirai,
+                progress: p != null && p.totalParts > 1 ? l10n.translatingPart(p.part, p.totalParts) : null,
+                fallback: l10n.loading,
+              )
+            : null,
         text: switch (p) {
           null => switch (engine) {
-            TranslateEngine.mirai => l10n.sendingToMirai,
+            TranslateEngine.mirai => l10n.loading,
             TranslateEngine.codex => l10n.sendingToCodex,
             TranslateEngine.chatgpt => l10n.openingChatgpt,
           },
@@ -180,6 +188,7 @@ class ReaderPill extends StatelessWidget {
     super.key,
     required this.icon,
     required this.text,
+    this.status,
     this.actions = const [],
     this.onTap,
     this.error = false,
@@ -187,6 +196,7 @@ class ReaderPill extends StatelessWidget {
 
   final Widget icon;
   final String text;
+  final Widget? status;
   final List<ReaderPillAction> actions;
   final VoidCallback? onTap;
   final bool error;
@@ -214,7 +224,7 @@ class ReaderPill extends StatelessWidget {
                 children: [
                   icon,
                   const SizedBox(width: 8),
-                  Flexible(child: Text(text, maxLines: 1, overflow: TextOverflow.ellipsis)),
+                  Flexible(child: status ?? Text(text, maxLines: 1, overflow: TextOverflow.ellipsis)),
                   for (final action in actions)
                     action.icon != null
                         ? IconButton(

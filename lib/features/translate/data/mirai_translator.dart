@@ -7,6 +7,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../../l10n/l10n.dart';
 import 'api_translator.dart';
 import 'codex_host_translator.dart';
+import 'mirai_activity.dart';
 import 'translator.dart';
 
 extension TranslationApi on TranslateEngine {
@@ -161,6 +162,7 @@ class MiraiTranslator extends ApiTranslator {
             ..connectionTimeout = const Duration(seconds: 12)
             ..idleTimeout = const Duration(seconds: 45));
     var reusable = false;
+    final phase = MiraiActivity.begin();
     void check() {
       if (isCancelled?.call() ?? false) throw TranslateException(tr.translationCancelled);
     }
@@ -174,21 +176,34 @@ class MiraiTranslator extends ApiTranslator {
       req.followRedirects = false;
       req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $key');
       req.headers.contentType = ContentType.json;
-      req.add(utf8.encode(jsonEncode(payload(body))));
-      final res = await req.close().timeout(const Duration(seconds: 180));
+      final bytes = utf8.encode(jsonEncode(payload(body)));
+      req.contentLength = bytes.length;
+      req.add(bytes);
+      await req.flush().timeout(const Duration(seconds: 90));
+      check();
+      final response = req.close();
+      phase?.call(MiraiPhase.waiting);
+      final res = await response.timeout(const Duration(seconds: 180));
       check();
       if (res.statusCode != 200) throw await _httpError(res);
 
       final buffer = StringBuffer();
       final nonStreaming = StringBuffer();
       var sawSse = false;
+      final jsonBody = res.headers.contentType?.mimeType == 'application/json';
+      final incoming = res.timeout(const Duration(seconds: 90)).transform(utf8.decoder).map((chunk) {
+        if (jsonBody && chunk.trim().isNotEmpty) phase?.call(MiraiPhase.receiving);
+        return chunk;
+      });
       var lastEmit = DateTime.fromMillisecondsSinceEpoch(0);
-      await for (final line
-          in res.timeout(const Duration(seconds: 90)).transform(utf8.decoder).transform(const LineSplitter())) {
+      await for (final line in incoming.transform(const LineSplitter())) {
         check();
         if (line.isEmpty) continue;
         if (!line.startsWith('data:')) {
-          if (!sawSse) nonStreaming.writeln(line);
+          if (!sawSse) {
+            nonStreaming.writeln(line);
+            if (line.trimLeft().startsWith('{')) phase?.call(MiraiPhase.receiving);
+          }
           continue;
         }
         sawSse = true;
@@ -210,6 +225,7 @@ class MiraiTranslator extends ApiTranslator {
         final delta = (choices.first as Map)['delta'];
         final content = delta is Map ? delta['content'] : null;
         if (content is! String || content.isEmpty) continue;
+        phase?.call(MiraiPhase.receiving);
         buffer.write(content);
         final now = DateTime.now();
         if (now.difference(lastEmit) >= const Duration(milliseconds: 120)) {
@@ -239,6 +255,7 @@ class MiraiTranslator extends ApiTranslator {
       check();
       throw TranslateException(tr.miraiConnection);
     } finally {
+      phase?.call(null);
       timer.cancel();
       if (reusable && _idle.length < comicConcurrency && !(isCancelled?.call() ?? false)) {
         _idle.add(client);

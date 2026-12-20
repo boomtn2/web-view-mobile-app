@@ -123,6 +123,9 @@ GoRouter createRouter() => GoRouter(
                     TranslateEngine.mirai => MiraiTranslator.current,
                     TranslateEngine.chatgpt => gpt,
                   },
+                  cacheId: () => settings.state.translateEngine == TranslateEngine.mirai
+                      ? 'mirai-${MiraiTranslator.current.model}'
+                      : settings.state.translateEngine.name,
                   enabled: settings.state.translate,
                 );
               },

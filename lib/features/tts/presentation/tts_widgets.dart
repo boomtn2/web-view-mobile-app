@@ -201,12 +201,18 @@ class _PlayButton extends StatelessWidget {
 }
 
 /// Nhấn giữ một đoạn trong trình đọc: nghe từ đoạn đó hoặc sao chép.
-Future<void> showParagraphActions(BuildContext context, {required String text, required VoidCallback onListen}) {
+Future<void> showParagraphActions(
+  BuildContext context, {
+  required String text,
+  required VoidCallback onListen,
+  required VoidCallback onIllustrate,
+}) {
   return showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
+    isScrollControlled: true,
     builder: (c) => SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -223,6 +229,14 @@ Future<void> showParagraphActions(BuildContext context, {required String text, r
               },
             ),
             const SizedBox(height: 8),
+            PaperButton.plain(
+              icon: const Icon(Icons.palette_outlined),
+              label: Text(context.l10n.artTitle),
+              onPressed: () {
+                Navigator.pop(c);
+                onIllustrate();
+              },
+            ),
             PaperButton.plain(
               icon: const Icon(Icons.copy),
               label: Text(context.l10n.copyParagraph),

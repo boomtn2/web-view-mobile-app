@@ -1,3 +1,4 @@
+import '../../../l10n/l10n.dart';
 import 'translator.dart';
 
 abstract class ApiTranslator implements ChapterTranslator {
@@ -7,13 +8,16 @@ abstract class ApiTranslator implements ChapterTranslator {
   /// chạy quá lâu. Chữ Hán dịch ra dài hơn nên mỗi lượt ít hơn.
   static const Map<String, int> maxCharsPerPart = {'vi': 12000, 'zh': 6000, 'en': 12000};
   final Map<String, List<String>> _cache = {};
-  final Map<String, Future<List<String>>> _inflight = {};
+  final _inflight = <String, ({Future<List<String>> future, bool Function()? cancelled})>{};
 
   @override
   List<String>? cached(String chapterUrl) => _cache[chapterUrl];
 
   @override
-  void forget(String chapterUrl) => _cache.remove(chapterUrl);
+  void forget(String chapterUrl) {
+    _cache.remove(chapterUrl);
+    _inflight.remove(chapterUrl);
+  }
 
   @override
   Future<List<String>> translateChapter(
@@ -25,11 +29,20 @@ abstract class ApiTranslator implements ChapterTranslator {
   }) {
     final done = _cache[chapterUrl];
     if (done != null) return Future.value(done);
-    return _inflight[chapterUrl] ??= _translate(paragraphs, language, onProgress, isCancelled)
-        .then((result) => _cache[chapterUrl] = result)
+    final old = _inflight[chapterUrl];
+    if (old != null && !(old.cancelled?.call() ?? false)) return old.future;
+    late final Future<List<String>> job;
+    job = _translate(paragraphs, language, onProgress, isCancelled)
+        .then((result) {
+          if (isCancelled?.call() ?? false) throw TranslateException(tr.translationCancelled);
+          if (result.isNotEmpty && identical(_inflight[chapterUrl]?.future, job)) _cache[chapterUrl] = result;
+          return result;
+        })
         .whenComplete(() {
-          _inflight.remove(chapterUrl);
+          if (identical(_inflight[chapterUrl]?.future, job)) _inflight.remove(chapterUrl);
         });
+    _inflight[chapterUrl] = (future: job, cancelled: isCancelled);
+    return job;
   }
 
   Future<List<String>> _translate(
@@ -42,11 +55,13 @@ abstract class ApiTranslator implements ChapterTranslator {
     final prompt = TranslatePrompts.forLanguage(language);
     final out = <String>[];
     for (var i = 0; i < parts.length; i++) {
+      if (isCancelled?.call() ?? false) throw TranslateException(tr.translationCancelled);
       final text = await request({'text': '$prompt\n\n${parts[i].join('\n\n')}'}, (partial) {
         onProgress?.call(
           TranslationProgress(part: i + 1, totalParts: parts.length, paragraphs: [...out, ...toParagraphs(partial)]),
         );
       }, isCancelled);
+      if (isCancelled?.call() ?? false) throw TranslateException(tr.translationCancelled);
       out.addAll(toParagraphs(text));
       onProgress?.call(TranslationProgress(part: i + 1, totalParts: parts.length, paragraphs: List.of(out)));
     }

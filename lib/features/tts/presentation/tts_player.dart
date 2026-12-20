@@ -143,6 +143,25 @@ class TtsPlayer extends Cubit<TtsState> {
   String _sourceLanguage = 'vi';
   Future<_Prepared>? _next;
   String? _nextUrl;
+  int _preparation = 0;
+  bool _skipPrefetch = false;
+  bool _preparingTranslation = false;
+
+  void _clearPreparation() {
+    _preparation++;
+    _preparingTranslation = false;
+    _next = null;
+    _nextUrl = null;
+  }
+
+  /// Stop speculative translation only. The current audio session can keep playing.
+  bool cancelPrefetch(String? chapterUrl) {
+    if (chapterUrl == null || state.chapterUrl != chapterUrl || !state.translated) return false;
+    _skipPrefetch = true;
+    if (_next == null || !_preparingTranslation) return false;
+    _clearPreparation();
+    return true;
+  }
 
   /// Đang dừng đọc để áp giọng / tốc độ mới, xong sẽ đọc tiếp.
   bool _reapplying = false;
@@ -157,6 +176,7 @@ class TtsPlayer extends Cubit<TtsState> {
   Future<void> startReview(ChapterContent chapter, List<String> lines, String voice, {int fromParagraph = 0}) async {
     final chunks = chunkChapter('', lines);
     if (chunks.isEmpty) return;
+    _clearPreparation();
     final gen = ++_gen;
     _watchdog?.cancel();
     if (state.active) _record();
@@ -195,6 +215,7 @@ class TtsPlayer extends Cubit<TtsState> {
     String? sourceLanguage,
     int fromParagraph = -1,
   }) async {
+    _clearPreparation();
     _gen++;
     _watchdog?.cancel();
     await _engine.stop();
@@ -212,6 +233,7 @@ class TtsPlayer extends Cubit<TtsState> {
 
   /// Nghe tiếp từ lịch sử: tự tải chương (và bản dịch nếu lúc trước nghe bản dịch).
   Future<void> resume(ListenEntry e) async {
+    _clearPreparation();
     final gen = ++_gen;
     await _engine.stop();
     emit(
@@ -263,8 +285,7 @@ class TtsPlayer extends Cubit<TtsState> {
   Future<void> stop() async {
     _gen++;
     _watchdog?.cancel();
-    _next = null;
-    _nextUrl = null;
+    _clearPreparation();
     await _engine.stop();
     if (state.active) _record();
     unawaited(_store.flush());
@@ -474,6 +495,7 @@ class TtsPlayer extends Cubit<TtsState> {
   }
 
   void _prefetchNext() {
+    if (_skipPrefetch) return;
     final url = state.chapter?.nextUrl;
     if (url == null || !state.prefs.autoNext || _nextUrl == url) return;
     _nextUrl = url;
@@ -490,7 +512,19 @@ class TtsPlayer extends Cubit<TtsState> {
   /// Tải chương [url]; nếu đang nghe bản dịch thì lấy bản dịch (có sẵn, hoặc
   /// dịch qua Codex Host). Không dịch được thì đọc bản gốc và báo cho người dùng.
   Future<_Prepared> _prepare(String url, {required bool translated}) async {
+    final token = _preparation;
+    bool stale() => isClosed || token != _preparation;
+    _preparingTranslation = translated;
+    try {
+      return await _prepareChapter(url, translated, stale);
+    } finally {
+      if (!stale()) _preparingTranslation = false;
+    }
+  }
+
+  Future<_Prepared> _prepareChapter(String url, bool translated, bool Function() stale) async {
     final chapter = await _chapters.get(url);
+    if (stale()) return _Prepared(chapter, chapter.paragraphs, false, null);
     _chapters.prefetch(chapter.nextUrl);
     if (!translated) return _Prepared(chapter, chapter.paragraphs, false, null);
     final t = _translators();
@@ -500,7 +534,12 @@ class TtsPlayer extends Cubit<TtsState> {
       return _Prepared(chapter, chapter.paragraphs, false, tr.ttsNotTranslated);
     }
     try {
-      final out = await t.translator.translateChapter(url, chapter.paragraphs, language: _sourceLanguage);
+      final out = await t.translator.translateChapter(
+        url,
+        chapter.paragraphs,
+        language: _sourceLanguage,
+        isCancelled: stale,
+      );
       if (out.isNotEmpty) return _Prepared(chapter, out, true, null);
     } catch (e) {
       return _Prepared(chapter, chapter.paragraphs, false, tr.ttsTranslateFailed(e));
@@ -509,6 +548,7 @@ class TtsPlayer extends Cubit<TtsState> {
   }
 
   Future<bool> _setChapter(_Prepared p, {String? bookUrl, required String bookTitle}) async {
+    _skipPrefetch = false;
     final chunks = chunkChapter(p.chapter.title, p.paragraphs);
     if (chunks.isEmpty) {
       _fail(tr.ttsNoText);

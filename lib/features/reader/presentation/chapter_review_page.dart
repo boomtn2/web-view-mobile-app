@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +12,7 @@ import '../../translate/data/mirai_translator.dart';
 import '../../tts/data/sherpa/sherpa_voices.dart';
 import '../../tts/domain/tts_text.dart';
 import '../../tts/presentation/tts_player.dart';
+import '../data/illustration.dart';
 import '../domain/chapter_review.dart';
 import 'reader_settings_cubit.dart';
 
@@ -34,6 +36,7 @@ class _ChapterReviewPageState extends State<ChapterReviewPage> {
   late final TtsPlayer player;
   late String voice;
   ChapterReview? review;
+  Uint8List? illustration;
   List<String> lines = const [];
   bool busy = true, ai = false;
   Object? error;
@@ -58,6 +61,7 @@ class _ChapterReviewPageState extends State<ChapterReviewPage> {
       final local = widget.translation;
       final model = ChapterReview(chapter.url, source);
       final saved = await model.cached();
+      illustration = await ChapterArt(chapter.url).read().catchError((_) => null);
       if (!mounted) return;
       review = model;
       ai = saved != null;
@@ -117,7 +121,9 @@ class _ChapterReviewPageState extends State<ChapterReviewPage> {
   Widget artwork(BuildContext context) {
     return Row(
       children: [
-        if (widget.cover?.isNotEmpty ?? false)
+        if (illustration != null)
+          Image.memory(illustration!, width: 112, height: 112, fit: BoxFit.contain, cacheWidth: 336)
+        else if (widget.cover?.isNotEmpty ?? false)
           BookCover(url: widget.cover, width: 104, height: 148)
         else
           ClipRRect(

@@ -65,7 +65,7 @@ class ChatGptTranslator implements ChapterTranslator {
     attached.value = false;
     final load = _pageLoad;
     if (load != null && !load.isCompleted) {
-      load.completeError(ChatGptException(tr.errChatgptClosed));
+      load.complete();
     }
   }
 
@@ -90,6 +90,7 @@ class ChatGptTranslator implements ChapterTranslator {
     if (done != null) return Future.value(done);
 
     final result = _queue.then((_) async {
+      _checkCancelled(isCancelled);
       final again = _cache[chapterUrl];
       if (again != null) return again;
       // Chờ WebView ChatGPT gắn vào (khung vừa được dựng).
@@ -97,7 +98,19 @@ class ChatGptTranslator implements ChapterTranslator {
         _checkCancelled(isCancelled);
         await Future<void>.delayed(const Duration(milliseconds: 200));
       }
-      final translated = await _translate(paragraphs, language, onProgress, isCancelled);
+      _checkCancelled(isCancelled);
+      final owner = _controller;
+      late final List<String> translated;
+      try {
+        translated = await _translate(paragraphs, language, onProgress, isCancelled);
+        _checkCancelled(isCancelled);
+      } finally {
+        if (owner != null && identical(owner, _controller) && (isCancelled?.call() ?? false)) {
+          try {
+            await _eval(stopReplyScript).timeout(const Duration(seconds: 1));
+          } catch (_) {}
+        }
+      }
       _cache[chapterUrl] = translated;
       return translated;
     });
@@ -116,7 +129,7 @@ class ChatGptTranslator implements ChapterTranslator {
     if (parts.isEmpty) return const [];
 
     // Mỗi chương một cuộc trò chuyện mới để ngữ cảnh không phình to.
-    await _openNewChat();
+    await _openNewChat(isCancelled);
 
     final out = <String>[];
     for (var i = 0; i < parts.length; i++) {
@@ -141,15 +154,19 @@ class ChatGptTranslator implements ChapterTranslator {
     return c;
   }
 
-  Future<void> _openNewChat() async {
+  Future<void> _openNewChat(bool Function()? isCancelled) async {
     final c = _requireController();
     final load = _pageLoad = Completer<void>();
-    await c.loadUrl(urlRequest: URLRequest(url: WebUri(homeUrl))).timeout(_callTimeout, onTimeout: () {});
-    await load.future.timeout(const Duration(seconds: 45), onTimeout: () {});
+    await _interruptible(
+      c.loadUrl(urlRequest: URLRequest(url: WebUri(homeUrl))).timeout(_callTimeout, onTimeout: () {}),
+      isCancelled,
+    );
+    await _interruptible(load.future.timeout(const Duration(seconds: 45), onTimeout: () {}), isCancelled);
 
     final end = DateTime.now().add(_readyTimeout);
     while (DateTime.now().isBefore(end)) {
-      final s = await _state();
+      _checkCancelled(isCancelled);
+      final s = await _interruptible(_state(), isCancelled);
       if (s['ready'] == true) return;
       await Future<void>.delayed(const Duration(seconds: 1));
     }
@@ -158,8 +175,9 @@ class ChatGptTranslator implements ChapterTranslator {
 
   /// Gửi [message] và chờ ChatGPT trả lời xong.
   Future<String> _ask(String message, void Function(String partial) onPartial, bool Function()? isCancelled) async {
-    final before = (await _state())['assistantCount'] as int? ?? 0;
-    final sent = await _eval(sendScript, {'text': message});
+    final before = (await _interruptible(_state(), isCancelled))['assistantCount'] as int? ?? 0;
+    _checkCancelled(isCancelled);
+    final sent = await _interruptible(_eval(sendScript, {'text': message}), isCancelled);
     if (sent['ok'] != true) {
       throw ChatGptException(sent['error']?.toString() ?? tr.errSendFailed);
     }
@@ -170,7 +188,7 @@ class ChatGptTranslator implements ChapterTranslator {
     while (DateTime.now().isBefore(end)) {
       await Future<void>.delayed(const Duration(milliseconds: 800));
       _checkCancelled(isCancelled);
-      final s = await _state();
+      final s = await _interruptible(_state(), isCancelled);
       final count = s['assistantCount'] as int? ?? 0;
       if (count <= before) continue;
       final failed = s['failed'] as String?;
@@ -191,6 +209,22 @@ class ChatGptTranslator implements ChapterTranslator {
     }
     if (last.isNotEmpty) return last;
     throw ChatGptException(tr.errChatgptTimeout);
+  }
+
+  // Release the serial queue even if the WebView stops answering platform calls.
+  Future<T> _interruptible<T>(Future<T> task, bool Function()? cancelled) async {
+    if (cancelled == null) return task;
+    final abort = Completer<T>();
+    final timer = Timer.periodic(const Duration(milliseconds: 200), (t) {
+      if (!cancelled()) return;
+      t.cancel();
+      abort.completeError(ChatGptException(tr.translationCancelled));
+    });
+    try {
+      return await Future.any([task, abort.future]);
+    } finally {
+      timer.cancel();
+    }
   }
 
   void _checkCancelled(bool Function()? isCancelled) {

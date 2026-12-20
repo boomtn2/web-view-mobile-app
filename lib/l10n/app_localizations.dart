@@ -113,6 +113,78 @@ abstract class AppLocalizations {
   /// **'Cài đặt Mirai API'**
   String get miraiSettings;
 
+  /// No description provided for @artTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Minh họa chương'**
+  String get artTitle;
+
+  /// No description provided for @artSettings.
+  ///
+  /// In vi, this message translates to:
+  /// **'API tạo ảnh'**
+  String get artSettings;
+
+  /// No description provided for @artApiHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập URL HTTPS tương thích OpenAI Images trả về b64_json. Khi đổi URL, hãy nhập lại khóa API.'**
+  String get artApiHint;
+
+  /// No description provided for @artMissing.
+  ///
+  /// In vi, this message translates to:
+  /// **'Kiểm tra URL HTTPS, model ảnh và khóa API.'**
+  String get artMissing;
+
+  /// No description provided for @artFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tạo được ảnh. Kiểm tra kết nối, model và định dạng phản hồi b64_json.'**
+  String get artFailed;
+
+  /// No description provided for @artWatercolor.
+  ///
+  /// In vi, this message translates to:
+  /// **'Màu nước'**
+  String get artWatercolor;
+
+  /// No description provided for @artManga.
+  ///
+  /// In vi, this message translates to:
+  /// **'Manga màu'**
+  String get artManga;
+
+  /// No description provided for @artDigital.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tranh kỹ thuật số'**
+  String get artDigital;
+
+  /// No description provided for @artScene.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đoạn truyện hoặc mô tả cảnh'**
+  String get artScene;
+
+  /// No description provided for @artHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đoạn trên sẽ được gửi đến API tạo ảnh và có thể phát sinh phí. Mỗi chương lưu một ảnh trên máy.'**
+  String get artHint;
+
+  /// No description provided for @artGenerate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo ảnh minh họa'**
+  String get artGenerate;
+
+  /// No description provided for @artReplace.
+  ///
+  /// In vi, this message translates to:
+  /// **'Tạo ảnh thay thế'**
+  String get artReplace;
+
   /// No description provided for @engineMiraiDesc.
   ///
   /// In vi, this message translates to:
@@ -197,6 +269,18 @@ abstract class AppLocalizations {
   /// **'Đang gửi đến Mirai…'**
   String get sendingToMirai;
 
+  /// No description provided for @miraiWaiting.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đã gửi, đang chờ Mirai phản hồi…'**
+  String get miraiWaiting;
+
+  /// No description provided for @miraiReceiving.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang nhận bản dịch từ Mirai…'**
+  String get miraiReceiving;
+
   /// No description provided for @comicRecap.
   ///
   /// In vi, this message translates to:
@@ -232,6 +316,48 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Review chương'**
   String get chapterReview;
+
+  /// No description provided for @switchTranslationTitle.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chương này đang dịch'**
+  String get switchTranslationTitle;
+
+  /// No description provided for @switchTranslationHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chuyển chương sẽ hủy lượt dịch hiện tại. Bạn muốn ở lại để tiếp tục dịch không?'**
+  String get switchTranslationHint;
+
+  /// No description provided for @cancelAndSwitch.
+  ///
+  /// In vi, this message translates to:
+  /// **'Hủy dịch và chuyển chương'**
+  String get cancelAndSwitch;
+
+  /// No description provided for @stayAndTranslate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Ở lại và tiếp tục dịch'**
+  String get stayAndTranslate;
+
+  /// No description provided for @batchTranslate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dịch nhiều chương'**
+  String get batchTranslate;
+
+  /// No description provided for @batchCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'Số chương'**
+  String get batchCount;
+
+  /// No description provided for @batchHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Bắt đầu từ chương đang đọc. Bản dịch hoàn tất được lưu trên máy. Đóng hộp thoại để dừng.'**
+  String get batchHint;
 
   /// No description provided for @reviewNarration.
   ///

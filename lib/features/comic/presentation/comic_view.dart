@@ -9,6 +9,7 @@ import '../../../l10n/l10n.dart';
 import '../../reader/domain/reader_settings.dart';
 import '../../reader/presentation/widgets/pages/page_common.dart';
 import '../../reader/presentation/widgets/reader_panels.dart';
+import '../../translate/presentation/mirai_status.dart';
 import '../domain/comic_image_mode.dart';
 import '../domain/comic_text.dart';
 import 'comic_translate_cubit.dart';
@@ -463,13 +464,15 @@ class ComicTranslateStatus extends StatelessWidget {
         ],
       );
     } else {
+      final progress = s.retranslated != null
+          ? l10n.comicTranslating(s.retranslated!, s.bubbleCount)
+          : s.scanned < s.total
+          ? l10n.comicScanning(s.scanned, s.total)
+          : l10n.comicTranslating(s.translatedCount, s.bubbleCount);
       pill = ReaderPill(
         icon: const SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2)),
-        text: s.retranslated != null
-            ? l10n.comicTranslating(s.retranslated!, s.bubbleCount)
-            : s.scanned < s.total
-            ? l10n.comicScanning(s.scanned, s.total)
-            : l10n.comicTranslating(s.translatedCount, s.bubbleCount),
+        text: progress,
+        status: MiraiStatus(cubit.mirai, progress: progress),
         actions: [ReaderPillAction(icon: Icons.close, label: l10n.cancel, onPressed: cubit.cancel)],
       );
     }

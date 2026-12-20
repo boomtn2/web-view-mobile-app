@@ -22,8 +22,12 @@ import '../../translate/presentation/mirai_dialog.dart';
 import '../../translate/presentation/translate_cubit.dart';
 import '../../tts/presentation/tts_player.dart';
 import '../../tts/presentation/tts_widgets.dart';
+import '../data/illustration.dart';
 import '../domain/reader_settings.dart';
+import 'batch_translation.dart';
 import 'chapter_review_page.dart';
+import 'chapter_switch.dart';
+import 'illustration_page.dart';
 import 'reader_cubit.dart';
 import 'reader_settings_cubit.dart';
 import 'widgets/page_views.dart';
@@ -119,11 +123,39 @@ class _ReaderPageState extends State<ReaderPage> {
     );
   }
 
+  bool _exiting = false;
+  final _chapterSwitch = ChapterSwitch();
+
+  void _goTo(String? url, {bool fromEnd = false}) {
+    if (_exiting) return;
+    _chapterSwitch.goTo(
+      context,
+      url,
+      fromEnd: fromEnd,
+      onStay: () {
+        // Swiping past the boundary leaves PageView on a temporary loading page.
+        final view = _viewKey.currentState;
+        if (view is SlidePageViewState && _pages.isNotEmpty) view.jumpTo(_page);
+      },
+    );
+  }
+
   void _onChapterLoaded(ReaderState s) {
+    if (_exiting) return;
     _fraction = s.startFraction;
     _translate.reset();
     _comic.reset();
     if (_translate.state.enabled) _startTranslation(s.chapter!);
+  }
+
+  void _cancelTranslation() {
+    final text = _translate;
+    final comic = _comic;
+    final prefetched = _tts.cancelPrefetch(_reader.state.chapter?.url);
+    if (!text.running && !comic.state.running && !prefetched) return;
+    if (text.running) text.cancel();
+    if (comic.state.running) comic.cancel();
+    showToast(context, context.l10n.translationCancelled);
   }
 
   /// Dịch chương đang mở: truyện chữ qua [TranslateCubit], truyện tranh qua
@@ -225,6 +257,11 @@ class _ReaderPageState extends State<ReaderPage> {
   void _onMenuAction(ReaderMenuAction action) {
     final reader = _reader.state;
     switch (action) {
+      case ReaderMenuAction.batch:
+        _setMenu(false);
+        showBatchTranslation(context);
+      case ReaderMenuAction.illustration:
+        _illustrate(_currentParagraph());
       case ReaderMenuAction.review:
         final ch = reader.chapter;
         if (ch == null) return;
@@ -319,6 +356,18 @@ class _ReaderPageState extends State<ReaderPage> {
     );
   }
 
+  void _illustrate(int index) {
+    final chapter = _reader.state.chapter;
+    if (chapter == null || chapter.isComic) return;
+    _setMenu(false);
+    final passage = illustrationExcerpt(_translate.state.paragraphsFor(chapter), index);
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => IllustrationPage(url: chapter.url, title: chapter.title, passage: passage),
+      ),
+    );
+  }
+
   void _onParagraphLongPress(int i) {
     if (_menu.value) return _setMenu(false);
     final chapter = _reader.state.chapter;
@@ -330,6 +379,7 @@ class _ReaderPageState extends State<ReaderPage> {
       context,
       text: text,
       onListen: () => _listen(from: i),
+      onIllustrate: () => _illustrate(i),
     );
   }
 
@@ -339,8 +389,7 @@ class _ReaderPageState extends State<ReaderPage> {
     if (t.reviewVoice != null || chapter == null || !t.active) return;
     // Nghe hết chương đang mở và sang chương sau: trình đọc mở theo.
     if (t.chapterUrl != prev.chapterUrl && prev.chapterUrl == chapter.url && t.chapterUrl != null) {
-      _fraction = 0;
-      _reader.goTo(t.chapterUrl);
+      _goTo(t.chapterUrl);
       return;
     }
     if (_settings.state.mode == ReaderMode.scroll) return; // cuộn: ScrollReaderView tự theo
@@ -417,6 +466,10 @@ class _ReaderPageState extends State<ReaderPage> {
     return MultiBlocListener(
       listeners: [
         BlocListener<ReaderCubit, ReaderState>(
+          listenWhen: (a, b) => !a.loading && b.loading,
+          listener: (_, _) => _cancelTranslation(),
+        ),
+        BlocListener<ReaderCubit, ReaderState>(
           listenWhen: (a, b) => b.chapter != null && !identical(a.chapter, b.chapter),
           listener: (_, s) => _onChapterLoaded(s),
         ),
@@ -436,58 +489,67 @@ class _ReaderPageState extends State<ReaderPage> {
           },
         ),
       ],
-      child: AnnotatedRegion<SystemUiOverlayStyle>(
-        value: theme.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-        child: Scaffold(
-          key: _scaffoldKey,
-          backgroundColor: theme.background,
-          drawer: ReaderTocDrawer(onSelect: _reader.goTo),
-          onDrawerChanged: (open) {
-            if (open) _reader.loadToc();
-          },
-          body: Column(
-            children: [
-              ReaderTopBanners(onListenAudio: _listenAudio),
-              Expanded(
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    Listener(
-                      onPointerDown: (e) => _touchDown = e.position,
-                      onPointerMove: _onPointerMove,
-                      onPointerUp: (_) => _touchDown = null,
-                      onPointerCancel: (_) => _touchDown = null,
-                      child: Builder(builder: _buildContent),
-                    ),
-                    const ReaderDimOverlay(),
-                    ReaderTranslateStatus(onCodexSettings: _openApiSettings, onTurnOff: () => _setTranslate(false)),
-                    ComicTranslateStatus(onRetry: _retranslateCurrent, onTurnOff: () => _setTranslate(false)),
-                    ValueListenableBuilder<bool>(
-                      valueListenable: _menu,
-                      builder: (context, open, _) => open
-                          ? ReaderMenu(
-                              position: _position,
-                              fraction: _fraction,
-                              onListen: () {
-                                _setMenu(false);
-                                _listen();
-                              },
-                              onToggleTranslate: _setTranslate,
-                              onAction: _onMenuAction,
-                              onSeek: _seek,
-                              onOpenToc: _openToc,
-                              onAppearance: _openAppearance,
-                              onComicImageSettings: () => showComicImageSettingsSheet(context),
-                            )
-                          : const SizedBox.shrink(),
-                    ),
-                    const ReaderLoadingOverlay(),
-                  ],
+      child: PopScope<Object?>(
+        onPopInvokedWithResult: (didPop, _) {
+          if (didPop) {
+            _exiting = true;
+            _cancelTranslation();
+          }
+        },
+        child: AnnotatedRegion<SystemUiOverlayStyle>(
+          value: theme.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+          child: Scaffold(
+            key: _scaffoldKey,
+            backgroundColor: theme.background,
+            drawer: ReaderTocDrawer(onSelect: _goTo),
+            onDrawerChanged: (open) {
+              if (open) _reader.loadToc();
+            },
+            body: Column(
+              children: [
+                ReaderTopBanners(onListenAudio: _listenAudio),
+                Expanded(
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      Listener(
+                        onPointerDown: (e) => _touchDown = e.position,
+                        onPointerMove: _onPointerMove,
+                        onPointerUp: (_) => _touchDown = null,
+                        onPointerCancel: (_) => _touchDown = null,
+                        child: Builder(builder: _buildContent),
+                      ),
+                      const ReaderDimOverlay(),
+                      ReaderTranslateStatus(onCodexSettings: _openApiSettings, onTurnOff: () => _setTranslate(false)),
+                      ComicTranslateStatus(onRetry: _retranslateCurrent, onTurnOff: () => _setTranslate(false)),
+                      ValueListenableBuilder<bool>(
+                        valueListenable: _menu,
+                        builder: (context, open, _) => open
+                            ? ReaderMenu(
+                                onChapter: _goTo,
+                                position: _position,
+                                fraction: _fraction,
+                                onListen: () {
+                                  _setMenu(false);
+                                  _listen();
+                                },
+                                onToggleTranslate: _setTranslate,
+                                onAction: _onMenuAction,
+                                onSeek: _seek,
+                                onOpenToc: _openToc,
+                                onAppearance: _openAppearance,
+                                onComicImageSettings: () => showComicImageSettingsSheet(context),
+                              )
+                            : const SizedBox.shrink(),
+                      ),
+                      const ReaderLoadingOverlay(),
+                    ],
+                  ),
                 ),
-              ),
-              const ReaderPlayerBars(),
-              const ReaderChatGptDock(),
-            ],
+                const ReaderPlayerBars(),
+                const ReaderChatGptDock(),
+              ],
+            ),
           ),
         ),
       ),
@@ -557,8 +619,8 @@ class _ReaderPageState extends State<ReaderPage> {
       padding: EdgeInsets.only(top: _topInset, bottom: _bottomInset),
       onProgress: _onProgress,
       onTap: _onTap,
-      onPrevChapter: chapter.prevUrl == null ? null : () => _reader.goTo(chapter.prevUrl),
-      onNextChapter: chapter.nextUrl == null ? null : () => _reader.goTo(chapter.nextUrl),
+      onPrevChapter: chapter.prevUrl == null ? null : () => _goTo(chapter.prevUrl),
+      onNextChapter: chapter.nextUrl == null ? null : () => _goTo(chapter.nextUrl),
     );
   }
 
@@ -586,8 +648,8 @@ class _ReaderPageState extends State<ReaderPage> {
       _viewFor = viewFor;
       _viewKey = GlobalKey();
     }
-    void next() => _reader.goTo(chapter.nextUrl);
-    void prev() => _reader.goTo(chapter.prevUrl, fromEnd: s.mode != ReaderMode.scroll);
+    void next() => _goTo(chapter.nextUrl);
+    void prev() => _goTo(chapter.prevUrl, fromEnd: s.mode != ReaderMode.scroll);
 
     if (s.mode == ReaderMode.scroll) {
       return ScrollReaderView(
@@ -599,7 +661,7 @@ class _ReaderPageState extends State<ReaderPage> {
         padding: insets,
         onProgress: _onProgress,
         onTap: _onTap,
-        onPrevChapter: chapter.prevUrl == null ? null : () => _reader.goTo(chapter.prevUrl),
+        onPrevChapter: chapter.prevUrl == null ? null : () => _goTo(chapter.prevUrl),
         onNextChapter: chapter.nextUrl == null ? null : next,
         streaming: streaming,
         highlightParagraph: ttsParagraph,

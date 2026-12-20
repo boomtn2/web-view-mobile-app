@@ -24,6 +24,44 @@ class AppLocalizationsVi extends AppLocalizations {
   String get miraiSettings => 'Cài đặt Mirai API';
 
   @override
+  String get artTitle => 'Minh họa chương';
+
+  @override
+  String get artSettings => 'API tạo ảnh';
+
+  @override
+  String get artApiHint =>
+      'Nhập URL HTTPS tương thích OpenAI Images trả về b64_json. Khi đổi URL, hãy nhập lại khóa API.';
+
+  @override
+  String get artMissing => 'Kiểm tra URL HTTPS, model ảnh và khóa API.';
+
+  @override
+  String get artFailed => 'Không tạo được ảnh. Kiểm tra kết nối, model và định dạng phản hồi b64_json.';
+
+  @override
+  String get artWatercolor => 'Màu nước';
+
+  @override
+  String get artManga => 'Manga màu';
+
+  @override
+  String get artDigital => 'Tranh kỹ thuật số';
+
+  @override
+  String get artScene => 'Đoạn truyện hoặc mô tả cảnh';
+
+  @override
+  String get artHint =>
+      'Đoạn trên sẽ được gửi đến API tạo ảnh và có thể phát sinh phí. Mỗi chương lưu một ảnh trên máy.';
+
+  @override
+  String get artGenerate => 'Tạo ảnh minh họa';
+
+  @override
+  String get artReplace => 'Tạo ảnh thay thế';
+
+  @override
   String get engineMiraiDesc =>
       'Gửi nội dung tới Mirai API. Truyện tranh cần model hỗ trợ ảnh. Để trống model ảnh để dùng chung model văn bản.';
 
@@ -69,6 +107,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get sendingToMirai => 'Đang gửi đến Mirai…';
 
   @override
+  String get miraiWaiting => 'Đã gửi, đang chờ Mirai phản hồi…';
+
+  @override
+  String get miraiReceiving => 'Đang nhận bản dịch từ Mirai…';
+
+  @override
   String get comicRecap => 'Review';
 
   @override
@@ -89,6 +133,27 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get chapterReview => 'Review chương';
+
+  @override
+  String get switchTranslationTitle => 'Chương này đang dịch';
+
+  @override
+  String get switchTranslationHint => 'Chuyển chương sẽ hủy lượt dịch hiện tại. Bạn muốn ở lại để tiếp tục dịch không?';
+
+  @override
+  String get cancelAndSwitch => 'Hủy dịch và chuyển chương';
+
+  @override
+  String get stayAndTranslate => 'Ở lại và tiếp tục dịch';
+
+  @override
+  String get batchTranslate => 'Dịch nhiều chương';
+
+  @override
+  String get batchCount => 'Số chương';
+
+  @override
+  String get batchHint => 'Bắt đầu từ chương đang đọc. Bản dịch hoàn tất được lưu trên máy. Đóng hộp thoại để dừng.';
 
   @override
   String get reviewNarration => 'Tóm tắt bằng lời kể';

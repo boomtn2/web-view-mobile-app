@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -74,6 +75,7 @@ class _CountingOcr extends _Pages {
     required String language,
     required int page,
     Map<String, String>? headers,
+    bool Function()? isCancelled,
   }) async {
     scans++;
     return ComicOcrResult(
@@ -113,6 +115,12 @@ Future<void> until(bool Function() ready) async {
 }
 
 void main() {
+  test('Cancelled OCR skips queued images before decoding', () async {
+    await expectLater(
+      ComicOcr.instance.recognize('stale', Uint8List(0), language: 'zh', page: 1, isCancelled: () => true),
+      throwsStateError,
+    );
+  });
   const chapter = ChapterContent(
     url: 'test',
     bookTitle: 'Book',
