@@ -1511,6 +1511,18 @@ abstract class AppLocalizations {
   /// **'Đọc'**
   String get tabRead;
 
+  /// No description provided for @tabByBook.
+  ///
+  /// In vi, this message translates to:
+  /// **'Theo bộ'**
+  String get tabByBook;
+
+  /// No description provided for @chaptersReadCount.
+  ///
+  /// In vi, this message translates to:
+  /// **'{count} chương đã đọc'**
+  String chaptersReadCount(int count);
+
   /// No description provided for @tabListen.
   ///
   /// In vi, this message translates to:

@@ -855,6 +855,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabRead => 'Read';
 
   @override
+  String get tabByBook => 'By book';
+
+  @override
+  String chaptersReadCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count chapters read',
+      one: '1 chapter read',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get tabListen => 'Listen';
 
   @override

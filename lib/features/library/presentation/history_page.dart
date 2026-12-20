@@ -11,6 +11,7 @@ import '../../../l10n/l10n.dart';
 import '../../comic/presentation/comic_history.dart';
 import '../../tts/presentation/listen_history_view.dart';
 import '../domain/library_book.dart';
+import 'book_history.dart';
 import 'book_navigation.dart';
 import 'library_cubit.dart';
 
@@ -21,21 +22,23 @@ class HistoryPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         appBar: PaperAppBar(
           seal: '阅',
           title: Text(context.l10n.navHistory),
           bottom: TabBar(
+            labelPadding: const EdgeInsets.symmetric(horizontal: 3),
             tabs: [
               Tab(icon: const Icon(Icons.chrome_reader_mode_outlined, size: 20), text: context.l10n.tabRead),
               Tab(icon: const Icon(Icons.headphones_outlined, size: 20), text: context.l10n.tabListen),
               Tab(icon: const Icon(Icons.translate, size: 20), text: context.l10n.tabComics),
+              Tab(icon: const Icon(Icons.library_books_outlined, size: 20), text: context.l10n.tabByBook),
             ],
           ),
           actions: const [_ClearHistoryButton()],
         ),
-        body: const TabBarView(children: [_ReadHistoryList(), ListenHistoryView(), ComicHistory()]),
+        body: const TabBarView(children: [_ReadHistoryList(), ListenHistoryView(), ComicHistory(), BookHistory()]),
       ),
     );
   }

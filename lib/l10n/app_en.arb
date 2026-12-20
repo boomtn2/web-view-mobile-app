@@ -237,6 +237,8 @@
   "downloadNeedsVerify": "{message} Open a chapter to verify, then resume.",
   "noHistory": "You haven't read anything yet.",
   "tabRead": "Read",
+  "tabByBook": "By book",
+  "chaptersReadCount": "{count, plural, =1{1 chapter read} other{{count} chapters read}}",
   "tabListen": "Listen",
   "clearHistory": "Clear all history",
   "clearHistoryConfirm": "Clear all reading history?",

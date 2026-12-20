@@ -809,6 +809,14 @@ class AppLocalizationsVi extends AppLocalizations {
   String get tabRead => 'Đọc';
 
   @override
+  String get tabByBook => 'Theo bộ';
+
+  @override
+  String chaptersReadCount(int count) {
+    return '$count chương đã đọc';
+  }
+
+  @override
   String get tabListen => 'Nghe';
 
   @override

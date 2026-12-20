@@ -108,7 +108,13 @@ class LibraryRepositoryImpl implements LibraryRepository {
         lastChapterTitle: chapterTitle,
         lastProgress: b.lastChapterUrl == chapterUrl ? b.lastProgress : progress,
         lastReadAt: DateTime.now(),
-        read: {...b.read, chapterUrl},
+        read: {...b.read.where((url) => url != chapterUrl), chapterUrl},
+        chapterTitles: {
+          ...b.chapterTitles,
+          if (b.lastChapterUrl != null && (b.lastChapterTitle?.isNotEmpty ?? false))
+            b.lastChapterUrl!: b.lastChapterTitle!,
+          if (chapterTitle.isNotEmpty) chapterUrl: chapterTitle,
+        },
       ),
       saveNow: true,
     );

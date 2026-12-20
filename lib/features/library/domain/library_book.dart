@@ -13,6 +13,7 @@ class LibraryBook {
     this.lastReadAt,
     this.totalChapters = 0,
     this.read = const {},
+    this.chapterTitles = const {},
     this.downloaded = const {},
   });
 
@@ -29,6 +30,11 @@ class LibraryBook {
     addedAt: DateTime.tryParse((j['addedAt'] as String?) ?? '') ?? DateTime.now(),
     totalChapters: (j['totalChapters'] as num?)?.toInt() ?? 0,
     read: Set.unmodifiable((j['read'] as List? ?? const []).whereType<String>()),
+    chapterTitles: Map.unmodifiable({
+      if (j['chapterTitles'] case final Map<Object?, Object?> titles)
+        for (final e in titles.entries)
+          if (e.key is String && e.value is String) e.key as String: e.value as String,
+    }),
     downloaded: Set.unmodifiable((j['downloaded'] as List? ?? const []).whereType<String>()),
   );
 
@@ -48,6 +54,7 @@ class LibraryBook {
 
   /// URL các chương đã mở đọc.
   final Set<String> read;
+  final Map<String, String> chapterTitles;
 
   /// URL các chương đã tải về máy.
   final Set<String> downloaded;
@@ -71,6 +78,7 @@ class LibraryBook {
     DateTime? lastReadAt,
     int? totalChapters,
     Set<String>? read,
+    Map<String, String>? chapterTitles,
     Set<String>? downloaded,
   }) => LibraryBook(
     url: url,
@@ -85,6 +93,7 @@ class LibraryBook {
     lastReadAt: lastReadAt ?? this.lastReadAt,
     totalChapters: totalChapters ?? this.totalChapters,
     read: read == null ? this.read : Set.unmodifiable(read),
+    chapterTitles: chapterTitles == null ? this.chapterTitles : Map.unmodifiable(chapterTitles),
     downloaded: downloaded == null ? this.downloaded : Set.unmodifiable(downloaded),
   );
 
@@ -113,6 +122,7 @@ class LibraryBook {
     'addedAt': addedAt.toIso8601String(),
     'totalChapters': totalChapters,
     'read': read.toList(),
+    if (chapterTitles.isNotEmpty) 'chapterTitles': chapterTitles,
     'downloaded': downloaded.toList(),
   };
 }
