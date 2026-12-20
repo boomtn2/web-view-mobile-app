@@ -173,7 +173,7 @@ class _ShelfItem extends StatelessWidget {
                   builder: (_, c) => BookCover(url: book.coverUrl, width: c.maxWidth, height: c.maxHeight),
                 ),
                 if (book.downloaded.isNotEmpty)
-                  Positioned(right: 3, top: 3, child: SealStamp('存', size: 22, color: context.paper.jade, angle: 0.08)),
+                  const Positioned(right: 3, top: 3, child: SealStamp('存', size: 22, jade: true, angle: 0.08)),
               ],
             ),
           ),

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../../theme/paper_palette.dart';
@@ -30,7 +28,6 @@ class PaperAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       leading: leading,
       actions: [...?actions, const SizedBox(width: 4)],
-      flexibleSpace: PaperBackground(color: context.paper.page),
       title: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -64,7 +61,7 @@ class PaperNavItem {
 }
 
 /// Thanh điều hướng giấy: mục được chọn có một thẻ son bật dựng lên quanh
-/// bản lề ở đáy (vượt đà rồi lặng); khi bỏ chọn thẻ gập nằm xuống.
+/// bản lề ở đáy. Khi bỏ chọn thẻ gập nằm xuống.
 class PaperNavBar extends StatelessWidget {
   const PaperNavBar({super.key, required this.items, required this.selectedIndex, required this.onSelected});
 
@@ -73,47 +70,38 @@ class PaperNavBar extends StatelessWidget {
   final ValueChanged<int> onSelected;
 
   @override
-  Widget build(BuildContext context) => PaperBackground(
-    color: context.paper.page,
-    child: DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border(top: BorderSide(color: context.paper.cutLine)),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(padding: EdgeInsets.fromLTRB(8, 3, 8, 0), child: FretBand(height: 8)),
-            SizedBox(
-              height: 64,
-              child: Row(
-                children: [
-                  for (var i = 0; i < items.length; i++)
-                    Expanded(
-                      child: _NavItem(
-                        item: items[i],
-                        selected: i == selectedIndex,
-                        seed: 21 + i,
-                        onTap: () => onSelected(i),
-                      ),
-                    ),
-                ],
-              ),
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      border: Border(top: BorderSide(color: context.paper.cutLine)),
+    ),
+    child: SafeArea(
+      top: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Padding(padding: EdgeInsets.fromLTRB(8, 3, 8, 0), child: FretBand(height: 8)),
+          SizedBox(
+            height: 64,
+            child: Row(
+              children: [
+                for (var i = 0; i < items.length; i++)
+                  Expanded(
+                    child: _NavItem(item: items[i], selected: i == selectedIndex, onTap: () => onSelected(i)),
+                  ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
   );
 }
 
 class _NavItem extends StatefulWidget {
-  const _NavItem({required this.item, required this.selected, required this.seed, required this.onTap});
+  const _NavItem({required this.item, required this.selected, required this.onTap});
 
   final PaperNavItem item;
   final bool selected;
-  final int seed;
   final VoidCallback onTap;
 
   @override
@@ -124,15 +112,20 @@ class _NavItemState extends State<_NavItem> with SingleTickerProviderStateMixin 
   late final _hinge = AnimationController(
     vsync: this,
     value: widget.selected ? 1 : 0,
-    duration: const Duration(milliseconds: 650),
-    reverseDuration: const Duration(milliseconds: 260),
+    duration: const Duration(milliseconds: 220),
+    reverseDuration: const Duration(milliseconds: 160),
   );
-  late final _angle = CurvedAnimation(parent: _hinge, curve: paperSpring, reverseCurve: Curves.easeInCubic);
+  late final _angle = CurvedAnimation(parent: _hinge, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
 
   @override
   void didUpdateWidget(_NavItem old) {
     super.didUpdateWidget(old);
-    if (widget.selected != old.selected) widget.selected ? _hinge.forward() : _hinge.reverse();
+    if (widget.selected == old.selected) return;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _hinge.value = widget.selected ? 1 : 0;
+    } else {
+      widget.selected ? _hinge.forward() : _hinge.reverse();
+    }
   }
 
   @override
@@ -169,27 +162,19 @@ class _NavItemState extends State<_NavItem> with SingleTickerProviderStateMixin 
                       animation: _angle,
                       // Chỉ xoay lớp đã vẽ, không dựng lại nền và bóng từng frame.
                       child: RepaintBoundary(
-                        child: CustomPaint(
-                          size: const Size(58, 34),
-                          painter: PaperSurfacePainter(
-                            style: PaperStyle.cinnabar,
-                            colors: context.paper,
-                            shadows: false,
-                            seed: widget.seed,
-                            radius: 5,
-                            thickness: 2,
-                          ),
+                        child: Image(
+                          image: paperAsset(context, 'nav'),
+                          width: 58,
+                          height: 34,
+                          fit: BoxFit.fill,
+                          excludeFromSemantics: true,
                         ),
                       ),
                       builder: (context, child) {
                         final v = _angle.value;
                         if (v <= 0.001) return const SizedBox.shrink();
                         // Chiếu độ cao của tấm giấy lên mặt phẳng, giữ cố định cạnh đáy.
-                        return Transform.scale(
-                          alignment: Alignment.bottomCenter,
-                          scaleY: math.sin(v * math.pi / 2),
-                          child: child,
-                        );
+                        return Transform.scale(alignment: Alignment.bottomCenter, scaleY: v, child: child);
                       },
                     ),
                   ),

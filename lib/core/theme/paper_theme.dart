@@ -293,12 +293,11 @@ class _PaperSheetTransition extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (MediaQuery.disableAnimationsOf(context)) return child;
-    final curved = CurvedAnimation(parent: animation, curve: Curves.easeInOutCubic);
     return AnimatedBuilder(
-      animation: curved,
+      animation: animation,
       child: child,
       builder: (context, child) {
-        final v = curved.value;
+        final v = Curves.easeInOutCubic.transform(animation.value);
         if (v >= 1) return child!;
         final h = MediaQuery.sizeOf(context).height;
         final d = 1 - v;

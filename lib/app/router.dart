@@ -44,16 +44,26 @@ GoRouter createRouter() => GoRouter(
       builder: (context, state, shell) => HomeShell(shell: shell),
       branches: [
         StatefulShellBranch(
-          routes: [GoRoute(path: Routes.shelf, builder: (_, _) => const ShelfPage())],
+          routes: [
+            GoRoute(
+              path: Routes.shelf,
+              pageBuilder: (_, state) => NoTransitionPage(key: state.pageKey, child: const ShelfPage()),
+            ),
+          ],
         ),
         StatefulShellBranch(
-          routes: [GoRoute(path: Routes.history, builder: (_, _) => const HistoryPage())],
+          routes: [
+            GoRoute(
+              path: Routes.history,
+              pageBuilder: (_, state) => NoTransitionPage(key: state.pageKey, child: const HistoryPage()),
+            ),
+          ],
         ),
         StatefulShellBranch(
           routes: [
             GoRoute(
               path: Routes.explore,
-              builder: (_, _) => const ExplorePage(),
+              pageBuilder: (_, state) => NoTransitionPage(key: state.pageKey, child: const ExplorePage()),
               routes: [
                 GoRoute(
                   path: 'list',
@@ -74,7 +84,12 @@ GoRouter createRouter() => GoRouter(
           ],
         ),
         StatefulShellBranch(
-          routes: [GoRoute(path: Routes.settings, builder: (_, _) => const SettingsPage())],
+          routes: [
+            GoRoute(
+              path: Routes.settings,
+              pageBuilder: (_, state) => NoTransitionPage(key: state.pageKey, child: const SettingsPage()),
+            ),
+          ],
         ),
       ],
     ),

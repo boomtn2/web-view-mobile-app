@@ -20,7 +20,8 @@ class BookCover extends StatelessWidget {
     final uri = u == null ? null : Uri.tryParse(u);
     // Giải mã đúng cỡ hiển thị: ảnh bìa gốc thường lớn hơn nhiều.
     final dpr = MediaQuery.devicePixelRatioOf(context);
-    final cacheWidth = width.isFinite ? (width * dpr).round() : null;
+    final cacheWidth = width.isFinite ? (width * dpr).ceil().clamp(1, 1024) : null;
+    final cacheHeight = height.isFinite ? (height * dpr).ceil().clamp(1, 1536) : null;
     final image = u == null
         ? placeholder
         : Image(
@@ -30,6 +31,7 @@ class BookCover extends StatelessWidget {
               // Lưu về máy: mỗi ảnh chỉ tải từ server một lần.
               CachedNetworkImage(
                 u,
+                coverSize: cacheWidth != null && cacheHeight != null ? (cacheWidth, cacheHeight) : null,
                 // Nhiều trang chặn ảnh nếu thiếu Referer.
                 headers: uri == null ? null : {'Referer': '${uri.scheme}://${uri.host}/'},
               ),
@@ -37,46 +39,21 @@ class BookCover extends StatelessWidget {
             width: width,
             height: height,
             fit: BoxFit.cover,
-            gaplessPlayback: true,
+            filterQuality: FilterQuality.low,
+            frameBuilder: (_, child, frame, _) => frame == null ? placeholder : child,
             errorBuilder: (_, _, _) => placeholder,
           );
     return SizedBox(
       width: width,
       height: height,
-      child: CustomPaint(
-        foregroundPainter: PaperSurfacePainter(
-          // Chỉ vẽ mép cắt & viền sáng lên trên ảnh: mặt trong suốt.
-          style: PaperStyle.frame,
-          colors: context.paper,
-          shadows: false,
-          seed: seed,
-          radius: 3,
-          wobble: 0.3,
-        ),
-        painter: PaperSurfacePainter(
-          style: PaperStyle.sunken,
-          colors: context.paper,
-          lift: width > 60 ? 1 : 0.5,
-          seed: seed,
-          radius: 3,
-          wobble: 0.3,
-        ),
-        child: ClipPath(clipper: _CutClipper(seed), child: image),
+      child: PaperSurface(
+        style: PaperStyle.frame,
+        seed: seed,
+        radius: 3,
+        child: ClipRRect(borderRadius: BorderRadius.circular(3), child: image),
       ),
     );
   }
-}
-
-class _CutClipper extends CustomClipper<Path> {
-  const _CutClipper(this.seed);
-
-  final int seed;
-
-  @override
-  Path getClip(Size size) => PaperCut.path(size, seed: seed, radius: 3, wobble: 0.3);
-
-  @override
-  bool shouldReclip(_CutClipper old) => old.seed != seed;
 }
 
 class _PlaceholderCover extends StatelessWidget {

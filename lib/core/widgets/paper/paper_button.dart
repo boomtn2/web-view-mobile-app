@@ -13,7 +13,6 @@ class _PressablePaper extends StatefulWidget {
     required this.child,
     required this.seed,
     this.onLongPress,
-    this.lift = 1,
     this.thickness = 2.5,
     this.tooltip,
   });
@@ -23,7 +22,6 @@ class _PressablePaper extends StatefulWidget {
   final PaperStyle style;
   final Widget child;
   final int seed;
-  final double lift;
   final double thickness;
   final String? tooltip;
 
@@ -57,25 +55,11 @@ class _PressablePaperState extends State<_PressablePaper> with SingleTickerProvi
     final enabled = _enabled;
     Widget result = AnimatedBuilder(
       animation: _press,
-      child: widget.child,
+      child: PaperSurface(style: widget.style, seed: widget.seed, child: widget.child),
       builder: (context, child) {
         final p = _press.value;
         final t = widget.thickness;
-        return Transform.translate(
-          offset: Offset(0.5 * t * p, t * p),
-          child: CustomPaint(
-            painter: PaperSurfacePainter(
-              style: widget.style,
-              colors: context.paper,
-              lift: enabled ? widget.lift : 0,
-              pressed: enabled ? p : 1,
-              seed: widget.seed,
-              radius: 4,
-              thickness: t,
-            ),
-            child: child,
-          ),
-        );
+        return Transform.translate(offset: Offset(0.5 * t * p, t * p), child: child);
       },
     );
     if (!enabled) {
@@ -224,7 +208,6 @@ class PaperIconButton extends StatelessWidget {
       onPressed: onPressed,
       style: style,
       seed: seed,
-      lift: 0.6,
       thickness: 2,
       tooltip: tooltip,
       child: SizedBox.square(
@@ -262,7 +245,6 @@ class PaperTile extends StatelessWidget {
       onPressed: onPressed,
       style: style,
       seed: seed,
-      lift: 0.7,
       thickness: 2,
       child: SizedBox(
         width: width,
@@ -320,7 +302,6 @@ class PaperCard extends StatelessWidget {
       onLongPress: onLongPress,
       style: style,
       seed: seed,
-      lift: 0.8,
       thickness: 2,
       child: body,
     );
@@ -348,7 +329,6 @@ class PaperFrame extends StatelessWidget {
     padding: margin,
     child: PaperSurface(
       style: style,
-      lift: 0.8,
       seed: seed,
       child: Material(type: MaterialType.transparency, child: child),
     ),

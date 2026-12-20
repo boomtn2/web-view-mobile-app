@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,15 +13,39 @@ import '../l10n/l10n.dart';
 import 'routes.dart';
 
 /// Khung chính với thanh điều hướng giấy: Tủ sách · Lịch sử · Khám phá · Cài đặt.
-class HomeShell extends StatelessWidget {
+class HomeShell extends StatefulWidget {
   const HomeShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
 
   @override
+  State<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends State<HomeShell> {
+  bool? _dark;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final dark = context.paper.isDark;
+    if (_dark == dark) return;
+    _dark = dark;
+    // Chỉ nạp bộ đang dùng. Các tab chia sẻ cùng ảnh trong ImageCache.
+    for (final name in const ['page', 'card_0', 'card_1', 'nav', 'fret', 'seal', 'frame_0', 'frame_1', 'cinnabar_1']) {
+      final scale = switch (name) {
+        'page' => 1.0,
+        'seal' => 3.0,
+        _ => 2.0,
+      };
+      unawaited(precacheImage(paperAsset(context, name, scale: scale), context));
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: RepaintBoundary(child: shell),
+      body: RepaintBoundary(child: widget.shell),
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -30,7 +56,7 @@ class HomeShell extends StatelessWidget {
           ),
           // Đang nghe truyện audio: chạm để mở trình phát.
           const Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 4), child: AudioBookBar()),
-          RepaintBoundary(child: _NavBar(shell: shell)),
+          RepaintBoundary(child: _NavBar(shell: widget.shell)),
         ],
       ),
     );

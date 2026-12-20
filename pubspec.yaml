@@ -84,6 +84,7 @@ flutter:
 
   # Kho plugin có sẵn: cài tự động lần chạy đầu.
   assets:
+    - assets/paper/
     - plugins/
     - plugins/wikicv/
     - plugins/novel543/

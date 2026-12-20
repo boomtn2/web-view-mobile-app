@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+import 'package:flutter/services.dart';
 
 import '../../l10n/l10n.dart';
 import '../storage/comic_files.dart';
@@ -16,9 +17,10 @@ import '../storage/disk_cache.dart';
 /// Dùng như `NetworkImage`: `Image(image: CachedNetworkImage(url))`.
 @immutable
 class CachedNetworkImage extends ImageProvider<CachedNetworkImage> {
-  const CachedNetworkImage(this.url, {this.headers});
+  const CachedNetworkImage(this.url, {this.headers, this.coverSize});
 
   final String url;
+  final (int, int)? coverSize;
 
   /// Header gửi khi tải (vd. Referer: nhiều trang chặn ảnh nếu thiếu).
   final Map<String, String>? headers;
@@ -35,15 +37,19 @@ class CachedNetworkImage extends ImageProvider<CachedNetworkImage> {
   );
 
   static Future<ui.Codec> _decode(CachedNetworkImage key, ImageDecoderCallback decode) async {
-    final bytes = await ImageFileCache.instance.bytes(key.url, key.headers);
+    final size = key.coverSize;
+    final cache = ImageFileCache.instance;
+    final bytes = size == null || !Platform.isAndroid
+        ? await cache.bytes(key.url, key.headers)
+        : await cache._cover(key.url, key.headers, size);
     return decode(await ui.ImmutableBuffer.fromUint8List(bytes));
   }
 
   @override
-  bool operator ==(Object other) => other is CachedNetworkImage && other.url == url;
+  bool operator ==(Object other) => other is CachedNetworkImage && other.url == url && other.coverSize == coverSize;
 
   @override
-  int get hashCode => url.hashCode;
+  int get hashCode => Object.hash(url, coverSize);
 
   @override
   String toString() => 'CachedNetworkImage("$url")';
@@ -65,6 +71,42 @@ class ImageFileCache {
   final Map<String, DateTime> _failedAt = {};
   final Queue<Completer<void>> _waiting = Queue();
   int _running = 0;
+
+  static const _thumbnails = MethodChannel('com.example.webview/covers');
+
+  Future<Uint8List> _cover(String url, Map<String, String>? headers, (int, int) size) async {
+    final (w, h) = size;
+    final key = DiskCache.encodeKey(['cover-v1', url, '$w', '$h']);
+    final thumbnail = await _cache.freshFile(key);
+    if (thumbnail != null) {
+      try {
+        return await thumbnail.readAsBytes();
+      } on FileSystemException {
+        // Hệ thống có thể dọn file giữa hai lượt truy cập.
+      }
+    }
+    final original = await bytes(url, headers);
+    // Để lần hiển thị đầu không phải đợi nén ảnh.
+    if (original.length > 24 * 1024) unawaited(_makeCover(url, key, w, h));
+    return original;
+  }
+
+  Future<void> _makeCover(String url, String key, int width, int height) async {
+    try {
+      final source = await _cache.freshFile(url);
+      if (source == null) return;
+      final data = await _thumbnails.invokeMethod<Uint8List>('resize', {
+        'path': source.path,
+        'width': width,
+        'height': height,
+      });
+      if (data != null && data.isNotEmpty && data.length < await source.length()) {
+        await _write(await _cache.fileFor(key), data);
+      }
+    } on Exception {
+      // Bìa thu nhỏ chỉ là tối ưu tùy chọn. Ảnh gốc vẫn còn trong cache.
+    }
+  }
 
   late final HttpClient _client = HttpClient()
     ..connectionTimeout = const Duration(seconds: 10)
