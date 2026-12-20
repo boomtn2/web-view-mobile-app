@@ -57,21 +57,16 @@ abstract final class TranslatePrompts {
         'Hán Việt từ truyện tiếng Trung, câu cú còn lủng củng. Hãy biên tập lại '
         'thành tiếng Việt tự nhiên, mượt mà, đúng văn phong truyện; giữ nguyên '
         'nội dung, tên riêng, không thêm bớt tình tiết; chọn xưng hô phù hợp '
-        'ngữ cảnh. Giữ nguyên cách chia đoạn (mỗi đoạn một dòng). Chỉ trả về '
-        'văn bản đã biên tập, không giải thích, không thêm tiêu đề.',
+        'ngữ cảnh.',
     'zh':
         'Bạn là dịch giả truyện Trung Quốc. Hãy dịch đoạn truyện tiếng Trung '
         'dưới đây sang tiếng Việt tự nhiên, mượt mà, đúng văn phong truyện. '
         'Tên người, địa danh, chiêu thức, cảnh giới giữ theo âm Hán Việt; chọn '
-        'xưng hô phù hợp ngữ cảnh; không thêm bớt tình tiết. Giữ nguyên cách '
-        'chia đoạn (mỗi đoạn một dòng). Chỉ trả về bản dịch, không giải thích, '
-        'không thêm tiêu đề.',
+        'xưng hô phù hợp ngữ cảnh; không thêm bớt tình tiết.',
     'en':
         'Bạn là dịch giả văn học. Hãy dịch đoạn văn dưới đây (tiếng Anh hoặc '
         'ngoại ngữ khác) sang tiếng Việt tự nhiên, mượt mà, đúng văn phong của '
-        'tác phẩm; giữ nguyên tên riêng, không thêm bớt nội dung. Giữ nguyên '
-        'cách chia đoạn (mỗi đoạn một dòng). Chỉ trả về bản dịch, không giải '
-        'thích, không thêm tiêu đề.',
+        'tác phẩm; giữ nguyên tên riêng, không thêm bớt nội dung.',
   };
 
   static String forLanguage(String language) => prompts[language] ?? prompts['vi']!;
@@ -79,12 +74,12 @@ abstract final class TranslatePrompts {
 
 /// Chia các đoạn thành nhiều phần, mỗi phần tối đa khoảng [maxChars] ký tự
 /// (không cắt giữa đoạn, trừ khi một đoạn tự nó đã dài hơn [maxChars]).
-List<List<String>> splitIntoParts(List<String> paragraphs, int maxChars) {
+List<List<String>> splitIntoParts(List<String> paragraphs, int maxChars, {int? maxRows}) {
   final parts = <List<String>>[];
   var current = <String>[];
   var size = 0;
   for (final p in paragraphs) {
-    if (current.isNotEmpty && size + p.length > maxChars) {
+    if (current.isNotEmpty && (size + p.length > maxChars || current.length == maxRows)) {
       parts.add(current);
       current = [];
       size = 0;

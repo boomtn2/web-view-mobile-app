@@ -1,7 +1,9 @@
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 import 'dart:ui' show Offset, Rect;
 
+import '../../translate/data/translation_lines.dart';
 import 'comic_text.dart';
 
 /// Một dòng chữ máy OCR đọc được, toạ độ điểm ảnh trên trang.
@@ -128,6 +130,40 @@ List<TextGroup> groupLines(List<OcrLine> lines) {
   return out;
 }
 
+const stripAspectRatio = 1.4;
+
+/// Truyện dải ngang: viền tối chạy dọc gần hết ảnh đánh dấu ranh giới ô.
+/// Chỉ tách khi không có khung chữ nào vắt qua đường viền.
+void orderStrip(List<TextGroup> groups, ByteData rgba, int width, int height, {bool rtl = false}) {
+  if (groups.length < 2 || width < height * stripAspectRatio) return;
+  final borders = <int>[];
+  for (var x = 1; x < width - 1; x++) {
+    var dark = 0;
+    const samples = 64;
+    for (var i = 0; i < samples; i++) {
+      final offset = ((i * height ~/ samples) * width + x) * 4;
+      if (rgba.getUint8(offset + 3) > 180 &&
+          rgba.getUint8(offset) + rgba.getUint8(offset + 1) + rgba.getUint8(offset + 2) < 360) {
+        dark++;
+      }
+      if (i + 1 - dark > 6) break;
+    }
+    if (dark >= samples - 6 && !groups.any((g) => g.box.left < x && g.box.right > x)) {
+      borders.add(x);
+    }
+  }
+  if (borders.isEmpty) return;
+  final panels = <int, List<TextGroup>>{};
+  for (final g in groups) {
+    final panel = borders.indexWhere((x) => x > g.box.center.dx);
+    (panels[panel < 0 ? borders.length : panel] ??= []).add(g);
+  }
+  final keys = panels.keys.toList()..sort();
+  groups
+    ..clear()
+    ..addAll((rtl ? keys.reversed : keys).expand((key) => panels[key]!));
+}
+
 bool _linked(OcrLine a, OcrLine b) {
   if (a.vertical != b.vertical) return false;
   final sa = a.charSize, sb = b.charSize;
@@ -242,7 +278,7 @@ String buildComicPrompt(
   final b = StringBuffer();
   if (compact) {
     b.writeln(
-      'Dịch thoại truyện tranh $from sang tiếng Việt ngắn gọn, tự nhiên. Giữ mạch câu, xưng hô nhất quán, tên Trung dùng Hán Việt. Mỗi dòng vào id và chữ OCR trả đúng một dòng id|bản dịch, giữ nguyên id, không giải thích. Chữ rác, quảng cáo: id|. Dịch hiệu ứng ngắn. Cuối cùng thêm tên riêng mới dạng {"term":"gốc","vi":"tên dịch"}.',
+      'Dịch thoại truyện tranh $from sang tiếng Việt ngắn gọn, tự nhiên. Giữ mạch câu, xưng hô nhất quán, tên Trung dùng Hán Việt. Chữ rác, quảng cáo trả "t":"". Dịch hiệu ứng ngắn.',
     );
     if (imageOf.isNotEmpty) b.writeln('Với [ảnh N], ưu tiên đọc lại chữ ở ảnh đính kèm thứ N.');
   } else {
@@ -262,13 +298,12 @@ String buildComicPrompt(
       ..writeln(
         '- Khung không phải lời thoại / lời dẫn (watermark, chữ ký tác giả, số trang, chữ rác do OCR đọc nhầm nét vẽ): '
         'trả "t":"". Tiếng động (hiệu ứng âm thanh) thì dịch rất ngắn, vd "Rầm!".',
-      )
-      ..writeln('- Trả về mỗi khung đúng một dòng JSON, giữ nguyên id, không gộp hay tách khung:')
-      ..writeln('{"id":"<id>","t":"<bản dịch>"}')
-      ..writeln(
-        '- Cuối cùng, mỗi tên riêng MỚI (chưa có trong bảng tên) thêm một dòng: {"term":"<chữ gốc>","vi":"<tên dịch>"}',
       );
   }
+  b
+    ..writeln(translationFormat)
+    ..writeln('Không dùng Markdown.')
+    ..writeln('Sau các dòng dịch, mỗi tên riêng mới thêm một dòng JSON: {"term":"<chữ gốc>","vi":"<tên dịch>"}');
   final source = bubbles.map((b) => b.source).join('\n');
   final relevant = glossary.entries.where((e) => e.key.isNotEmpty && source.contains(e.key)).take(150);
   if (relevant.isNotEmpty) {
@@ -305,16 +340,8 @@ ComicReply parseComicReply(String text) {
       translations[match[1]!] = match[2]!.trim();
       continue;
     }
-    final start = raw.indexOf('{');
-    final end = raw.lastIndexOf('}');
-    if (start < 0 || end <= start) continue;
-    Object? j;
-    try {
-      j = jsonDecode(raw.substring(start, end + 1));
-    } on FormatException {
-      continue;
-    }
-    if (j is! Map) continue;
+    final j = translationLine(raw);
+    if (j == null) continue;
     final id = j['id'], t = j['t'], term = j['term'], vi = j['vi'];
     if (id != null && t is String) translations['$id'] = t.trim();
     if (term is String && vi is String && term.trim().isNotEmpty && vi.trim().isNotEmpty) {

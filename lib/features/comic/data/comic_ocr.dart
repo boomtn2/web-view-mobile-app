@@ -138,6 +138,7 @@ class ComicOcr {
         return ComicOcrResult(ComicPageText(url: url, width: w, height: h, bubbles: const []), const {});
       }
       final rgba = (await image.toByteData())!;
+      orderStrip(groups, rgba, w, h, rtl: language == 'ja');
       final bubbles = <ComicBubble>[];
       final crops = <String, String>{};
       var k = 0;

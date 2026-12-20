@@ -1,12 +1,13 @@
 import '../../../l10n/l10n.dart';
+import 'translation_lines.dart';
 import 'translator.dart';
 
 abstract class ApiTranslator implements ChapterTranslator {
   Future<String> request(Map<String, Object?> body, void Function(String) onPartial, [bool Function()? isCancelled]);
 
-  /// API nhận ngữ cảnh dài; chỉ chia khi chương rất dài để mỗi lượt không
-  /// chạy quá lâu. Chữ Hán dịch ra dài hơn nên mỗi lượt ít hơn.
-  static const Map<String, int> maxCharsPerPart = {'vi': 12000, 'zh': 6000, 'en': 12000};
+  // Chừa chỗ cho JSONL và phần văn bản dài hơn sau khi dịch.
+  static const Map<String, int> maxCharsPerPart = {'vi': 4000, 'zh': 1800, 'ja': 1800, 'ko': 2400, 'en': 4000};
+  int get proseConcurrency => 2;
   final Map<String, List<String>> _cache = {};
   final _inflight = <String, ({Future<List<String>> future, bool Function()? cancelled})>{};
 
@@ -51,20 +52,53 @@ abstract class ApiTranslator implements ChapterTranslator {
     void Function(TranslationProgress)? onProgress,
     bool Function()? isCancelled,
   ) async {
-    final parts = splitIntoParts(paragraphs, maxCharsPerPart[language] ?? 12000);
+    final parts = splitIntoParts(paragraphs, maxCharsPerPart[language] ?? 4000, maxRows: 28);
     final prompt = TranslatePrompts.forLanguage(language);
     final out = <String>[];
-    for (var i = 0; i < parts.length; i++) {
-      if (isCancelled?.call() ?? false) throw TranslateException(tr.translationCancelled);
-      final text = await request({'text': '$prompt\n\n${parts[i].join('\n\n')}'}, (partial) {
-        onProgress?.call(
-          TranslationProgress(part: i + 1, totalParts: parts.length, paragraphs: [...out, ...toParagraphs(partial)]),
-        );
-      }, isCancelled);
-      if (isCancelled?.call() ?? false) throw TranslateException(tr.translationCancelled);
-      out.addAll(toParagraphs(text));
-      onProgress?.call(TranslationProgress(part: i + 1, totalParts: parts.length, paragraphs: List.of(out)));
+    final ready = <int, List<String>>{};
+    var next = 0, first = 0;
+    var failed = false;
+    bool stopped() => failed || (isCancelled?.call() ?? false);
+
+    Future<void> worker() async {
+      while (next < parts.length && !stopped()) {
+        final i = next++;
+        final part = parts[i];
+        var shown = 0;
+        for (var attempt = 0; ; attempt++) {
+          final instructions = attempt == 0
+              ? prompt
+              : '$prompt\nLượt trước sai định dạng. Kiểm tra đủ từng id từ 1 đến ${part.length}, mỗi id đúng một lần.';
+          final text = await request({'text': prosePrompt(instructions, part)}, (partial) {
+            if (stopped() || i != first || onProgress == null) return;
+            final rows = readProse(partial, part.length, partial: true);
+            if (rows.length <= shown) return;
+            shown = rows.length;
+            onProgress(TranslationProgress(part: i + 1, totalParts: parts.length, paragraphs: [...out, ...rows]));
+          }, stopped);
+          if (stopped()) return;
+          try {
+            ready[i] = readProse(text, part.length);
+            break;
+          } on TranslateException {
+            if (attempt > 0) rethrow;
+          }
+        }
+        // Chỉ công bố phần đã hoàn tất liên tiếp từ đầu chương.
+        while (ready.containsKey(first) && !stopped()) {
+          out.addAll(ready.remove(first)!);
+          first++;
+          onProgress?.call(TranslationProgress(part: first, totalParts: parts.length, paragraphs: List.of(out)));
+        }
+      }
     }
+
+    try {
+      await Future.wait(List.generate(proseConcurrency, (_) => worker()), eagerError: true);
+    } finally {
+      failed = true;
+    }
+    if (isCancelled?.call() ?? false) throw TranslateException(tr.translationCancelled);
     return out;
   }
 }

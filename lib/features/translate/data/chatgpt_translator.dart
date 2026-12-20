@@ -6,6 +6,7 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
 import '../../../l10n/l10n.dart';
 import 'chatgpt_scripts.dart';
+import 'translation_lines.dart';
 import 'translator.dart';
 
 export 'translator.dart' show TranslationProgress, TranslateException;
@@ -134,13 +135,17 @@ class ChatGptTranslator implements ChapterTranslator {
     final out = <String>[];
     for (var i = 0; i < parts.length; i++) {
       _checkCancelled(isCancelled);
-      final message = '$prompt\n\n${parts[i].join('\n\n')}';
+      final message = prosePrompt(prompt, parts[i], web: true);
       final text = await _ask(message, (partial) {
         onProgress?.call(
-          TranslationProgress(part: i + 1, totalParts: parts.length, paragraphs: [...out, ...toParagraphs(partial)]),
+          TranslationProgress(
+            part: i + 1,
+            totalParts: parts.length,
+            paragraphs: [...out, ...readProse(partial, parts[i].length, partial: true)],
+          ),
         );
       }, isCancelled);
-      out.addAll(toParagraphs(text));
+      out.addAll(readProse(text, parts[i].length));
       onProgress?.call(TranslationProgress(part: i + 1, totalParts: parts.length, paragraphs: List.of(out)));
     }
     return out;

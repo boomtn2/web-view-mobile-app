@@ -45,14 +45,17 @@ class ComicTranslator {
     final j = await _cache.readJson(_pageKey(url, language));
     if (j is! Map) return null;
     try {
-      return ComicPageText.fromJson(Map<String, dynamic>.from(j));
+      final page = ComicPageText.fromJson(Map<String, dynamic>.from(j));
+      // Chỉ cần quét lại các dải ngang cũ có nhiều khung thoại.
+      if (page.aspectRatio >= stripAspectRatio && page.bubbles.length > 1 && j['stripOrder'] != true) return null;
+      return page;
     } catch (_) {
       return null;
     }
   }
 
   Future<void> savePage(ComicPageText page, String language) =>
-      _cache.writeJson(_pageKey(page.url, language), page.toJson());
+      _cache.writeJson(_pageKey(page.url, language), {...page.toJson(), 'stripOrder': true});
 
   Future<void> keepImage(String chapter, String url) =>
       ComicFiles(chapter).save(url, () => _download(url, {'Referer': chapter}));

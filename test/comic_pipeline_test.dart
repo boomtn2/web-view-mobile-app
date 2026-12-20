@@ -32,10 +32,10 @@ class _Api extends MiraiTranslator {
     pending.add(gate);
     running++;
     if (running > peak) peak = running;
-    onPartial('${ids.first}|Hi\n');
+    onPartial('{"id":"${ids.first}","t":"Hi"}\n');
     await gate.future;
     running--;
-    return ids.map((id) => '$id|Việt $id').join('\n');
+    return ids.map((id) => '{"id":"$id","t":"Việt $id"}').join('\n');
   }
 }
 

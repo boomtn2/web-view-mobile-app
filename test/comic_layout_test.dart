@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,23 @@ ComicBubble bubble(String id, String text) =>
     ComicBubble(id: id, box: const Rect.fromLTRB(0, 0, 0.1, 0.1), source: text);
 
 void main() {
+  test('Đọc hết từng ô ngang, đảo thứ tự ô khi đọc từ phải sang trái', () {
+    final pixels = ByteData(200 * 100 * 4);
+    for (var y = 0; y < 100; y++) {
+      pixels.setUint8((y * 200 + 100) * 4 + 3, 255);
+    }
+    final groups = groupLines([
+      line(15, 5, 65, 10, 'a'),
+      line(115, 8, 65, 10, 'c'),
+      line(10, 60, 60, 10, 'b'),
+      line(120, 75, 60, 10, 'd'),
+    ]);
+    orderStrip(groups, pixels, 200, 100);
+    expect(groups.map((g) => g.text).join(), 'abcd');
+    orderStrip(groups, pixels, 200, 100, rtl: true);
+    expect(groups.map((g) => g.text).join(), 'cdab');
+  });
+
   group('cắt ảnh dài để OCR', () {
     test('trang bình thường: đọc cả ảnh', () {
       expect(ocrTiles(970, 1129), [const Rect.fromLTWH(0, 0, 970, 1129)]);

@@ -38,6 +38,57 @@ ChapterContent chapter(String name, [String? next]) =>
     ChapterContent(url: name, bookTitle: 'book', title: name, paragraphs: ['paragraph $name'], nextUrl: next);
 
 void main() {
+  test('Parallel parts publish in order and retry only the invalid part', () async {
+    final api = _Api();
+    final progress = <List<String>>[];
+    final job = api.translateChapter('long', [
+      'a' * 3000,
+      'b' * 3000,
+      'c' * 3000,
+    ], onProgress: (p) => progress.add(p.paragraphs));
+    expect(api.pending, hasLength(2));
+    api.pending[1].complete('{"id":"1","t":"B"}');
+    await Future<void>.delayed(Duration.zero);
+    expect(progress, isEmpty);
+    expect(api.pending, hasLength(3));
+    api.pending[0].complete('bad');
+    await Future<void>.delayed(Duration.zero);
+    expect(api.pending, hasLength(4));
+    api.pending[3].complete('{"id":"1","t":"A"}');
+    api.pending[2].complete('{"id":"1","t":"C"}');
+    expect(await job, ['A', 'B', 'C']);
+    expect(progress.map((p) => p.join()), ['A', 'AB', 'ABC']);
+  });
+
+  test('Invalid replies stop after one retry and cancel the sibling request', () async {
+    final api = _Api();
+    final job = api.translateChapter('invalid', List.filled(3, 'a' * 3000));
+    api.pending.first.complete('bad');
+    await Future<void>.delayed(Duration.zero);
+    expect(api.pending, hasLength(3));
+    api.pending.last.complete('bad again');
+    await expectLater(job, throwsException);
+    expect(api.checks[1]!(), isTrue);
+    api.pending[1].complete('late');
+    await Future<void>.delayed(Duration.zero);
+    expect(api.pending, hasLength(3));
+    expect(api.cached('invalid'), isNull);
+  });
+
+  test('Cancellation stops both workers and prevents further requests', () async {
+    final api = _Api();
+    var stop = false;
+    final job = api.translateChapter('cancel', List.filled(3, 'a' * 3000), isCancelled: () => stop);
+    stop = true;
+    expect(api.checks.map((check) => check!()), [true, true]);
+    for (final pending in api.pending) {
+      pending.complete('late');
+    }
+    await expectLater(job, throwsException);
+    expect(api.pending, hasLength(2));
+    expect(api.cached('cancel'), isNull);
+  });
+
   test('ChatGPT releases its queue while waiting for a page that never finishes loading', () async {
     final web = _StalledWebView();
     final api = ChatGptTranslator.instance..attach(web);
@@ -67,7 +118,7 @@ void main() {
     expect(reader.running, isTrue);
     final shared = api.translateChapter('a', ['paragraph a']);
     expect(api.pending, hasLength(3));
-    api.pending[2].complete('correct');
+    api.pending[2].complete('{"id":"1","t":"correct"}');
     await again;
     expect(await shared, ['correct']);
     expect(reader.state.translated, ['correct']);
@@ -103,7 +154,7 @@ void main() {
         while (api.pending.length <= i) {
           await Future<void>.delayed(const Duration(milliseconds: 1));
         }
-        api.pending[i].complete('translated ${c.url}');
+        api.pending[i].complete('{"id":"1","t":"translated ${c.url}"}');
         await job;
       },
     );
