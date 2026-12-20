@@ -100,10 +100,15 @@ GoRouter createRouter() => GoRouter(
       path: '/read',
       builder: (context, state) {
         final q = state.uri.queryParameters;
+        final preferences = context.read<ReaderSettingsCubit>();
+        String translationId() => preferences.state.translateEngine == TranslateEngine.mirai
+            ? 'mirai-${MiraiTranslator.current.model}'
+            : preferences.state.translateEngine.name;
         return MultiBlocProvider(
           providers: [
             BlocProvider(
               create: (context) => ReaderCubit(
+                translationId: translationId,
                 chapterUrl: q['url']!,
                 bookUrl: q['book'],
                 bookTitle: q['title'],
@@ -123,9 +128,7 @@ GoRouter createRouter() => GoRouter(
                     TranslateEngine.mirai => MiraiTranslator.current,
                     TranslateEngine.chatgpt => gpt,
                   },
-                  cacheId: () => settings.state.translateEngine == TranslateEngine.mirai
-                      ? 'mirai-${MiraiTranslator.current.model}'
-                      : settings.state.translateEngine.name,
+                  cacheId: translationId,
                   enabled: settings.state.translate,
                 );
               },

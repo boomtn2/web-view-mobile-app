@@ -5,11 +5,13 @@ import '../../library/domain/library_repository.dart';
 import '../../source/domain/book.dart';
 import '../../source/domain/novel_source.dart';
 import '../../source/domain/plugin_repository.dart';
+import '../../translate/data/saved_translation.dart';
 
 class ReaderState {
   const ReaderState({
     required this.url,
     this.chapter,
+    this.saved,
     this.loading = false,
     this.error,
     this.bookUrl,
@@ -22,6 +24,7 @@ class ReaderState {
   /// Chương đang mở (hoặc đang tải).
   final String url;
   final ChapterContent? chapter;
+  final SavedTranslation? saved;
   final bool loading;
   final Object? error;
   final String? bookUrl;
@@ -35,6 +38,7 @@ class ReaderState {
   ReaderState copyWith({
     String? url,
     ChapterContent? chapter,
+    SavedTranslation? saved,
     bool? loading,
     Object? error,
     String? bookUrl,
@@ -45,6 +49,7 @@ class ReaderState {
   }) => ReaderState(
     url: url ?? this.url,
     chapter: chapter ?? this.chapter,
+    saved: chapter == null ? this.saved : saved,
     loading: loading ?? this.loading,
     error: error,
     bookUrl: bookUrl ?? this.bookUrl,
@@ -65,11 +70,13 @@ class ReaderCubit extends Cubit<ReaderState> {
     required this._chapters,
     required this._library,
     required this._plugins,
+    this.translationId,
   }) : super(ReaderState(url: chapterUrl, bookUrl: bookUrl, bookTitle: bookTitle ?? ''));
 
   final ChapterRepository _chapters;
   final LibraryRepository _library;
   final PluginRepository _plugins;
+  final String Function()? translationId;
 
   NovelSource get source => _plugins.sourceForUrl(state.url);
 
@@ -96,12 +103,21 @@ class ReaderCubit extends Cubit<ReaderState> {
     try {
       final chapter = await _chapters.get(url, refresh: refresh);
       if (isClosed || generation != _generation) return;
+      final saved = translationId == null
+          ? null
+          : await SavedTranslation.lookup(
+              chapter,
+              language: language,
+              legacyId: translationId!(),
+            );
+      if (isClosed || generation != _generation) return;
       _displayedUrl = url;
       final bookUrl = state.bookUrl ?? chapter.bookUrl ?? _bookOfChapter(url);
       final bookTitle = state.bookTitle.isEmpty ? chapter.bookTitle : state.bookTitle;
       emit(
         state.copyWith(
           chapter: chapter,
+          saved: saved,
           loading: false,
           bookUrl: bookUrl,
           bookTitle: bookTitle,

@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../l10n/l10n.dart';
 import '../../library/domain/chapter_repository.dart';
 import '../../source/domain/book.dart';
+import '../../translate/data/saved_translation.dart';
 import '../../translate/data/translator.dart';
 import '../data/listen_store.dart';
 import '../data/tts_engine.dart';
@@ -527,6 +528,9 @@ class TtsPlayer extends Cubit<TtsState> {
     if (stale()) return _Prepared(chapter, chapter.paragraphs, false, null);
     _chapters.prefetch(chapter.nextUrl);
     if (!translated) return _Prepared(chapter, chapter.paragraphs, false, null);
+    final saved = await SavedTranslation.lookup(chapter);
+    if (stale()) return _Prepared(chapter, chapter.paragraphs, false, null);
+    if (saved?.text case final List<String> lines) return _Prepared(chapter, lines, true, null);
     final t = _translators();
     final cached = t.translator.cached(url);
     if (cached != null && cached.isNotEmpty) return _Prepared(chapter, cached, true, null);
@@ -540,7 +544,14 @@ class TtsPlayer extends Cubit<TtsState> {
         language: _sourceLanguage,
         isCancelled: stale,
       );
-      if (out.isNotEmpty) return _Prepared(chapter, out, true, null);
+      if (out.isNotEmpty && !stale()) {
+        try {
+          await SavedTranslation.save(chapter, out);
+        } catch (e) {
+          debugPrint('Saving speech translation: $e');
+        }
+        return _Prepared(chapter, out, true, null);
+      }
     } catch (e) {
       return _Prepared(chapter, chapter.paragraphs, false, tr.ttsTranslateFailed(e));
     }

@@ -1,11 +1,9 @@
-import 'dart:io';
-
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../../core/storage/app_storage.dart';
 import '../../../l10n/l10n.dart';
 import '../../source/domain/book.dart';
 import '../data/mirai_activity.dart';
+import '../data/saved_translation.dart';
 import '../data/translator.dart';
 
 class TranslateState {
@@ -86,6 +84,13 @@ class TranslateCubit extends Cubit<TranslateState> {
     return super.close();
   }
 
+  void openSaved(List<String>? saved, {required bool enabled}) {
+    mirai.reset();
+    _running = false;
+    _gen++;
+    emit(TranslateState(enabled: enabled, translated: saved));
+  }
+
   void setEnabled(bool on) {
     mirai.reset();
     _running = false;
@@ -121,7 +126,7 @@ class TranslateCubit extends Cubit<TranslateState> {
     _running = true;
     final translator = _translator();
     if (force) translator.forget(chapter.url);
-    final cached = translator.cached(chapter.url);
+    final cached = cacheId == null ? translator.cached(chapter.url) : null;
     emit(state.copyWith(clearResult: true, translated: cached, showOriginal: false));
     if (cached != null) {
       _running = false;
@@ -132,20 +137,15 @@ class TranslateCubit extends Cubit<TranslateState> {
     var lastEmit = DateTime.fromMillisecondsSinceEpoch(0);
     try {
       final id = cacheId?.call();
-      final key = id == null
-          ? null
-          : urlKey(
-              [id, language, chapter.url, TranslatePrompts.forLanguage(language), ...chapter.paragraphs].join('\u0000'),
-            );
-      final file = key == null ? null : await _translationFile(key);
-      if (stale()) return;
-      if (file != null && !force) {
-        final saved = await AppStorage.readJson(file);
+      if (id != null && !force) {
+        final saved = await SavedTranslation.lookup(chapter, language: language, legacyId: id);
         if (stale()) return;
-        if (saved is List && saved.isNotEmpty && saved.every((v) => v is String)) {
-          emit(state.copyWith(translated: saved.cast<String>()));
+        if (saved?.text != null) {
+          emit(state.copyWith(translated: saved!.text));
           return;
         }
+        // A URL-only memory entry may belong to an earlier revision of the source.
+        if (translator.cached(chapter.url) != null) translator.forget(chapter.url);
       }
       final result = await mirai.track(
         () => translator.translateChapter(
@@ -165,7 +165,7 @@ class TranslateCubit extends Cubit<TranslateState> {
       );
       if (stale()) return;
       if (result.isEmpty) throw TranslateException(tr.translateFailed);
-      if (file != null) await AppStorage.writeJson(file, result);
+      if (id != null) await SavedTranslation.save(chapter, result);
       if (!stale()) emit(state.copyWith(translated: result));
     } catch (e) {
       if (!stale()) emit(state.copyWith(error: e));
@@ -174,6 +174,3 @@ class TranslateCubit extends Cubit<TranslateState> {
     }
   }
 }
-
-Future<File> _translationFile(String key) async =>
-    File(AppStorage.join((await AppStorage.dir('translations')).path, '$key.json'));

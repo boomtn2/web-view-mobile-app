@@ -103,6 +103,20 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
 
   ComicTranslateCubit fork() => ComicTranslateCubit(_translator, api: api, enabled: true);
 
+  void openSaved(ComicArchive? archive, {required bool enabled}) {
+    _invalidate();
+    _language = archive?.language;
+    emit(
+      ComicTranslateState(
+        enabled: enabled,
+        chapterUrl: archive?.chapter.url,
+        pages: archive?.pages ?? const {},
+        scanned: archive?.pages.length ?? 0,
+        total: archive?.chapter.images.length ?? 0,
+      ),
+    );
+  }
+
   @override
   Future<void> close() {
     _invalidate();

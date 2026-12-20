@@ -143,9 +143,11 @@ class _ReaderPageState extends State<ReaderPage> {
   void _onChapterLoaded(ReaderState s) {
     if (_exiting) return;
     _fraction = s.startFraction;
-    _translate.reset();
-    _comic.reset();
-    if (_translate.state.enabled) _startTranslation(s.chapter!);
+    final automatic = _settings.state.translate;
+    final enabled = automatic || s.saved != null;
+    _translate.openSaved(s.saved?.text, enabled: enabled);
+    _comic.openSaved(s.saved?.comic, enabled: enabled);
+    if (automatic && s.saved?.complete != true) _startTranslation(s.chapter!);
   }
 
   void _cancelTranslation() {

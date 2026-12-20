@@ -8,6 +8,7 @@ import '../../../core/storage/disk_cache.dart';
 import '../../../core/widgets/cached_image.dart';
 import '../../source/domain/book.dart';
 import '../../source/domain/plugin_repository.dart';
+import '../../translate/data/saved_translation.dart';
 import '../domain/chapter_repository.dart';
 
 /// Thứ tự tìm chương: bộ nhớ (vài chương gần nhất) → bản đã tải về
@@ -86,23 +87,26 @@ class ChapterRepositoryImpl implements ChapterRepository {
   /// Dùng cho trình tải về: chương vừa đọc / còn trong đệm 1 ngày thì không
   /// tải lại từ web.
   @override
-  Future<ChapterContent> fetchRemote(String url) {
-    final m = _memory[url];
-    return m != null ? Future.value(m) : _fetchCached(url, false);
-  }
+  Future<ChapterContent> fetchRemote(String url) async => _memory[url] ?? await _fetchCached(url, false);
 
   Future<ChapterContent> _fetchRaw(String url) => _plugins.sourceForUrl(url).fetchChapter(url);
 
   static String _cacheKey(String url) => DiskCache.encodeKey(['chapter', url]);
 
   /// Tải từ web qua bộ nhớ đệm 1 ngày ([refresh]: bỏ qua đệm, lưu bản mới).
-  Future<ChapterContent> _fetchCached(String url, bool refresh) => DiskCache.data.getOrLoad(
-    _cacheKey(url),
-    refresh: refresh,
-    load: () => _fetchRaw(url),
-    decode: ChapterContent.fromJson,
-    encode: (c) => c.toJson(),
-  );
+  Future<ChapterContent> _fetchCached(String url, bool refresh) async {
+    if (!refresh) {
+      final saved = await SavedTranslation.original(url);
+      if (saved != null) return saved;
+    }
+    return DiskCache.data.getOrLoad(
+      _cacheKey(url),
+      refresh: refresh,
+      load: () => _fetchRaw(url),
+      decode: ChapterContent.fromJson,
+      encode: (c) => c.toJson(),
+    );
+  }
 
   Future<ChapterContent> _load(String url, bool refresh) async {
     final off = refresh ? null : await _readOffline(url);
