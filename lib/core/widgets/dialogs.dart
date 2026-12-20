@@ -32,27 +32,27 @@ Future<String?> askText(
   String initial = '',
   int maxLines = 1,
 }) async {
-  final ctrl = TextEditingController(text: initial);
+  var value = initial;
   final result = await showDialog<String>(
     context: context,
     builder: (c) => AlertDialog(
       title: Text(title),
-      content: TextField(
-        controller: ctrl,
+      content: TextFormField(
+        initialValue: initial,
+        onChanged: (text) => value = text,
         autofocus: true,
         maxLines: maxLines,
         minLines: maxLines > 1 ? 4 : 1,
         keyboardType: maxLines == 1 ? TextInputType.url : TextInputType.multiline,
         decoration: InputDecoration(hintText: hint, border: maxLines > 1 ? const OutlineInputBorder() : null),
-        onSubmitted: maxLines == 1 ? (v) => Navigator.pop(c, v) : null,
+        onFieldSubmitted: maxLines == 1 ? (v) => Navigator.pop(c, v) : null,
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(c), child: Text(context.l10n.cancel)),
-        FilledButton(onPressed: () => Navigator.pop(c, ctrl.text), child: Text(context.l10n.ok)),
+        FilledButton(onPressed: () => Navigator.pop(c, value), child: Text(context.l10n.ok)),
       ],
     ),
   );
-  ctrl.dispose();
   final v = result?.trim();
   return v == null || v.isEmpty ? null : v;
 }
