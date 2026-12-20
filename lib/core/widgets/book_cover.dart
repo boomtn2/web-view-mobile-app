@@ -21,7 +21,6 @@ class BookCover extends StatelessWidget {
     // Giải mã đúng cỡ hiển thị: ảnh bìa gốc thường lớn hơn nhiều.
     final dpr = MediaQuery.devicePixelRatioOf(context);
     final cacheWidth = width.isFinite ? (width * dpr).ceil().clamp(1, 1024) : null;
-    final cacheHeight = height.isFinite ? (height * dpr).ceil().clamp(1, 1536) : null;
     final image = u == null
         ? placeholder
         : Image(
@@ -31,7 +30,6 @@ class BookCover extends StatelessWidget {
               // Lưu về máy: mỗi ảnh chỉ tải từ server một lần.
               CachedNetworkImage(
                 u,
-                coverSize: cacheWidth != null && cacheHeight != null ? (cacheWidth, cacheHeight) : null,
                 // Nhiều trang chặn ảnh nếu thiếu Referer.
                 headers: uri == null ? null : {'Referer': '${uri.scheme}://${uri.host}/'},
               ),

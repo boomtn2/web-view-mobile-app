@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:webview/core/widgets/cached_image.dart';
@@ -9,10 +10,10 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test('Cover thumbnails never replace the full-size comic image', () {
     const original = CachedNetworkImage('https://example.org/a');
-    const small = CachedNetworkImage('https://example.org/a', coverSize: (120, 168));
-    const large = CachedNetworkImage('https://example.org/a', coverSize: (300, 420));
+    final small = ResizeImage.resizeIfNeeded(120, null, original);
+    final large = ResizeImage.resizeIfNeeded(300, null, original);
     expect({original, small, large}, hasLength(3));
-    expect(small, const CachedNetworkImage('https://example.org/a', coverSize: (120, 168)));
+    expect(small, ResizeImage.resizeIfNeeded(120, null, original));
   });
   for (final mode in ['light', 'dark']) {
     test('Paper assets match the nine-slice bounds ($mode)', () async {
