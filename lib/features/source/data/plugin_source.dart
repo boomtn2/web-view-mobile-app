@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
@@ -16,6 +18,7 @@ class PluginSource extends NovelSource {
 
   final LoadedPlugin plugin;
   final WebViewEngine _engine;
+  final _chapterGap = ChapterGap();
 
   PluginManifest get _m => plugin.manifest;
 
@@ -203,6 +206,17 @@ class PluginSource extends NovelSource {
   /// không có `nextPageSameChapter`), trang đó thực ra là chương sau.
   @override
   Future<ChapterContent> fetchChapter(String chapterUrl) => _engine.serial(() async {
+    // Tải trước, đọc và tải hàng loạt đều đi qua hàng đợi WebView này.
+    final delay = _chapterGap.remaining;
+    if (delay > Duration.zero) await Future<void>.delayed(delay);
+    try {
+      return await _readChapter(chapterUrl);
+    } finally {
+      _chapterGap.restart();
+    }
+  });
+
+  Future<ChapterContent> _readChapter(String chapterUrl) async {
     await _open(chapterUrl, force: true);
     final first = await _run(ScriptRole.chapter);
     final key = first['chapterKey'] as String?;
@@ -247,7 +261,28 @@ class PluginSource extends NovelSource {
       audioUrl: audioUrl,
       images: images,
     );
-  });
+  }
+}
+
+/// Tính từ lúc tải xong, kể cả khi lỗi. Thời gian lưu ảnh cũng được tính vào khoảng nghỉ.
+class ChapterGap {
+  ChapterGap({Random? random, Stopwatch? clock}) : _random = random ?? Random(), _clock = clock ?? Stopwatch();
+
+  final Random _random;
+  final Stopwatch _clock;
+  Duration _interval = Duration.zero;
+
+  Duration get remaining {
+    final left = _interval - _clock.elapsed;
+    return left.isNegative ? Duration.zero : left;
+  }
+
+  void restart() {
+    _interval = Duration(milliseconds: 1000 + _random.nextInt(1001));
+    _clock
+      ..reset()
+      ..start();
+  }
 }
 
 /// Link âm thanh tuyệt đối (script có thể trả đường dẫn tương đối).

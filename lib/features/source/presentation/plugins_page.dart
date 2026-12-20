@@ -1,9 +1,15 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/webview/webview_engine.dart';
 import '../../../core/widgets/dialogs.dart';
+import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/paper/paper.dart';
 import '../../../l10n/l10n.dart';
+import '../../reader/presentation/reader_settings_cubit.dart';
+import '../../translate/data/mirai_translator.dart';
+import '../../translate/data/translator.dart';
+import '../data/ai_source_scanner.dart';
 import '../domain/plugin.dart';
 import '../domain/plugin_repository.dart';
 import 'plugins_cubit.dart';
@@ -33,6 +39,15 @@ class _PluginsPageState extends State<PluginsPage> {
     } catch (e) {
       if (mounted) showToast(context, context.l10n.errorWithDetail(e));
     }
+  }
+
+  Future<void> _addAi() async {
+    final result = await showDialog<PluginManifest>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const _AiSourceDialog(),
+    );
+    if (mounted && result != null) showToast(context, context.l10n.installedPluginVersion(result.name, result.version));
   }
 
   Future<void> _addRepo() async {
@@ -75,14 +90,20 @@ class _PluginsPageState extends State<PluginsPage> {
         seal: '源',
         title: Text(context.l10n.managePlugins),
         actions: [
+          IconButton(tooltip: context.l10n.aiPlugin, icon: const Icon(Icons.auto_awesome), onPressed: _addAi),
           IconButton(
             tooltip: context.l10n.reloadRepos,
             icon: const Icon(Icons.refresh),
             onPressed: refreshing ? null : _cubit.refreshRepos,
           ),
           PopupMenuButton<String>(
-            onSelected: (v) => v == 'repo' ? _addRepo() : _installFromUrl(),
+            onSelected: (v) => v == 'ai'
+                ? _addAi()
+                : v == 'repo'
+                ? _addRepo()
+                : _installFromUrl(),
             itemBuilder: (_) => [
+              PopupMenuItem(value: 'ai', child: Text(context.l10n.aiPlugin)),
               PopupMenuItem(value: 'repo', child: Text(context.l10n.addRepo)),
               PopupMenuItem(value: 'url', child: Text(context.l10n.installFromPluginJson)),
             ],
@@ -93,6 +114,125 @@ class _PluginsPageState extends State<PluginsPage> {
             : null,
       ),
       body: _PluginList(onInstall: _install, onUninstall: _uninstall),
+    );
+  }
+}
+
+class _AiSourceDialog extends StatefulWidget {
+  const _AiSourceDialog();
+  @override
+  State<_AiSourceDialog> createState() => _AiSourceDialogState();
+}
+
+class _AiSourceDialogState extends State<_AiSourceDialog> {
+  final url = TextEditingController();
+  late TranslateEngine engine;
+  int step = 0;
+  String? error;
+  String? loginUrl;
+  bool cancelled = false;
+  @override
+  void initState() {
+    super.initState();
+    final selected = context.read<ReaderSettingsCubit>().state.translateEngine;
+    engine = selected == TranslateEngine.chatgpt ? TranslateEngine.mirai : selected;
+  }
+
+  @override
+  void dispose() {
+    cancelled = true;
+    url.dispose();
+    super.dispose();
+  }
+
+  Future<void> start() async {
+    if (step != 0) return;
+    setState(() {
+      step = 1;
+      error = null;
+      loginUrl = null;
+    });
+    AiSourceScanner? scanner;
+    try {
+      scanner = AiSourceScanner(context.read<WebViewEngine>(), engine.api, context.read<PluginRepository>());
+      final result = await scanner.install(url.text, (n) => setState(() => step = n), () => cancelled || !mounted);
+      if (mounted && !cancelled) Navigator.pop(context, result);
+    } catch (e) {
+      if (mounted && !cancelled) {
+        setState(() {
+          error = context.l10n.errorWithDetail(e);
+          loginUrl = scanner?.loginUrl;
+          step = 0;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final busy = step > 0;
+    return PopScope<PluginManifest>(
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) cancelled = true;
+      },
+      child: AlertDialog(
+        scrollable: true,
+        title: Text(l.aiPlugin),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l.aiPluginHint),
+            TextField(
+              controller: url,
+              onChanged: (_) {
+                if (loginUrl != null) setState(() => loginUrl = null);
+              },
+              enabled: !busy,
+              keyboardType: TextInputType.url,
+              autocorrect: false,
+              decoration: const InputDecoration(hintText: 'https://…'),
+            ),
+            DropdownButton<TranslateEngine>(
+              value: engine,
+              isExpanded: true,
+              items: [
+                for (final e in [TranslateEngine.mirai, TranslateEngine.codex])
+                  DropdownMenuItem(value: e, child: Text(e.label)),
+              ],
+              onChanged: busy ? null : (e) => setState(() => engine = e!),
+            ),
+            if (busy) ...[
+              const LinearProgressIndicator(),
+              Text('$step/3  ${[l.aiPluginList, l.aiPluginDetail, l.aiPluginChapter][step - 1]}'),
+            ],
+            if (error != null) Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            if (loginUrl case final String login)
+              TextButton.icon(
+                icon: const Icon(Icons.login),
+                label: Text(l.signIn),
+                onPressed: () async {
+                  final web = context.read<WebViewEngine>();
+                  if (await openBrowser(context, url: login, title: Uri.parse(login).host) && mounted && !cancelled) {
+                    web.invalidate();
+                    await start();
+                  }
+                },
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              cancelled = true;
+              Navigator.pop(context);
+            },
+            child: Text(l.cancel),
+          ),
+          FilledButton(onPressed: busy ? null : start, child: Text(l.aiPluginStart)),
+        ],
+      ),
     );
   }
 }
@@ -164,6 +304,21 @@ class _InstalledTile extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (m.loginUrl case final String login)
+              IconButton(
+                tooltip: context.l10n.signIn,
+                icon: const Icon(Icons.login),
+                onPressed: () async {
+                  final source = context.read<PluginRepository>().sourceForUrl(m.baseUrl);
+                  final web = context.read<WebViewEngine>();
+                  if (await openBrowser(context, url: login, title: m.name)) {
+                    web.invalidate();
+                    for (final url in source.categories.values) {
+                      source.invalidate(url);
+                    }
+                  }
+                },
+              ),
             if (canUpdate)
               IconButton(
                 tooltip: context.l10n.updateTo(latest.version),

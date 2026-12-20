@@ -78,12 +78,25 @@ class ReaderCubit extends Cubit<ReaderState> {
   /// Ngôn ngữ của chương đang mở (chọn yêu cầu dịch).
   String get language => source.languageOf(state.url);
 
-  Future<void> load({double progress = 0, bool refresh = false}) async {
-    final url = state.url;
-    emit(state.copyWith(loading: true));
+  int _generation = 0;
+  String? _displayedUrl;
+
+  void cancelLoad() {
+    if (isClosed || !state.loading) return;
+    _generation++;
+    emit(state.copyWith(url: _displayedUrl, loading: false));
+  }
+
+  Future<void> load({double progress = 0, bool refresh = false}) => _load(state.url, progress, refresh);
+
+  Future<void> _load(String url, double progress, bool refresh) async {
+    if (isClosed || state.loading) return;
+    final generation = ++_generation;
+    emit(state.copyWith(url: url, loading: true));
     try {
       final chapter = await _chapters.get(url, refresh: refresh);
-      if (isClosed || url != state.url) return;
+      if (isClosed || generation != _generation) return;
+      _displayedUrl = url;
       final bookUrl = state.bookUrl ?? chapter.bookUrl ?? _bookOfChapter(url);
       final bookTitle = state.bookTitle.isEmpty ? chapter.bookTitle : state.bookTitle;
       emit(
@@ -106,20 +119,18 @@ class ReaderCubit extends Cubit<ReaderState> {
       }
       _chapters.prefetch(chapter.nextUrl);
     } catch (e) {
-      if (!isClosed && url == state.url) emit(state.copyWith(loading: false, error: e));
+      if (!isClosed && generation == _generation) emit(state.copyWith(loading: false, error: e));
     }
   }
 
   /// Mở chương [url]. [fromEnd]: bắt đầu ở trang cuối (khi lật lùi qua chương trước).
   void goTo(String? url, {bool fromEnd = false}) {
-    if (url == null || (state.loading && url == state.url)) return;
-    emit(state.copyWith(url: url));
-    load(progress: fromEnd ? 1 : 0);
+    if (url != null) _load(url, fromEnd ? 1 : 0, false);
   }
 
   void reportProgress(double fraction) {
     final bookUrl = state.bookUrl;
-    if (bookUrl != null) _library.updateProgress(bookUrl, state.url, fraction);
+    if (bookUrl != null && _displayedUrl != null) _library.updateProgress(bookUrl, _displayedUrl!, fraction);
   }
 
   Future<void> loadToc() async {
@@ -147,6 +158,7 @@ class ReaderCubit extends Cubit<ReaderState> {
 
   @override
   Future<void> close() async {
+    _generation++;
     await _library.flush();
     return super.close();
   }

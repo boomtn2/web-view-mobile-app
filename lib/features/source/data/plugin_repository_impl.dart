@@ -9,6 +9,7 @@ import '../../../core/storage/app_storage.dart';
 import '../../../core/utils/background.dart';
 import '../../../core/webview/webview_engine.dart';
 import '../../../l10n/l10n.dart';
+import '../domain/ai_plugin.dart';
 import '../domain/novel_source.dart';
 import '../domain/plugin.dart';
 import '../domain/plugin_repository.dart';
@@ -164,6 +165,24 @@ class PluginRepositoryImpl implements PluginRepository {
     }
     files['install.json'] = jsonEncode({'from': pluginJsonUrl, 'at': DateTime.now().toIso8601String()});
 
+    return _writeFiles(manifest, files);
+  }
+
+  @override
+  Future<PluginManifest> installGenerated(AiPlugin plugin, String chapterUrl) async {
+    final files = plugin.bundle(chapterUrl);
+    final manifest = PluginManifest.fromJson(jsonDecode(files['plugin.json']!) as Map<String, dynamic>);
+    if (_sources.any((s) => s.ownsHost(plugin.home.host) || s.ownsHost(plugin.host)) ||
+        await Directory(_path(manifest.id)).exists()) {
+      throw FormatException(tr.aiPluginDuplicate);
+    }
+    await _writeFiles(manifest, files, replace: false);
+    await _reload();
+    _changes.add(null);
+    return manifest;
+  }
+
+  Future<PluginManifest> _writeFiles(PluginManifest manifest, Map<String, String> files, {bool replace = true}) async {
     final target = Directory(_path(manifest.id));
     final temp = Directory(_path('.tmp-${manifest.id}'));
     if (await temp.exists()) await temp.delete(recursive: true);
@@ -171,7 +190,10 @@ class PluginRepositoryImpl implements PluginRepository {
     for (final e in files.entries) {
       await File(AppStorage.join(temp.path, e.key)).writeAsString(e.value);
     }
-    if (await target.exists()) await target.delete(recursive: true);
+    if (await target.exists()) {
+      if (!replace) throw FormatException(tr.aiPluginDuplicate);
+      await target.delete(recursive: true);
+    }
     await temp.rename(target.path);
     return manifest;
   }

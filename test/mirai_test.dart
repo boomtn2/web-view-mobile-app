@@ -6,6 +6,21 @@ import 'package:webview/features/translate/data/mirai_translator.dart';
 import 'package:webview/features/translate/data/translator.dart';
 
 void main() {
+  test('Only SOL comic text batches opt out of streaming', () {
+    final client = MiraiTranslator('fake', 'gpt-5.6-sol');
+    final comic = <String, Object?>{'mode': 'comic', 'text': 'hello'};
+    expect(client.payload(comic)['stream'], false);
+    expect(client.payload(comic).containsKey('stream_options'), false);
+    expect(
+      client.payload({
+        ...comic,
+        'images': ['image'],
+      })['stream'],
+      true,
+    );
+    expect(client.payload({'text': 'hello'})['stream'], true);
+    expect(MiraiTranslator('fake', 'other').payload(comic)['stream'], true);
+  });
   test('Settings keep Mirai selection without putting a key in reader settings', () {
     const settings = ReaderSettings(translateEngine: TranslateEngine.mirai);
     expect(ReaderSettings.fromJson(settings.toJson()).translateEngine, TranslateEngine.mirai);

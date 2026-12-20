@@ -16,7 +16,7 @@ import 'reader_style.dart';
 typedef ReaderPagePosition = ({int page, int count});
 
 /// Các mục trong menu "thêm" của trình đọc.
-enum ReaderMenuAction { review, reload, web, book, prompt, engine, codex, panel }
+enum ReaderMenuAction { review, rescan, reload, web, book, prompt, engine, codex, panel }
 
 /// Menu trình đọc (thanh trên + thanh dưới) phủ lên trang.
 ///
@@ -129,6 +129,12 @@ class _TopMenu extends StatelessWidget {
                   onSelected: onAction,
                   itemBuilder: (_) => [
                     PopupMenuItem(value: ReaderMenuAction.review, child: Text(context.l10n.chapterReview)),
+                    if (translating && (context.read<ReaderCubit>().state.chapter?.isComic ?? false))
+                      PopupMenuItem(
+                        value: ReaderMenuAction.rescan,
+                        enabled: !context.read<ComicTranslateCubit>().state.running,
+                        child: Text(context.l10n.comicRescan),
+                      ),
                     PopupMenuItem(value: ReaderMenuAction.reload, child: Text(context.l10n.reloadChapter)),
                     PopupMenuItem(value: ReaderMenuAction.web, child: Text(context.l10n.openWebsite)),
                     if (hasBook) PopupMenuItem(value: ReaderMenuAction.book, child: Text(context.l10n.bookInfo)),
@@ -248,7 +254,7 @@ class _ComicTranslateSwitch extends StatelessWidget {
             ),
           ),
           IconButton(
-            tooltip: l10n.retranslate,
+            tooltip: l10n.comicRetranslate,
             icon: const Icon(Icons.refresh),
             onPressed: busy
                 ? null
@@ -309,6 +315,7 @@ class _BottomMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final reader = context.read<ReaderCubit>();
     final settings = context.read<ReaderSettingsCubit>();
+    final loading = context.select((ReaderCubit c) => c.state.loading);
     final (prevUrl, nextUrl, hasBook) = context.select(
       (ReaderCubit c) => (c.state.chapter?.prevUrl, c.state.chapter?.nextUrl, c.state.bookUrl != null),
     );
@@ -329,7 +336,7 @@ class _BottomMenu extends StatelessWidget {
                   PaperIconButton(
                     tooltip: context.l10n.previousChapter,
                     icon: Icons.skip_previous,
-                    onPressed: prevUrl == null ? null : () => reader.goTo(prevUrl),
+                    onPressed: loading || prevUrl == null ? null : () => reader.goTo(prevUrl),
                   ),
                   Expanded(
                     child: _ProgressSlider(mode: mode, position: position, fraction: fraction, onSeek: onSeek),
@@ -338,7 +345,7 @@ class _BottomMenu extends StatelessWidget {
                     tooltip: context.l10n.nextChapter,
                     seed: 9,
                     icon: Icons.skip_next,
-                    onPressed: nextUrl == null ? null : () => reader.goTo(nextUrl),
+                    onPressed: loading || nextUrl == null ? null : () => reader.goTo(nextUrl),
                   ),
                 ],
               ),

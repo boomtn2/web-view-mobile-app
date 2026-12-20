@@ -13,10 +13,11 @@ import '../../source/domain/novel_source.dart';
 import '../../source/presentation/plugins_cubit.dart';
 import '../domain/library_book.dart';
 import 'book_navigation.dart';
+import 'download_cubit.dart';
 import 'library_cubit.dart';
 
 /// Đầu màn hình chính: thẻ "Đọc tiếp" truyện đọc gần nhất (nếu có), rồi một hàng
-/// năm chức năng: tìm truyện, lọc truyện, mở link, nhập ebook, nguồn truyện.
+/// năm chức năng: tìm truyện, lọc truyện, mở link, nhập ebook, tải về.
 class QuickMenu extends StatelessWidget {
   const QuickMenu({super.key});
 
@@ -131,6 +132,7 @@ class QuickActions extends StatelessWidget {
         ? source
         : sources.where((s) => s.searchFilters != null).firstOrNull;
 
+    final downloading = context.select((DownloadCubit c) => c.state.hasActive);
     final items = [
       _QuickItem(
         icon: Icons.search,
@@ -157,10 +159,10 @@ class QuickActions extends StatelessWidget {
         onTap: () => importEbook(context),
       ),
       _QuickItem(
-        icon: Icons.extension_outlined,
-        label: l10n.quickSources,
-        hint: l10n.quickSourcesCount(sources.length),
-        onTap: () => context.push(Routes.plugins),
+        icon: Icons.download_outlined,
+        label: l10n.navDownloads,
+        active: downloading,
+        onTap: () => context.push(Routes.downloads),
       ),
     ];
     return Row(
@@ -171,8 +173,9 @@ class QuickActions extends StatelessWidget {
 }
 
 class _QuickItem extends StatelessWidget {
-  const _QuickItem({required this.icon, required this.label, this.hint, this.onTap});
+  const _QuickItem({required this.icon, required this.label, this.hint, this.onTap, this.active = false});
 
+  final bool active;
   final IconData icon;
   final String label;
 
@@ -202,7 +205,10 @@ class _QuickItem extends StatelessWidget {
                   seed: icon.codePoint & 0xff,
                   padding: const EdgeInsets.all(12),
                   onTap: onTap,
-                  child: Icon(icon, size: 24, color: context.paper.cinnabar),
+                  child: Badge(
+                    isLabelVisible: active,
+                    child: Icon(icon, size: 24, color: context.paper.cinnabar),
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Text(

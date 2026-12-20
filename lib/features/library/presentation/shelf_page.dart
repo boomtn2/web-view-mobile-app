@@ -2,8 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/locale_cubit.dart';
-import '../../../app/theme_mode_cubit.dart';
 import '../../../core/widgets/book_cover.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/empty_view.dart';
@@ -11,7 +9,6 @@ import '../../../core/widgets/paper/paper.dart';
 import '../../../l10n/l10n.dart';
 import '../../ebook/data/local_book_source.dart';
 import '../../ebook/presentation/add_book.dart';
-import '../../translate/presentation/engine_picker.dart';
 import '../domain/library_book.dart';
 import 'book_navigation.dart';
 import 'download_cubit.dart';
@@ -35,21 +32,6 @@ class ShelfPage extends StatelessWidget {
             tooltip: context.l10n.addBook,
             icon: const Icon(Icons.add),
             onPressed: () => showAddBookSheet(context),
-          ),
-          IconButton(
-            tooltip: context.l10n.translateEngine,
-            icon: const Icon(Icons.auto_awesome_outlined),
-            onPressed: () => showEnginePicker(context),
-          ),
-          IconButton(
-            tooltip: context.l10n.themeMode,
-            icon: Icon(themeModeIcon(context.watch<ThemeModeCubit>().state)),
-            onPressed: () => showThemeModePicker(context),
-          ),
-          IconButton(
-            tooltip: context.l10n.language,
-            icon: const Icon(Icons.translate),
-            onPressed: () => showLanguagePicker(context),
           ),
         ],
       ),

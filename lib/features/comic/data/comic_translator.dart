@@ -64,6 +64,13 @@ class ComicTranslator {
     required int page,
     Map<String, String>? headers,
   }) async {
+    final chapter = headers?['Referer'];
+    if (chapter != null) {
+      final local = await ComicFiles(chapter).image(url);
+      if (await local.exists()) {
+        return _ocr.recognize(url, await local.readAsBytes(), language: language, page: page, localPath: local.path);
+      }
+    }
     final bytes = await _download(url, headers);
     return _ocr.recognize(url, bytes, language: language, page: page);
   }

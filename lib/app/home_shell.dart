@@ -10,7 +10,7 @@ import '../features/tts/presentation/tts_widgets.dart';
 import '../l10n/l10n.dart';
 import 'routes.dart';
 
-/// Khung chính với thanh điều hướng giấy: Tủ sách · Lịch sử · Tải về · Khám phá.
+/// Khung chính với thanh điều hướng giấy: Tủ sách · Lịch sử · Khám phá · Cài đặt.
 class HomeShell extends StatelessWidget {
   const HomeShell({super.key, required this.shell});
 
@@ -62,15 +62,11 @@ class _NavBar extends StatelessWidget {
           icon: Icons.collections_bookmark_outlined,
           selectedIcon: Icons.collections_bookmark,
           label: context.l10n.navShelf,
-        ),
-        PaperNavItem(icon: Icons.history, label: context.l10n.navHistory),
-        PaperNavItem(
-          icon: Icons.download_outlined,
-          selectedIcon: Icons.download,
-          label: context.l10n.navDownloads,
           badge: downloading,
         ),
+        PaperNavItem(icon: Icons.history, label: context.l10n.navHistory),
         PaperNavItem(icon: Icons.explore_outlined, selectedIcon: Icons.explore, label: context.l10n.navExplore),
+        PaperNavItem(icon: Icons.settings_outlined, selectedIcon: Icons.settings, label: context.l10n.settings),
       ],
     );
   }

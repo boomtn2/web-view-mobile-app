@@ -128,7 +128,7 @@ class _ReaderPageState extends State<ReaderPage> {
 
   /// Dịch chương đang mở: truyện chữ qua [TranslateCubit], truyện tranh qua
   /// [ComicTranslateCubit] (cần model hỗ trợ ảnh).
-  void _startTranslation(ChapterContent chapter) {
+  void _startTranslation(ChapterContent chapter, {bool rescan = false}) {
     if (!chapter.isComic) {
       _translate.translate(chapter, _reader.language);
       return;
@@ -137,7 +137,13 @@ class _ReaderPageState extends State<ReaderPage> {
       showToast(context, context.l10n.comicNeedsCodex);
       return;
     }
-    _comic.translate(chapter, _reader.language, book: _reader.state.bookUrl, mode: _settings.state.comicTranslateMode);
+    _comic.translate(
+      chapter,
+      _reader.language,
+      rescan: rescan,
+      book: _reader.state.bookUrl,
+      mode: _settings.state.comicTranslateMode,
+    );
   }
 
   void _onProgress(double f) {
@@ -234,6 +240,9 @@ class _ReaderPageState extends State<ReaderPage> {
           language: _reader.language,
         );
         Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+      case ReaderMenuAction.rescan:
+        final chapter = reader.chapter;
+        if (chapter != null && chapter.isComic && !_comic.state.running) _startTranslation(chapter, rescan: true);
       case ReaderMenuAction.reload:
         _reader.load(progress: _fraction, refresh: true);
       case ReaderMenuAction.web:
@@ -451,7 +460,6 @@ class _ReaderPageState extends State<ReaderPage> {
                       child: Builder(builder: _buildContent),
                     ),
                     const ReaderDimOverlay(),
-                    const ReaderLoadingBar(),
                     ReaderTranslateStatus(onCodexSettings: _openApiSettings, onTurnOff: () => _setTranslate(false)),
                     ComicTranslateStatus(onRetry: _retranslateCurrent, onTurnOff: () => _setTranslate(false)),
                     ValueListenableBuilder<bool>(
@@ -473,6 +481,7 @@ class _ReaderPageState extends State<ReaderPage> {
                             )
                           : const SizedBox.shrink(),
                     ),
+                    const ReaderLoadingOverlay(),
                   ],
                 ),
               ),
@@ -512,7 +521,7 @@ class _ReaderPageState extends State<ReaderPage> {
       );
     }
     if (chapter == null) {
-      return Center(child: CircularProgressIndicator(color: settings.theme.secondaryText));
+      return const SizedBox.shrink();
     }
     if (chapter.isComic) return _buildComic(context, settings, chapter);
     return _buildReader(

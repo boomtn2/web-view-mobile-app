@@ -1,3 +1,4 @@
+import 'ai_plugin.dart';
 import 'novel_source.dart';
 import 'plugin.dart';
 
@@ -26,5 +27,6 @@ abstract class PluginRepository {
 
   /// Tải plugin.json ở [pluginJsonUrl] cùng các script rồi cài (ghi đè bản cũ).
   Future<PluginManifest> install(String pluginJsonUrl);
+  Future<PluginManifest> installGenerated(AiPlugin plugin, String chapterUrl);
   Future<void> uninstall(String id);
 }

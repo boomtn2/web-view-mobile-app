@@ -34,6 +34,7 @@ import '../features/translate/presentation/translate_cubit.dart';
 import '../l10n/l10n.dart';
 import 'home_shell.dart';
 import 'routes.dart';
+import 'settings_page.dart';
 
 GoRouter createRouter() => GoRouter(
   initialLocation: Routes.shelf,
@@ -47,9 +48,6 @@ GoRouter createRouter() => GoRouter(
         ),
         StatefulShellBranch(
           routes: [GoRoute(path: Routes.history, builder: (_, _) => const HistoryPage())],
-        ),
-        StatefulShellBranch(
-          routes: [GoRoute(path: Routes.downloads, builder: (_, _) => const DownloadsPage())],
         ),
         StatefulShellBranch(
           routes: [
@@ -75,8 +73,12 @@ GoRouter createRouter() => GoRouter(
             ),
           ],
         ),
+        StatefulShellBranch(
+          routes: [GoRoute(path: Routes.settings, builder: (_, _) => const SettingsPage())],
+        ),
       ],
     ),
+    GoRoute(path: Routes.downloads, builder: (_, _) => const DownloadsPage()),
 
     // Các màn hình dưới đây phủ lên cả thanh điều hướng.
     GoRoute(

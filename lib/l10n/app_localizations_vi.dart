@@ -153,6 +153,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get comicTranslateMode500 => 'Gom tối đa 500 ký tự';
 
   @override
+  String get comicRescan => 'Quét OCR lại và dịch';
+
+  @override
+  String get comicRetranslate => 'Dịch lại từ chữ đã lưu';
+
+  @override
   String get comicTranslateModeCurrent => 'Tự động (tối ưu cho Mirai)';
 
   @override
@@ -249,6 +255,18 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get settings => 'Cài đặt';
+
+  @override
+  String get settingsGeneral => 'Chung';
+
+  @override
+  String get settingsReading => 'Đọc và nghe';
+
+  @override
+  String get settingsTranslation => 'Dịch và AI';
+
+  @override
+  String get settingsComicTranslation => 'Cách dịch truyện tranh';
 
   @override
   String get install => 'Cài';
@@ -632,6 +650,31 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get noSources => 'Chưa có nguồn truyện nào. Cài plugin để đọc truyện từ các trang web.';
+
+  @override
+  String get aiPlugin => 'Thêm nguồn bằng AI';
+
+  @override
+  String get aiPluginHint =>
+      'Nhập trang chủ hoặc trang danh sách truyện. Ứng dụng gửi cấu trúc trang cho AI và tự cài plugin nếu đọc thử thành công.';
+
+  @override
+  String get aiPluginStart => 'Quét và cài';
+
+  @override
+  String get aiPluginList => 'Đang tìm truyện';
+
+  @override
+  String get aiPluginDetail => 'Đang đọc mục lục';
+
+  @override
+  String get aiPluginChapter => 'Đang kiểm tra nội dung chương';
+
+  @override
+  String get aiPluginDuplicate => 'Trang này đã có nguồn truyện.';
+
+  @override
+  String get aiPluginFailed => 'Không tìm thấy truyện hoặc mục lục. Hãy thử URL danh sách khác.';
 
   @override
   String get managePlugins => 'Quản lý plugin';

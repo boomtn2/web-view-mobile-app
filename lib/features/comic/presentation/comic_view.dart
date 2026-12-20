@@ -465,7 +465,9 @@ class ComicTranslateStatus extends StatelessWidget {
     } else {
       pill = ReaderPill(
         icon: const SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2)),
-        text: s.scanned < s.total
+        text: s.retranslated != null
+            ? l10n.comicTranslating(s.retranslated!, s.bubbleCount)
+            : s.scanned < s.total
             ? l10n.comicScanning(s.scanned, s.total)
             : l10n.comicTranslating(s.translatedCount, s.bubbleCount),
         actions: [ReaderPillAction(icon: Icons.close, label: l10n.cancel, onPressed: cubit.cancel)],

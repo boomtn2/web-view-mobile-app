@@ -341,6 +341,18 @@ abstract class AppLocalizations {
   /// **'Gom tối đa 500 ký tự'**
   String get comicTranslateMode500;
 
+  /// No description provided for @comicRescan.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quét OCR lại và dịch'**
+  String get comicRescan;
+
+  /// No description provided for @comicRetranslate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dịch lại từ chữ đã lưu'**
+  String get comicRetranslate;
+
   /// No description provided for @comicTranslateModeCurrent.
   ///
   /// In vi, this message translates to:
@@ -532,6 +544,30 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Cài đặt'**
   String get settings;
+
+  /// No description provided for @settingsGeneral.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chung'**
+  String get settingsGeneral;
+
+  /// No description provided for @settingsReading.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đọc và nghe'**
+  String get settingsReading;
+
+  /// No description provided for @settingsTranslation.
+  ///
+  /// In vi, this message translates to:
+  /// **'Dịch và AI'**
+  String get settingsTranslation;
+
+  /// No description provided for @settingsComicTranslation.
+  ///
+  /// In vi, this message translates to:
+  /// **'Cách dịch truyện tranh'**
+  String get settingsComicTranslation;
 
   /// No description provided for @install.
   ///
@@ -1186,6 +1222,54 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Chưa có nguồn truyện nào. Cài plugin để đọc truyện từ các trang web.'**
   String get noSources;
+
+  /// No description provided for @aiPlugin.
+  ///
+  /// In vi, this message translates to:
+  /// **'Thêm nguồn bằng AI'**
+  String get aiPlugin;
+
+  /// No description provided for @aiPluginHint.
+  ///
+  /// In vi, this message translates to:
+  /// **'Nhập trang chủ hoặc trang danh sách truyện. Ứng dụng gửi cấu trúc trang cho AI và tự cài plugin nếu đọc thử thành công.'**
+  String get aiPluginHint;
+
+  /// No description provided for @aiPluginStart.
+  ///
+  /// In vi, this message translates to:
+  /// **'Quét và cài'**
+  String get aiPluginStart;
+
+  /// No description provided for @aiPluginList.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang tìm truyện'**
+  String get aiPluginList;
+
+  /// No description provided for @aiPluginDetail.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang đọc mục lục'**
+  String get aiPluginDetail;
+
+  /// No description provided for @aiPluginChapter.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang kiểm tra nội dung chương'**
+  String get aiPluginChapter;
+
+  /// No description provided for @aiPluginDuplicate.
+  ///
+  /// In vi, this message translates to:
+  /// **'Trang này đã có nguồn truyện.'**
+  String get aiPluginDuplicate;
+
+  /// No description provided for @aiPluginFailed.
+  ///
+  /// In vi, this message translates to:
+  /// **'Không tìm thấy truyện hoặc mục lục. Hãy thử URL danh sách khác.'**
+  String get aiPluginFailed;
 
   /// No description provided for @managePlugins.
   ///

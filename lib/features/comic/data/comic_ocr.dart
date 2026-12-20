@@ -53,11 +53,17 @@ class ComicOcr {
 
   /// Đọc trang thứ [page] (đánh số từ 1, dùng làm tiền tố id khung).
   /// Chạy lần lượt từng trang: ML Kit và giải mã ảnh lớn đều tốn bộ nhớ.
-  Future<ComicOcrResult> recognize(String url, Uint8List bytes, {required String language, required int page}) {
+  Future<ComicOcrResult> recognize(
+    String url,
+    Uint8List bytes, {
+    required String language,
+    required int page,
+    String? localPath,
+  }) {
     final done = Completer<ComicOcrResult>();
     _queue = _queue.then((_) async {
       try {
-        done.complete(await _recognize(url, bytes, language, page));
+        done.complete(await _recognize(url, bytes, language, page, localPath));
       } catch (e, st) {
         done.completeError(e, st);
       }
@@ -65,7 +71,7 @@ class ComicOcr {
     return done.future;
   }
 
-  Future<ComicOcrResult> _recognize(String url, Uint8List bytes, String language, int page) async {
+  Future<ComicOcrResult> _recognize(String url, Uint8List bytes, String language, int page, String? localPath) async {
     final codec = await ui.instantiateImageCodec(bytes);
     final image = (await codec.getNextFrame()).image;
     codec.dispose();
@@ -74,13 +80,14 @@ class ComicOcr {
       final script = scriptFor(language);
       final useVisionKorean = usesVisionKorean(language);
       final recognizer = _recognizers[script] ??= TextRecognizer(script: script);
-      final dir = await _tempDir();
+
       final tiles = ocrTiles(w, h);
       final lines = <OcrLine>[];
+      Future<Uint8List>? prepared;
       for (var i = 0; i < tiles.length; i++) {
         final t = tiles[i];
         // Ảnh vừa phải: đọc thẳng file gốc. Ảnh dài: cắt đoạn ra PNG.
-        final tileBytes = tiles.length == 1 ? bytes : await _png(image, t);
+        final tileBytes = tiles.length == 1 ? bytes : await (prepared ?? _png(image, t));
         if (useVisionKorean) {
           try {
             lines.addAll(await _visionKorean(tileBytes, t));
@@ -92,17 +99,27 @@ class ComicOcr {
             // Keep the same fallback if an older iOS build has no bridge yet.
           }
         }
-        final file = File('$dir/tile_$i.png');
-        await file.writeAsBytes(tileBytes, flush: true);
-        final r = await recognizer.processImage(InputImage.fromFilePath(file.path));
+        final original = tiles.length == 1 ? localPath : null;
+        final path = original ?? '${await _tempDir()}/tile_$i.png';
+        if (original == null) await File(path).writeAsBytes(tileBytes);
+        // Prepare only one tile ahead while native OCR processes the current one.
+        final reading = recognizer.processImage(InputImage.fromFilePath(path));
+        prepared = !useVisionKorean && i + 1 < tiles.length ? _png(image, tiles[i + 1]) : null;
+        prepared?.ignore();
+        final r = await reading;
         for (final block in r.blocks) {
           for (final line in block.lines) {
             lines.add(OcrLine(line.boundingBox, line.text, confidence: line.confidence).shift(t.top));
           }
         }
       }
-      final groups = groupLines(tiles.length > 1 ? mergeTileLines(lines) : lines).where((g) => !isNoiseText(g.text));
+      final groups = groupLines(tiles.length > 1 ? mergeTileLines(lines) : lines)
+          .where((g) => !isNoiseText(g.text))
+          .toList();
 
+      if (groups.isEmpty) {
+        return ComicOcrResult(ComicPageText(url: url, width: w, height: h, bubbles: const []), const {});
+      }
       final rgba = (await image.toByteData())!;
       final bubbles = <ComicBubble>[];
       final crops = <String, String>{};

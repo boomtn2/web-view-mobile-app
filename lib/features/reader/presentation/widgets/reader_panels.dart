@@ -258,17 +258,65 @@ class ReaderDimOverlay extends StatelessWidget {
   }
 }
 
-/// Vạch tải mảnh ở đầu trang khi đang mở chương khác.
-class ReaderLoadingBar extends StatelessWidget {
-  const ReaderLoadingBar({super.key});
+/// Nằm trên menu để chặn thao tác lặp trong lúc tải chương.
+class ReaderLoadingOverlay extends StatelessWidget {
+  const ReaderLoadingOverlay({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final loading = context.select((ReaderCubit c) => c.state.loading && c.state.chapter != null);
+    final (loading, chapter, url) = context.select((ReaderCubit c) => (c.state.loading, c.state.chapter, c.state.url));
     if (!loading) return const SizedBox.shrink();
-    return const Align(
-      alignment: Alignment.topCenter,
-      child: SafeArea(child: LinearProgressIndicator(minHeight: 2)),
+    final reader = context.read<ReaderCubit>();
+    final label = url == chapter?.nextUrl
+        ? context.l10n.openingNextChapter
+        : url == chapter?.prevUrl
+        ? context.l10n.openingPrevChapter
+        : context.l10n.loading;
+    void cancel() {
+      if (!reader.state.loading) return;
+      if (chapter == null) {
+        Navigator.of(context).maybePop();
+      } else {
+        reader.cancelLoad();
+      }
+    }
+
+    return PopScope<Object?>(
+      canPop: chapter == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || chapter != null) reader.cancelLoad();
+      },
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          const ModalBarrier(dismissible: false, color: Colors.black26),
+          SafeArea(
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: Material(
+                shape: const CircleBorder(),
+                child: BackButton(onPressed: cancel),
+              ),
+            ),
+          ),
+          Center(
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const CircularProgressIndicator(),
+                    const SizedBox(height: 12),
+                    Text(label),
+                    TextButton(onPressed: cancel, child: Text(context.l10n.cancel)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

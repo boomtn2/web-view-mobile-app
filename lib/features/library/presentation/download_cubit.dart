@@ -62,12 +62,10 @@ class DownloadState {
 /// một trang một lúc), nghỉ giữa các chương để trang web không chặn. Đọc
 /// truyện vẫn chen vào được giữa hai chương.
 class DownloadCubit extends Cubit<DownloadState> {
-  DownloadCubit(this._chapters, this._library, {this.gap = const Duration(milliseconds: 600)})
-    : super(const DownloadState());
+  DownloadCubit(this._chapters, this._library) : super(const DownloadState());
 
   final ChapterRepository _chapters;
   final LibraryRepository _library;
-  final Duration gap;
   int _nextId = 0;
   bool _running = false;
 
@@ -149,7 +147,6 @@ class DownloadCubit extends Cubit<DownloadState> {
       try {
         if (!await _chapters.isDownloaded(c.url)) {
           await _chapters.saveOffline(await _fetchWithRetry(c.url));
-          await Future<void>.delayed(gap);
         }
         _library.markDownloaded(t.bookUrl, t.bookTitle, c.url);
       } on LoginRequiredException catch (e) {

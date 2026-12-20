@@ -155,6 +155,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get comicTranslateMode500 => 'Batch up to 500 characters';
 
   @override
+  String get comicRescan => 'Rescan text (OCR) and translate';
+
+  @override
+  String get comicRetranslate => 'Translate again using saved text';
+
+  @override
   String get comicTranslateModeCurrent => 'Automatic (optimized for Mirai)';
 
   @override
@@ -251,6 +257,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settings => 'Settings';
+
+  @override
+  String get settingsGeneral => 'General';
+
+  @override
+  String get settingsReading => 'Reading and listening';
+
+  @override
+  String get settingsTranslation => 'Translation and AI';
+
+  @override
+  String get settingsComicTranslation => 'Comic translation mode';
 
   @override
   String get install => 'Install';
@@ -664,6 +682,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noSources => 'No sources yet. Install a plugin to read novels from websites.';
+
+  @override
+  String get aiPlugin => 'Add source with AI';
+
+  @override
+  String get aiPluginHint =>
+      'Enter a homepage or book list. The app sends page structure to AI and installs the plugin if the reading test succeeds.';
+
+  @override
+  String get aiPluginStart => 'Scan and install';
+
+  @override
+  String get aiPluginList => 'Finding books';
+
+  @override
+  String get aiPluginDetail => 'Reading chapter list';
+
+  @override
+  String get aiPluginChapter => 'Checking chapter content';
+
+  @override
+  String get aiPluginDuplicate => 'A source already exists for this site.';
+
+  @override
+  String get aiPluginFailed => 'No books or chapter list found. Try another listing URL.';
 
   @override
   String get managePlugins => 'Manage plugins';

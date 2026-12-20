@@ -2,6 +2,7 @@
 abstract final class Routes {
   static const shelf = '/shelf';
   static const history = '/history';
+  static const settings = '/settings';
   static const downloads = '/downloads';
   static const explore = '/explore';
   static const plugins = '/plugins';

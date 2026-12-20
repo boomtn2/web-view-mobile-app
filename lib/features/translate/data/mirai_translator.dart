@@ -105,12 +105,13 @@ class MiraiTranslator extends ApiTranslator {
     final images = input['images'] as List? ?? const [];
     final selected = images.isNotEmpty && visionModel.isNotEmpty ? visionModel : model;
     if (selected.isEmpty) throw TranslateException(tr.miraiMissing);
+    final stream = input['mode'] != 'comic' || images.isNotEmpty || selected != 'gpt-5.6-sol';
     return {
       'model': selected,
       'temperature': 0.9,
       'max_tokens': 4000,
-      'stream_options': {'include_usage': true},
-      'stream': true,
+      if (stream) 'stream_options': {'include_usage': true},
+      'stream': stream,
       'messages': [
         {
           'role': 'user',
@@ -144,6 +145,7 @@ class MiraiTranslator extends ApiTranslator {
   }
 
   // Lease a dedicated client so cancelling one stream never closes its sibling.
+  static const comicConcurrency = 4;
   final _idle = <HttpClient>[];
 
   @override
@@ -238,7 +240,7 @@ class MiraiTranslator extends ApiTranslator {
       throw TranslateException(tr.miraiConnection);
     } finally {
       timer.cancel();
-      if (reusable && _idle.length < 2 && !(isCancelled?.call() ?? false)) {
+      if (reusable && _idle.length < comicConcurrency && !(isCancelled?.call() ?? false)) {
         _idle.add(client);
       } else {
         client.close(force: true);

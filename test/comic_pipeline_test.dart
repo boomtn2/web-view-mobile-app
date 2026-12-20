@@ -4,11 +4,13 @@ import 'dart:ui';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:webview/core/storage/app_storage.dart';
+import 'package:webview/features/comic/data/comic_ocr.dart';
 import 'package:webview/features/comic/data/comic_translator.dart';
 import 'package:webview/features/comic/domain/comic_layout.dart';
 import 'package:webview/features/comic/domain/comic_text.dart';
 import 'package:webview/features/comic/presentation/comic_translate_cubit.dart';
 import 'package:webview/features/source/domain/book.dart';
+import 'package:webview/features/translate/data/api_translator.dart';
 import 'package:webview/features/translate/data/mirai_translator.dart';
 
 class _Api extends MiraiTranslator {
@@ -60,6 +62,49 @@ class _Pages extends ComicTranslator {
   );
 }
 
+class _CountingOcr extends _Pages {
+  _CountingOcr() : super(1);
+  int scans = 0;
+  final prompts = <String>[];
+  @override
+  Future<ComicPageText?> cachedPage(String url, String language) async => null;
+  @override
+  Future<ComicOcrResult> recognize(
+    String url, {
+    required String language,
+    required int page,
+    Map<String, String>? headers,
+  }) async {
+    scans++;
+    return ComicOcrResult(
+      ComicPageText(
+        url: url,
+        width: 100,
+        height: 200,
+        bubbles: [
+          if (url != 'blank')
+            ComicBubble(id: '$page.1', box: const Rect.fromLTWH(.2, .3, .1, .2), source: 'ocr-$scans'),
+        ],
+      ),
+      {},
+    );
+  }
+
+  @override
+  Future<ComicReply> translateBatch(
+    List<ComicBubble> bubbles, {
+    required String sourceLanguage,
+    ApiTranslator? api,
+    Map<String, String> crops = const {},
+    Map<String, String> glossary = const {},
+    void Function(Map<String, String>)? onPartial,
+    bool Function()? isCancelled,
+  }) async {
+    prompts.add(bubbles.map((b) => b.source).join(','));
+    return ComicReply({for (final b in bubbles) b.id: 'version ${prompts.length}'}, {});
+  }
+}
+
 Future<void> until(bool Function() ready) async {
   for (var i = 0; !ready() && i < 300; i++) {
     await Future<void>.delayed(const Duration(milliseconds: 10));
@@ -79,6 +124,38 @@ void main() {
     final tmp = await Directory.systemTemp.createTemp('pipeline');
     AppStorage.overrideRoot(tmp);
     addTearDown(() => tmp.delete(recursive: true));
+  });
+  test('Retranslate reuses OCR across restarts, including blank pages; explicit rescan replaces it', () async {
+    const ch = ChapterContent(url: 'ocr', bookTitle: 'Book', title: 'Ch', paragraphs: [], images: ['one', 'blank']);
+    final service = _CountingOcr();
+    final first = ComicTranslateCubit(service);
+    await first.translate(ch, 'zh');
+    expect(first.state.error, isNull);
+    expect(service.scans, 2);
+    await first.close();
+
+    final next = ComicTranslateCubit(service);
+    addTearDown(next.close);
+    await next.translate(ch, 'zh', force: true);
+    expect(next.state.error, isNull);
+    expect(service.scans, 2);
+    expect(service.downloads, ['one', 'blank']);
+    expect(service.prompts, ['ocr-1', 'ocr-1']);
+    expect(next.state.pages['one']!.bubbles.single.translation, 'version 2');
+    expect(next.state.pages['blank']!.bubbles, isEmpty);
+    await next.translate(ch, 'zh', rescan: true);
+    expect(service.scans, 4);
+    expect(service.prompts.last, 'ocr-3');
+    await next.translate(ch, 'zh', force: true);
+    expect(service.scans, 4);
+    expect(service.prompts.last, 'ocr-3');
+    expect(next.state.pages['one']!.bubbles.single.box, const Rect.fromLTWH(.2, .3, .1, .2));
+    final reopened = ComicTranslateCubit(service);
+    addTearDown(reopened.close);
+    await reopened.translate(ch, 'zh');
+    expect(service.scans, 4);
+    expect(service.prompts.length, 4);
+    expect(reopened.state.pages['one']!.bubbles.single.translation, 'version 4');
   });
   test('Mirai prefetches three images, sends before scan ends and handles out-of-order replies', () async {
     final pages = _Pages(12);
@@ -102,6 +179,31 @@ void main() {
     expect(api.requests.expand((x) => x).toSet().length, 48);
     await c.translate(chapter, 'zh');
     expect(api.requests.length, 2);
+  });
+  test('Mirai starts four batches before any reply and refills the first free slot', () async {
+    final pages = _Pages(50)..hold.complete();
+    final api = _Api();
+    final cubit = ComicTranslateCubit(pages, api: () => api);
+    addTearDown(cubit.close);
+    final done = cubit.translate(chapter, 'zh');
+    await until(() => api.pending.length == 4);
+    await until(() => cubit.state.scanned == 4);
+    api.pending[2].complete();
+    await until(() => api.pending.length == 5);
+    api.pending[4].complete();
+    await until(() => api.pending.length == 6);
+    for (final gate in api.pending.reversed) {
+      if (!gate.isCompleted) gate.complete();
+    }
+    await done;
+    expect(api.peak, 4);
+    expect(cubit.state.error, isNull);
+    expect(api.requests.expand((ids) => ids).toSet(), hasLength(200));
+    for (final page in cubit.state.pages.values) {
+      for (final bubble in page.bubbles) {
+        expect(bubble.translation, 'Việt ${bubble.id}');
+      }
+    }
   });
   test('Sparse pages dispatch while the next image is stalled and ignore cancelled replies', () async {
     final pages = _Pages(1);
