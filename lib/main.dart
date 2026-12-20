@@ -70,5 +70,5 @@ Future<void> main() async {
   );
 
   // Sau khi giao diện đã hiện: dọn cache quá hạn (1 ngày) ở chế độ nền.
-  unawaited(CacheMaintenance.run());
+  unawaited(WidgetsBinding.instance.waitUntilFirstFrameRasterized.then((_) => CacheMaintenance.run()));
 }

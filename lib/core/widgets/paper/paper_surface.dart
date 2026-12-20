@@ -21,9 +21,11 @@ abstract final class PaperGrain {
     const u = s / 100;
 
     // Vệt loang mềm (sáng / tối), vẽ lặp quanh mép để ô liền mạch.
-    void wrapped(void Function(double dx, double dy) draw) {
+    void wrapped(double x, double y, double extent, void Function(double dx, double dy) draw) {
       for (final dx in const [-s, 0.0, s]) {
+        if (x + dx < -extent || x + dx > s + extent) continue;
         for (final dy in const [-s, 0.0, s]) {
+          if (y + dy < -extent || y + dy > s + extent) continue;
           draw(dx, dy);
         }
       }
@@ -37,7 +39,7 @@ abstract final class PaperGrain {
         ..shader = RadialGradient(
           colors: [light ? const Color(0x18FBF6EA) : const Color(0x12B08A55), const Color(0x00000000)],
         ).createShader(Rect.fromCircle(center: Offset.zero, radius: rad));
-      wrapped((dx, dy) {
+      wrapped(x, y, rad + 1, (dx, dy) {
         c.save();
         c.translate(x + dx, y + dy);
         c.drawCircle(Offset.zero, rad, paint);
@@ -62,7 +64,7 @@ abstract final class PaperGrain {
         ..color = light
             ? Color.fromRGBO(253, 249, 240, 0.18 + r.nextDouble() * 0.3)
             : Color.fromRGBO(150, 112, 70, 0.08 + r.nextDouble() * 0.14);
-      wrapped((ox, oy) {
+      wrapped(x, y, len + 1, (ox, oy) {
         final sx = x + ox, sy = y + oy;
         c.drawPath(
           Path()
@@ -81,7 +83,10 @@ abstract final class PaperGrain {
     }
 
     final px = (_size * _scale).toInt();
-    return rec.endRecording().toImageSync(px, px);
+    final picture = rec.endRecording();
+    final tile = picture.toImageSync(px, px);
+    picture.dispose();
+    return tile;
   }
 
   /// Shader lát ô thớ giấy ở kích thước logic.
@@ -101,7 +106,7 @@ abstract final class PaperCut {
     final key = (size.width, size.height, seed, radius, wobble);
     final hit = _cache[key];
     if (hit != null) return hit;
-    if (_cache.length > 256) _cache.clear();
+    if (_cache.length >= 256) _cache.remove(_cache.keys.first);
 
     final r = math.Random(seed);
     double rad() => radius * (0.7 + r.nextDouble() * 0.7);
@@ -221,16 +226,18 @@ class PaperSurfacePainter extends CustomPainter {
     final e = lift * up;
 
     // Bóng đổ rộng về phía xa nguồn sáng (sáng từ trên-trái).
-    if (shadows) _paintShadows(canvas, path, up, e);
+    if (shadows) _paintShadows(canvas, size, path, up, e);
 
     // Mặt giấy.
     _paintFace(canvas, size, path);
   }
 
-  void _paintShadows(Canvas canvas, Path path, double up, double e) {
+  void _paintShadows(Canvas canvas, Size size, Path path, double up, double e) {
+    // Độ nhám dưới 1 px bị làm mờ trong bóng. Giữ đường cắt thật cho mép giấy.
+    final shadow = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius));
     if (e > 0) {
-      canvas.drawPath(
-        path.shift(Offset(4 * e, 7 * e)),
+      canvas.drawRRect(
+        shadow.shift(Offset(4 * e, 7 * e)),
         Paint()
           ..color = colors.shadow.withValues(alpha: 0.2)
           ..maskFilter = MaskFilter.blur(BlurStyle.normal, 4 + 4 * e),
@@ -238,8 +245,8 @@ class PaperSurfacePainter extends CustomPainter {
     }
     // Bóng tiếp xúc: chặt, đậm, luôn còn.
     final contact = Offset(0.6 + 1.2 * up, 1 + 1.8 * up);
-    canvas.drawPath(
-      path.shift(contact),
+    canvas.drawRRect(
+      shadow.shift(contact),
       Paint()
         ..color = colors.shadow.withValues(alpha: 0.38)
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, 1 + up),

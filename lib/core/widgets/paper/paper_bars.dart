@@ -164,31 +164,34 @@ class _NavItemState extends State<_NavItem> with SingleTickerProviderStateMixin 
                 clipBehavior: Clip.none,
                 alignment: Alignment.center,
                 children: [
-                  AnimatedBuilder(
-                    animation: _angle,
-                    builder: (context, _) {
-                      final v = _angle.value;
-                      if (v <= 0.001 && !selected) return const SizedBox.shrink();
-                      // Nằm phẳng (90°) → dựng đứng (0°), bản lề ở cạnh đáy.
-                      final m = Matrix4.identity()
-                        ..setEntry(3, 2, 0.004)
-                        ..rotateX((1 - v) * math.pi / 2);
-                      return Transform(
-                        alignment: Alignment.bottomCenter,
-                        transform: m,
+                  RepaintBoundary(
+                    child: AnimatedBuilder(
+                      animation: _angle,
+                      // Chỉ xoay lớp đã vẽ, không dựng lại nền và bóng từng frame.
+                      child: RepaintBoundary(
                         child: CustomPaint(
                           size: const Size(58, 34),
                           painter: PaperSurfacePainter(
                             style: PaperStyle.cinnabar,
                             colors: context.paper,
-                            lift: 0.5 * v.clamp(0, 1),
+                            shadows: false,
                             seed: widget.seed,
                             radius: 5,
                             thickness: 2,
                           ),
                         ),
-                      );
-                    },
+                      ),
+                      builder: (context, child) {
+                        final v = _angle.value;
+                        if (v <= 0.001) return const SizedBox.shrink();
+                        // Chiếu độ cao của tấm giấy lên mặt phẳng, giữ cố định cạnh đáy.
+                        return Transform.scale(
+                          alignment: Alignment.bottomCenter,
+                          scaleY: math.sin(v * math.pi / 2),
+                          child: child,
+                        );
+                      },
+                    ),
                   ),
                   Icon(
                     selected ? (item.selectedIcon ?? item.icon) : item.icon,

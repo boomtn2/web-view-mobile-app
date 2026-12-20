@@ -19,7 +19,7 @@ class HomeShell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: shell,
+      body: RepaintBoundary(child: shell),
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -30,7 +30,7 @@ class HomeShell extends StatelessWidget {
           ),
           // Đang nghe truyện audio: chạm để mở trình phát.
           const Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 4), child: AudioBookBar()),
-          _NavBar(shell: shell),
+          RepaintBoundary(child: _NavBar(shell: shell)),
         ],
       ),
     );

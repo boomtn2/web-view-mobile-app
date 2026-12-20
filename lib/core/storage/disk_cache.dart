@@ -40,18 +40,11 @@ class DiskCache {
 
   Future<File> _file(String key) async => File(AppStorage.join((await dir()).path, '${urlKey(key)}.$_ext'));
 
-  bool _fresh(File f) {
-    try {
-      return DateTime.now().difference(f.lastModifiedSync()) < maxAge;
-    } on FileSystemException {
-      return false;
-    }
-  }
-
   /// File còn hạn của [key], hoặc null.
   Future<File?> freshFile(String key) async {
     final f = await _file(key);
-    return await f.exists() && _fresh(f) ? f : null;
+    final stat = await f.stat();
+    return stat.type == FileSystemEntityType.file && DateTime.now().difference(stat.modified) < maxAge ? f : null;
   }
 
   Future<File> fileFor(String key) => _file(key);
@@ -78,8 +71,11 @@ class DiskCache {
   /// Xoá các mục quá hạn (gọi lúc khởi động, chạy nền).
   Future<void> prune() async {
     try {
-      await for (final e in (await dir()).list()) {
-        if (e is File && !_fresh(e)) await e.delete();
+      final cutoff = DateTime.now().subtract(maxAge);
+      await for (final e in (await dir()).list(followLinks: false)) {
+        if (e is! File) continue;
+        final stat = await e.stat();
+        if (stat.type == FileSystemEntityType.file && !stat.modified.isAfter(cutoff)) await e.delete();
       }
     } on FileSystemException {
       // Không quan trọng.

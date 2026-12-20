@@ -44,7 +44,10 @@ class _CloudPainter extends CustomPainter {
 
   static const _lobes = [(-0.55, 0.12, 0.32), (-0.05, -0.14, 0.42), (0.5, 0.06, 0.34)];
 
-  Path _shape(double k) {
+  static final _outer = _shape(1);
+  static final _inner = _shape(0.72);
+
+  static Path _shape(double k) {
     var p = Path()
       ..addRRect(
         k < 1
@@ -63,7 +66,7 @@ class _CloudPainter extends CustomPainter {
     canvas
       ..translate(size.width / 2, size.height * 0.56)
       ..scale(s);
-    final outer = _shape(1);
+    final outer = _outer;
     final px = 1 / s; // 1 pixel trong hệ toạ độ đã scale
 
     // Bóng tiếp xúc nhỏ.
@@ -75,7 +78,7 @@ class _CloudPainter extends CustomPainter {
     );
     canvas.drawPath(outer, Paint()..color = color);
     // Lớp in thứ hai, nhạt hơn.
-    canvas.drawPath(_shape(0.72), Paint()..color = inner);
+    canvas.drawPath(_inner, Paint()..color = inner);
     // Viền sáng phía trên-trái.
     canvas.save();
     canvas.clipPath(outer);
