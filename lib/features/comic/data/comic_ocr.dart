@@ -90,6 +90,10 @@ class ComicOcr {
     codec.dispose();
     try {
       final w = image.width, h = image.height;
+      // ML Kit yêu cầu cả hai chiều từ 32 px. Giữ vị trí trang khi bỏ qua ảnh nhỏ.
+      if (w < 32 || h < 32) {
+        return ComicOcrResult(ComicPageText(url: url, width: w, height: h, bubbles: const []), const {});
+      }
       final script = scriptFor(language);
       final useVisionKorean = usesVisionKorean(language);
       final recognizer = _recognizers[script] ??= TextRecognizer(script: script);

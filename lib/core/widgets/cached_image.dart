@@ -71,6 +71,8 @@ class ImageFileCache {
     ..userAgent =
         'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36';
 
+  void clearFailure(String url) => _failedAt.remove(url);
+
   Future<Uint8List> bytes(String url, Map<String, String>? headers) =>
       _inflight[url] ??= _load(url, headers).whenComplete(() {
         _inflight.remove(url);
@@ -79,10 +81,8 @@ class ImageFileCache {
   Future<Uint8List> _load(String url, Map<String, String>? headers) async {
     final chapter = headers?['Referer'];
     if (chapter != null) {
-      for (final download in [false, true]) {
-        final local = await ComicFiles(chapter, download: download).image(url);
-        if (await local.exists()) return local.readAsBytes();
-      }
+      final local = await ComicFiles.findLocal(chapter, url);
+      if (local != null) return local.readAsBytes();
     }
     final fresh = await _cache.freshFile(url);
     if (fresh != null) return fresh.readAsBytes();

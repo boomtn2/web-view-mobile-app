@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
@@ -25,10 +26,26 @@ class ComicTranslator {
     DiskCache? cache,
   }) : _host = host ?? CodexHostTranslator.instance,
        _ocr = ocr ?? ComicOcr.instance,
-       _download = download ?? ImageFileCache.instance.bytes,
+       _download = download ?? _loadForOcr,
        _cache = cache ?? DiskCache.comic;
 
   static final ComicTranslator instance = ComicTranslator();
+
+  static Future<Uint8List> _loadForOcr(String url, Map<String, String>? headers) async {
+    // OCR ưu tiên ảnh đang đọc, kể cả khi cache đã quá hạn làm mới.
+    try {
+      final file = await DiskCache.images.fileFor(url);
+      if (await file.exists()) {
+        final bytes = await file.readAsBytes();
+        if (bytes.isNotEmpty) return bytes;
+      }
+    } on FileSystemException {
+      // Hệ thống có thể dọn cache trong lúc đọc.
+    }
+    final cache = ImageFileCache.instance;
+    cache.clearFailure(url);
+    return cache.bytes(url, headers);
+  }
 
   /// Đổi khi cách OCR / gộp khung đổi: bỏ kết quả cũ.
   static const _version = 1;
@@ -57,8 +74,11 @@ class ComicTranslator {
   Future<void> savePage(ComicPageText page, String language) =>
       _cache.writeJson(_pageKey(page.url, language), {...page.toJson(), 'stripOrder': true});
 
-  Future<void> keepImage(String chapter, String url) =>
-      ComicFiles(chapter).save(url, () => _download(url, {'Referer': chapter}));
+  Future<void> keepImage(String chapter, String url) => ComicFiles(chapter).save(url, () async {
+    final offline = await ComicFiles(chapter, download: true).image(url);
+    if (await offline.exists()) return offline.readAsBytes();
+    return _download(url, {'Referer': chapter});
+  });
 
   /// Tải ảnh (dùng chung bộ đệm với trình đọc) rồi OCR.
   Future<ComicOcrResult> recognize(
@@ -70,8 +90,8 @@ class ComicTranslator {
   }) async {
     final chapter = headers?['Referer'];
     if (chapter != null) {
-      final local = await ComicFiles(chapter).image(url);
-      if (await local.exists()) {
+      final local = await ComicFiles.findLocal(chapter, url);
+      if (local != null) {
         return _ocr.recognize(
           url,
           await local.readAsBytes(),
