@@ -3,12 +3,13 @@ import 'dart:async';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/error/exceptions.dart';
+import '../../../core/network/network_status.dart';
 import '../../../l10n/l10n.dart';
 import '../../source/domain/book.dart';
 import '../domain/chapter_repository.dart';
 import '../domain/library_repository.dart';
 
-enum DownloadStatus { queued, running, paused, done, error }
+enum DownloadStatus { queued, running, paused, networkPaused, done, error }
 
 /// Một lượt tải các chương của một truyện.
 class DownloadTask {
@@ -53,7 +54,7 @@ class DownloadState {
 
   final List<DownloadTask> tasks;
 
-  bool get hasActive => tasks.any((t) => t.isActive);
+  bool get hasActive => tasks.any((t) => t.isActive || t.status == DownloadStatus.networkPaused);
 
   DownloadTask? taskFor(String bookUrl) => tasks.reversed.where((t) => t.bookUrl == bookUrl).firstOrNull;
 }
@@ -62,12 +63,17 @@ class DownloadState {
 /// một trang một lúc), nghỉ giữa các chương để trang web không chặn. Đọc
 /// truyện vẫn chen vào được giữa hai chương.
 class DownloadCubit extends Cubit<DownloadState> {
-  DownloadCubit(this._chapters, this._library) : super(const DownloadState());
+  DownloadCubit(this._chapters, this._library, [this._network]) : super(const DownloadState()) {
+    _networkSub = _network?.stream.listen(_onNetwork);
+  }
 
   final ChapterRepository _chapters;
   final LibraryRepository _library;
+  final NetworkCubit? _network;
+  StreamSubscription<NetworkState>? _networkSub;
   int _nextId = 0;
   bool _running = false;
+  int _generation = 0;
 
   DownloadTask? _task(int id) => state.tasks.where((t) => t.id == id).firstOrNull;
 
@@ -81,7 +87,8 @@ class DownloadCubit extends Cubit<DownloadState> {
     final have = _library.books[bookUrl]?.downloaded ?? const <String>{};
     final queued = {
       for (final t in state.tasks)
-        if (t.bookUrl == bookUrl && t.isActive) ...t.chapters.skip(t.position).map((c) => c.url),
+        if (t.bookUrl == bookUrl && (t.isActive || t.status == DownloadStatus.networkPaused))
+          ...t.chapters.skip(t.position).map((c) => c.url),
     };
     final seen = <String>{};
     final todo = [
@@ -134,6 +141,7 @@ class DownloadCubit extends Cubit<DownloadState> {
   }
 
   Future<void> _runTask(int id) async {
+    final generation = _generation;
     var t = _task(id);
     if (t == null) return;
     _update(t = t.copyWith(status: DownloadStatus.running));
@@ -141,6 +149,10 @@ class DownloadCubit extends Cubit<DownloadState> {
       t = _task(id);
       // Bị tạm dừng hoặc huỷ trong lúc tải chương trước.
       if (t == null || t.status != DownloadStatus.running) return;
+      if (generation != _generation || _network?.state.offline == true) {
+        _pauseNetwork(id);
+        return;
+      }
       if (t.position >= t.total) break;
       final c = t.chapters[t.position];
       var failed = t.failed;
@@ -153,7 +165,11 @@ class DownloadCubit extends Cubit<DownloadState> {
         return _stop(id, e.message);
       } on ChallengeRequiredException catch (e) {
         return _stop(id, tr.downloadNeedsVerify(e.message));
-      } catch (_) {
+      } catch (e) {
+        if (isNetworkException(e) || _network?.state.offline == true) {
+          _pauseNetwork(id);
+          return;
+        }
         failed++;
       }
       final now = _task(id);
@@ -179,5 +195,44 @@ class DownloadCubit extends Cubit<DownloadState> {
   void _stop(int id, String message) {
     final t = _task(id);
     if (t != null) _update(t.copyWith(status: DownloadStatus.error, error: message));
+  }
+
+  void _pauseNetwork(int id) {
+    final t = _task(id);
+    if (t != null && (t.status == DownloadStatus.running || t.status == DownloadStatus.queued)) {
+      _update(t.copyWith(status: DownloadStatus.networkPaused, error: tr.webOfflineMessage));
+    }
+  }
+
+  void _onNetwork(NetworkState network) {
+    if (network.offline) {
+      _generation++;
+      for (final t in state.tasks) {
+        if (t.status == DownloadStatus.queued || t.status == DownloadStatus.running) {
+          _update(t.copyWith(status: DownloadStatus.networkPaused, error: tr.webOfflineMessage));
+        }
+      }
+      return;
+    }
+    if (network.connection != NetworkConnection.online) return;
+    var changed = false;
+    final tasks = <DownloadTask>[];
+    for (final t in state.tasks) {
+      if (t.status == DownloadStatus.networkPaused) {
+        changed = true;
+        tasks.add(t.copyWith(status: DownloadStatus.queued, error: null));
+      } else {
+        tasks.add(t);
+      }
+    }
+    if (changed) emit(DownloadState(tasks));
+    if (changed) unawaited(_run());
+  }
+
+  @override
+  Future<void> close() async {
+    _generation++;
+    await _networkSub?.cancel();
+    return super.close();
   }
 }

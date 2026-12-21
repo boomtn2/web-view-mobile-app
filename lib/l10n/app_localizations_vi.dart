@@ -242,6 +242,12 @@ class AppLocalizationsVi extends AppLocalizations {
   String get navShelf => 'Tủ sách';
 
   @override
+  String get offlineBooks => 'Truyện đọc offline';
+
+  @override
+  String get noOfflineBooks => 'Chưa có chương nào được tải để đọc offline.';
+
+  @override
   String get navHistory => 'Lịch sử';
 
   @override
@@ -415,6 +421,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get webOfflineMessage => 'Kiểm tra Wi-Fi hoặc dữ liệu di động, rồi bấm Thử lại.';
+
+  @override
+  String get networkOfflineNotice => 'Mất kết nối mạng. Tác vụ sẽ tiếp tục khi mạng trở lại.';
 
   @override
   String get webNotFoundTitle => 'Không tìm thấy trang web';
@@ -791,6 +800,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get statusPaused => 'Tạm dừng';
+
+  @override
+  String get networkPaused => 'Đang chờ mạng';
 
   @override
   String failedCount(int count) {

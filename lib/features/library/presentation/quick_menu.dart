@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/routes.dart';
+import '../../../core/network/network_status.dart';
 import '../../../core/utils/time_ago.dart';
 import '../../../core/widgets/book_cover.dart';
 import '../../../core/widgets/paper/paper.dart';
@@ -23,13 +24,29 @@ class QuickMenu extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final last = context.select((LibraryCubit c) => c.state.history.firstOrNull);
+    NetworkCubit? network;
+    try {
+      network = context.read<NetworkCubit>();
+    } catch (_) {
+      network = null;
+    }
+    if (network == null) return _buildContent(context, false);
+    return BlocBuilder<NetworkCubit, NetworkState>(
+      bloc: network,
+      builder: (context, state) => _buildContent(context, state.offline),
+    );
+  }
+
+  Widget _buildContent(BuildContext context, bool offline) {
+    final last = context.select(
+      (LibraryCubit c) => offline ? c.state.offline.firstOrNull : c.state.history.firstOrNull,
+    );
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (last != null) ...[ContinueReadingCard(book: last), const SizedBox(height: 14)],
+          if (last != null) ...[ContinueReadingCard(book: last, offline: offline), const SizedBox(height: 14)],
           const QuickActions(),
         ],
       ),
@@ -40,15 +57,16 @@ class QuickMenu extends StatelessWidget {
 /// Thẻ lớn đọc tiếp truyện gần nhất: bìa, tên, chương đang đọc, nút ▶.
 /// Chạm để đọc tiếp, giữ để mở trang truyện.
 class ContinueReadingCard extends StatelessWidget {
-  const ContinueReadingCard({super.key, required this.book});
+  const ContinueReadingCard({super.key, required this.book, this.offline = false});
 
   final LibraryBook book;
+  final bool offline;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = context.l10n;
-    void open() => context.continueReading(context.read<LibraryCubit>().state.book(book.url) ?? book);
+    void open() => context.continueReading(context.read<LibraryCubit>().state.book(book.url) ?? book, offline: offline);
     final progress = book.lastProgress.clamp(0.0, 1.0);
     final sub = [book.lastChapterTitle, timeAgo(book.lastReadAt)].whereType<String>().where((s) => s.isNotEmpty);
     return PaperCard(

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/network/network_status.dart';
 import '../../../core/widgets/book_cover.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/empty_view.dart';
@@ -50,24 +51,43 @@ class _ShelfGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    NetworkCubit? network;
+    try {
+      network = context.read<NetworkCubit>();
+    } catch (_) {
+      network = null;
+    }
+    if (network == null) return _buildContent(context, false);
+    return BlocBuilder<NetworkCubit, NetworkState>(
+      bloc: network,
+      builder: (context, state) => _buildContent(context, state.offline),
+    );
+  }
+
+  Widget _buildContent(BuildContext context, bool offline) {
     return BlocBuilder<LibraryCubit, LibraryState>(
-      buildWhen: (a, b) => !listEquals(a.shelf.map(_shelfView).toList(), b.shelf.map(_shelfView).toList()),
+      buildWhen: (a, b) =>
+          !listEquals(a.shelf.map(_shelfView).toList(), b.shelf.map(_shelfView).toList()) ||
+          !listEquals(a.offline.map(_shelfView).toList(), b.offline.map(_shelfView).toList()),
       builder: (context, state) {
-        final books = state.shelf;
+        final books = offline ? state.offline : state.shelf;
         return CustomScrollView(
           slivers: [
             const SliverToBoxAdapter(child: QuickMenu()),
             SliverToBoxAdapter(
               child: HomeSectionHeader(
                 icon: Icons.collections_bookmark_outlined,
-                title: context.l10n.navShelf,
+                title: offline ? context.l10n.offlineBooks : context.l10n.navShelf,
                 count: books.isEmpty ? null : books.length,
               ),
             ),
             if (books.isEmpty)
               SliverFillRemaining(
                 hasScrollBody: false,
-                child: EmptyView(icon: Icons.collections_bookmark_outlined, text: context.l10n.emptyShelf),
+                child: EmptyView(
+                  icon: offline ? Icons.wifi_off_rounded : Icons.collections_bookmark_outlined,
+                  text: offline ? context.l10n.noOfflineBooks : context.l10n.emptyShelf,
+                ),
               )
             else
               SliverPadding(
@@ -80,7 +100,8 @@ class _ShelfGrid extends StatelessWidget {
                     mainAxisSpacing: 12,
                   ),
                   itemCount: books.length,
-                  itemBuilder: (context, i) => _ShelfItem(key: ValueKey(books[i].url), book: books[i]),
+                  itemBuilder: (context, i) =>
+                      _ShelfItem(key: ValueKey(books[i].url), book: books[i], offline: offline),
                 ),
               ),
           ],
@@ -91,9 +112,10 @@ class _ShelfGrid extends StatelessWidget {
 }
 
 class _ShelfItem extends StatelessWidget {
-  const _ShelfItem({super.key, required this.book});
+  const _ShelfItem({super.key, required this.book, required this.offline});
 
   final LibraryBook book;
+  final bool offline;
 
   /// Bản mới nhất của truyện (chỗ đọc dở có thể đã đổi mà lưới không dựng lại).
   LibraryBook _latest(BuildContext context) => context.read<LibraryCubit>().state.book(book.url) ?? book;
@@ -113,11 +135,12 @@ class _ShelfItem extends StatelessWidget {
               title: Text(context.l10n.infoAndToc),
               onTap: () => Navigator.pop(context, 'detail'),
             ),
-            ListTile(
-              leading: const Icon(Icons.bookmark_remove_outlined),
-              title: Text(context.l10n.removeFromShelf),
-              onTap: () => Navigator.pop(context, 'remove'),
-            ),
+            if (b.inShelf)
+              ListTile(
+                leading: const Icon(Icons.bookmark_remove_outlined),
+                title: Text(context.l10n.removeFromShelf),
+                onTap: () => Navigator.pop(context, 'remove'),
+              ),
             if (LocalBookSource.isLocal(b.url))
               ListTile(
                 leading: const Icon(Icons.delete_forever_outlined),
@@ -159,7 +182,7 @@ class _ShelfItem extends StatelessWidget {
     return PaperCard(
       seed: book.url.hashCode & 0xff,
       padding: const EdgeInsets.fromLTRB(6, 6, 6, 4),
-      onTap: () => context.continueReading(_latest(context)),
+      onTap: () => context.continueReading(_latest(context), offline: offline),
       onLongPress: () => _menu(context),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

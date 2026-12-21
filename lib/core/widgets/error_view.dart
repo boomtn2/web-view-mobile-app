@@ -22,6 +22,7 @@ class ErrorView extends StatelessWidget {
   Widget build(BuildContext context) {
     final e = error;
     final (IconData icon, String? label, String? url, String? hint) = switch (e) {
+      NetworkUnavailableException() => (Icons.wifi_off_rounded, null, null, null),
       LoginRequiredException() => (Icons.lock_outline, context.l10n.signIn, e.url, context.l10n.signInHint),
       ChallengeRequiredException() => (
         Icons.verified_user_outlined,

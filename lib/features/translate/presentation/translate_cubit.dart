@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/error/exceptions.dart';
+import '../../../core/network/network_status.dart';
 import '../../../l10n/l10n.dart';
 import '../../source/domain/book.dart';
 import '../data/mirai_activity.dart';
@@ -50,22 +54,29 @@ class TranslateState {
     TranslationProgress? progress,
     Object? error,
     bool clearResult = false,
+    bool clearError = false,
   }) => TranslateState(
     enabled: enabled ?? this.enabled,
     showOriginal: showOriginal ?? this.showOriginal,
     panelOpen: panelOpen ?? this.panelOpen,
     translated: clearResult ? null : (translated ?? this.translated),
     progress: clearResult ? null : (progress ?? this.progress),
-    error: clearResult ? null : (error ?? this.error),
+    error: clearError ? null : (error ?? this.error),
   );
 }
 
 /// Dịch chương bằng máy dịch đang chọn (Codex Host hoặc ChatGPT web).
 class TranslateCubit extends Cubit<TranslateState> {
-  TranslateCubit(this._translator, {bool enabled = false, this.cacheId}) : super(TranslateState(enabled: enabled));
+  TranslateCubit(this._translator, {bool enabled = false, this.cacheId, NetworkCubit? network})
+    : _network = network,
+      super(TranslateState(enabled: enabled)) {
+    _networkSub = network?.stream.listen(_onNetwork);
+  }
 
   final String Function()? cacheId;
-  TranslateCubit fork() => TranslateCubit(_translator, enabled: true, cacheId: cacheId);
+  final NetworkCubit? _network;
+  StreamSubscription<NetworkState>? _networkSub;
+  TranslateCubit fork() => TranslateCubit(_translator, enabled: true, cacheId: cacheId, network: _network);
   bool _running = false;
   bool get running => _running && !isClosed;
 
@@ -77,9 +88,12 @@ class TranslateCubit extends Cubit<TranslateState> {
   /// Tăng mỗi lần bắt đầu/huỷ: lượt dịch cũ thấy khác số thì tự dừng.
   int _gen = 0;
   final mirai = MiraiActivity();
+  ({ChapterContent chapter, String language, bool force})? _active;
+  ({ChapterContent chapter, String language, bool force})? _resumeNetwork;
 
   @override
-  Future<void> close() {
+  Future<void> close() async {
+    await _networkSub?.cancel();
     mirai.dispose();
     return super.close();
   }
@@ -88,6 +102,8 @@ class TranslateCubit extends Cubit<TranslateState> {
     mirai.reset();
     _running = false;
     _gen++;
+    _active = null;
+    _resumeNetwork = null;
     emit(TranslateState(enabled: enabled, translated: saved));
   }
 
@@ -95,6 +111,8 @@ class TranslateCubit extends Cubit<TranslateState> {
     mirai.reset();
     _running = false;
     _gen++;
+    _active = null;
+    _resumeNetwork = null;
     emit(
       on
           ? state.copyWith(enabled: true)
@@ -107,6 +125,8 @@ class TranslateCubit extends Cubit<TranslateState> {
     mirai.reset();
     _running = false;
     _gen++;
+    _active = null;
+    _resumeNetwork = null;
     emit(state.copyWith(clearResult: true));
   }
 
@@ -121,13 +141,20 @@ class TranslateCubit extends Cubit<TranslateState> {
   }
 
   Future<void> translate(ChapterContent chapter, String language, {bool force = false}) async {
+    final request = (chapter: chapter, language: language, force: force);
+    if (_network?.state.offline == true) {
+      _pauseForNetwork(request);
+      return;
+    }
     mirai.reset();
+    _active = request;
+    _resumeNetwork = null;
     final gen = ++_gen;
     _running = true;
     final translator = _translator();
     if (force) translator.forget(chapter.url);
     final cached = cacheId == null ? translator.cached(chapter.url) : null;
-    emit(state.copyWith(clearResult: true, translated: cached, showOriginal: false));
+    emit(state.copyWith(clearResult: true, clearError: true, translated: cached, showOriginal: false));
     if (cached != null) {
       _running = false;
       return;
@@ -168,9 +195,40 @@ class TranslateCubit extends Cubit<TranslateState> {
       if (id != null) await SavedTranslation.save(chapter, result);
       if (!stale()) emit(state.copyWith(translated: result));
     } catch (e) {
-      if (!stale()) emit(state.copyWith(error: e));
+      if (!stale()) {
+        if (isNetworkException(e) || _network?.state.offline == true) {
+          _pauseForNetwork(request);
+        } else {
+          emit(state.copyWith(error: e));
+        }
+      }
     } finally {
-      if (gen == _gen) _running = false;
+      if (gen == _gen) {
+        _running = false;
+        _active = null;
+      }
     }
+  }
+
+  void _pauseForNetwork(({ChapterContent chapter, String language, bool force}) request) {
+    if (isClosed) return;
+    mirai.reset();
+    _gen++;
+    _running = false;
+    _active = null;
+    _resumeNetwork = request;
+    emit(state.copyWith(error: NetworkUnavailableException()));
+  }
+
+  void _onNetwork(NetworkState network) {
+    if (network.offline) {
+      final active = _active;
+      if (_running && active != null) _pauseForNetwork(active);
+      return;
+    }
+    final request = _resumeNetwork;
+    if (request == null || network.connection != NetworkConnection.online) return;
+    _resumeNetwork = null;
+    unawaited(translate(request.chapter, request.language, force: request.force));
   }
 }

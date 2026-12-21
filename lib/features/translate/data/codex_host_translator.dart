@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../core/error/exceptions.dart';
 import '../../../core/storage/app_storage.dart';
 import '../../../l10n/l10n.dart';
 import 'api_translator.dart';
@@ -159,10 +160,10 @@ class CodexHostTranslator extends ApiTranslator {
     };
   }
 
-  TranslateException _networkError(Object e) {
+  Exception _networkError(Object e) {
     final url = config.value.url;
     if (e is SocketException || e is HttpException || e is TimeoutException) {
-      return TranslateException(tr.errCodexUnreachable(url));
+      return NetworkUnavailableException(tr.errCodexUnreachable(url));
     }
     if (e is FormatException) {
       return TranslateException(tr.errCodexStrangeResponse(url));

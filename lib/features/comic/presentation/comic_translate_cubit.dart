@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/error/exceptions.dart';
+import '../../../core/network/network_status.dart';
 import '../../../l10n/l10n.dart';
 import '../../source/domain/book.dart';
 import '../../translate/data/api_translator.dart';
@@ -77,11 +79,15 @@ class ComicTranslateState {
 /// các lượt dịch (lượt đầu nhỏ để trang đầu có bản dịch nhanh). Bản dịch hiện
 /// dần lên từng khung khi Codex viết tới.
 class ComicTranslateCubit extends Cubit<ComicTranslateState> {
-  ComicTranslateCubit(this._translator, {this.api, bool enabled = false})
-    : super(ComicTranslateState(enabled: enabled));
+  ComicTranslateCubit(this._translator, {this.api, bool enabled = false, NetworkCubit? network})
+    : _network = network,
+      super(ComicTranslateState(enabled: enabled)) {
+    _networkSub = network?.stream.listen(_onNetwork);
+  }
 
   ComicTranslateCubit.offline(ComicArchive archive)
     : _language = archive.language,
+      _network = null,
       api = null,
       _translator = ComicTranslator.instance,
       super(ComicTranslateState(enabled: true, chapterUrl: archive.chapter.url, pages: archive.pages));
@@ -89,11 +95,16 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
   String? _language;
   final ComicTranslator _translator;
   final ApiTranslator Function()? api;
+  final NetworkCubit? _network;
+  StreamSubscription<NetworkState>? _networkSub;
 
   /// Tăng mỗi lần bắt đầu / huỷ: lượt cũ thấy khác số thì tự dừng.
   int _gen = 0;
   final mirai = MiraiActivity();
   void Function()? _wake;
+  ({ChapterContent chapter, String language, String? book, bool force, bool rescan, ComicTranslateMode mode})? _active;
+  ({ChapterContent chapter, String language, String? book, bool force, bool rescan, ComicTranslateMode mode})?
+  _resumeNetwork;
   void _invalidate() {
     mirai.reset();
     _gen++;
@@ -101,7 +112,7 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
     _wake = null;
   }
 
-  ComicTranslateCubit fork() => ComicTranslateCubit(_translator, api: api, enabled: true);
+  ComicTranslateCubit fork() => ComicTranslateCubit(_translator, api: api, enabled: true, network: _network);
 
   void openSaved(ComicArchive? archive, {required bool enabled}) {
     _invalidate();
@@ -118,26 +129,35 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
   }
 
   @override
-  Future<void> close() {
+  Future<void> close() async {
+    await _networkSub?.cancel();
     _invalidate();
     mirai.dispose();
     return super.close();
   }
 
   void setEnabled(bool on) {
-    if (!on) _invalidate();
+    if (!on) {
+      _active = null;
+      _resumeNetwork = null;
+      _invalidate();
+    }
     emit(state.copyWith(enabled: on, running: on && state.running));
   }
 
   void setShowOriginal(bool v) => emit(state.copyWith(showOriginal: v));
 
   void cancel() {
+    _active = null;
+    _resumeNetwork = null;
     _invalidate();
     emit(state.copyWith(running: false, error: TranslateException(tr.translationCancelled)));
   }
 
   /// Bỏ kết quả của chương cũ (mở chương khác).
   void reset() {
+    _active = null;
+    _resumeNetwork = null;
     _invalidate();
     emit(ComicTranslateState(enabled: state.enabled, showOriginal: state.showOriginal));
   }
@@ -152,9 +172,16 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
     bool rescan = false,
     ComicTranslateMode mode = ComicTranslateMode.current,
   }) async {
+    final request = (chapter: chapter, language: language, book: book, force: force, rescan: rescan, mode: mode);
+    if (_network?.state.offline == true) {
+      _pauseForNetwork(request);
+      return;
+    }
     final provider = api?.call();
     final fast = provider is MiraiTranslator;
     _invalidate();
+    _active = request;
+    _resumeNetwork = null;
     final gen = _gen;
     bool stale() => gen != _gen || isClosed;
     final images = chapter.images;
@@ -402,13 +429,49 @@ class ComicTranslateCubit extends Cubit<ComicTranslateState> {
       notify();
       debugPrint('ComicTranslate: $e');
       if (!stale()) {
-        _gen++;
-        emit(state.copyWith(running: false, error: e));
+        if (isNetworkException(e) || _network?.state.offline == true) {
+          _pauseForNetwork(request);
+        } else {
+          _gen++;
+          emit(state.copyWith(running: false, error: e));
+        }
       }
     } finally {
       if (identical(_wake, notify)) _wake = null;
       scanning = false;
       notify();
+      if (gen == _gen) _active = null;
     }
+  }
+
+  void _pauseForNetwork(
+    ({ChapterContent chapter, String language, String? book, bool force, bool rescan, ComicTranslateMode mode}) request,
+  ) {
+    if (isClosed) return;
+    _invalidate();
+    _active = null;
+    _resumeNetwork = request;
+    emit(state.copyWith(running: false, error: NetworkUnavailableException()));
+  }
+
+  void _onNetwork(NetworkState network) {
+    if (network.offline) {
+      final active = _active;
+      if (state.running && active != null) _pauseForNetwork(active);
+      return;
+    }
+    final request = _resumeNetwork;
+    if (request == null || network.connection != NetworkConnection.online) return;
+    _resumeNetwork = null;
+    unawaited(
+      translate(
+        request.chapter,
+        request.language,
+        book: request.book,
+        force: request.force,
+        rescan: request.rescan,
+        mode: request.mode,
+      ),
+    );
   }
 }

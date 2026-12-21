@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/error/exceptions.dart';
+import '../../../core/network/network_status.dart';
 import '../../library/domain/library_repository.dart';
 import '../../source/domain/book.dart';
 import '../../source/domain/novel_source.dart';
@@ -45,11 +49,17 @@ class BookDetailState {
 /// Thông tin truyện và mục lục. Hiện ngay bản lưu sẵn (nếu có) trong lúc
 /// tải bản mới; mất mạng thì giữ bản lưu sẵn.
 class BookDetailCubit extends Cubit<BookDetailState> {
-  BookDetailCubit(this.bookUrl, this._source, this._library) : super(const BookDetailState());
+  BookDetailCubit(this.bookUrl, this._source, this._library, [this._network]) : super(const BookDetailState()) {
+    _networkSub = _network?.stream.listen(_onNetwork);
+  }
 
   final String bookUrl;
   final NovelSource _source;
   final LibraryRepository _library;
+  final NetworkCubit? _network;
+  StreamSubscription<NetworkState>? _networkSub;
+  bool _loading = false;
+  bool _pendingNetwork = false;
 
   /// Nguồn trả cả mục lục một lần mà dài quá thì tự chia trang cỡ này.
   static const int localPageSize = 100;
@@ -64,6 +74,7 @@ class BookDetailCubit extends Cubit<BookDetailState> {
 
   /// [force]: người dùng kéo để làm mới — bỏ qua bộ nhớ đệm 1 ngày.
   Future<void> load({bool force = false}) async {
+    _loading = true;
     if (force) _source.invalidate(bookUrl);
     emit(state.copyWith(offline: false));
     if (state.book == null) {
@@ -77,8 +88,33 @@ class BookDetailCubit extends Cubit<BookDetailState> {
       await _library.saveDetail(book);
     } catch (e) {
       if (isClosed) return;
-      emit(state.book != null ? state.copyWith(offline: true) : BookDetailState(error: e));
+      if (isNetworkException(e) || _network?.state.offline == true) {
+        _pauseForNetwork();
+      } else {
+        emit(state.book != null ? state.copyWith(offline: true) : BookDetailState(error: e));
+      }
+    } finally {
+      _loading = false;
     }
+  }
+
+  void _pauseForNetwork() {
+    _pendingNetwork = true;
+    emit(
+      state.book != null
+          ? state.copyWith(offline: true, error: NetworkUnavailableException())
+          : BookDetailState(error: NetworkUnavailableException()),
+    );
+  }
+
+  void _onNetwork(NetworkState network) {
+    if (network.offline) {
+      if (_loading) _pauseForNetwork();
+      return;
+    }
+    if (!_pendingNetwork || network.connection != NetworkConnection.online) return;
+    _pendingNetwork = false;
+    unawaited(load());
   }
 
   /// Chuyển trang mục lục. Lỗi thì ném ra để màn hình báo.
@@ -88,8 +124,9 @@ class BookDetailCubit extends Cubit<BookDetailState> {
     try {
       final index = await _source.fetchChapterIndex(bookUrl, page);
       if (!isClosed) emit(state.copyWith(index: index, currentStart: page.start, loadingIndex: false));
-    } catch (_) {
+    } catch (e) {
       if (!isClosed) emit(state.copyWith(loadingIndex: false));
+      if (isNetworkException(e) || _network?.state.offline == true) _pendingNetwork = true;
       rethrow;
     }
   }
@@ -116,5 +153,11 @@ class BookDetailCubit extends Cubit<BookDetailState> {
       ),
     );
     return result;
+  }
+
+  @override
+  Future<void> close() async {
+    await _networkSub?.cancel();
+    return super.close();
   }
 }

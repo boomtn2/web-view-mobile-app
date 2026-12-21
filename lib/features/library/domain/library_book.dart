@@ -61,6 +61,13 @@ class LibraryBook {
 
   bool get hasHistory => lastReadAt != null && lastChapterUrl != null;
 
+  /// Một chương chắc chắn có bản nội dung và ảnh lưu trên máy.
+  String? get offlineChapterUrl {
+    if (downloaded.isEmpty) return null;
+    if (lastChapterUrl != null && downloaded.contains(lastChapterUrl)) return lastChapterUrl;
+    return downloaded.first;
+  }
+
   /// Không còn lý do giữ lại bản ghi.
   bool get isEmpty => !inShelf && !hasHistory && downloaded.isEmpty;
 

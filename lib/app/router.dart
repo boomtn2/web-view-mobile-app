@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/network/network_status.dart';
 import '../core/widgets/empty_view.dart';
 import '../core/widgets/paper/paper.dart';
 import '../features/book_detail/presentation/book_detail_cubit.dart';
@@ -106,6 +107,7 @@ GoRouter createRouter() => GoRouter(
             url,
             context.read<PluginRepository>().sourceForUrl(url),
             context.read<LibraryRepository>(),
+            context.read<NetworkCubit>(),
           )..load(),
           child: BookDetailPage(title: q['title'] ?? ''),
         );
@@ -130,6 +132,7 @@ GoRouter createRouter() => GoRouter(
                 chapters: context.read<ChapterRepository>(),
                 library: context.read<LibraryRepository>(),
                 plugins: context.read<PluginRepository>(),
+                network: context.read<NetworkCubit>(),
               )..load(progress: double.tryParse(q['p'] ?? '') ?? 0),
             ),
             BlocProvider(
@@ -145,6 +148,7 @@ GoRouter createRouter() => GoRouter(
                   },
                   cacheId: translationId,
                   enabled: settings.state.translate,
+                  network: context.read<NetworkCubit>(),
                 );
               },
             ),
@@ -155,6 +159,7 @@ GoRouter createRouter() => GoRouter(
                   ComicTranslator.instance,
                   api: () => settings.state.translateEngine.api,
                   enabled: settings.state.translate,
+                  network: context.read<NetworkCubit>(),
                 );
               },
             ),
@@ -168,7 +173,10 @@ GoRouter createRouter() => GoRouter(
       builder: (context, state) => _withSource(
         context,
         state.uri.queryParameters['source'],
-        (source) => BlocProvider(create: (_) => SearchCubit(source), child: const SearchPage()),
+        (source) => BlocProvider(
+          create: (context) => SearchCubit(source, context.read<NetworkCubit>()),
+          child: const SearchPage(),
+        ),
       ),
     ),
     GoRoute(

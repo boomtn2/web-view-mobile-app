@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/error/exceptions.dart';
+import '../../../core/network/network_status.dart';
 import '../../source/domain/book.dart';
 import '../../source/domain/novel_source.dart';
 
@@ -16,10 +20,16 @@ class BookListState {
 
 /// Danh sách truyện của một trang; [loadMore] nối trang sau vào cuối (cuộn vô hạn).
 class BookListCubit extends Cubit<BookListState> {
-  BookListCubit(this._source, this._url) : super(const BookListState());
+  BookListCubit(this._source, this._url, [this._network]) : super(const BookListState()) {
+    _networkSub = _network?.stream.listen(_onNetwork);
+  }
 
   final NovelSource _source;
   final String _url;
+  final NetworkCubit? _network;
+  StreamSubscription<NetworkState>? _networkSub;
+  int _generation = 0;
+  ({String url, bool reset})? _pendingNetwork;
 
   /// [force]: người dùng kéo để làm mới — bỏ qua bộ nhớ đệm 1 ngày.
   Future<void> refresh({bool force = false}) {
@@ -34,6 +44,7 @@ class BookListCubit extends Cubit<BookListState> {
   }
 
   Future<void> _load(String url, {bool reset = false}) async {
+    final generation = ++_generation;
     final prevNext = state.nextPageUrl;
     emit(
       BookListState(
@@ -45,7 +56,7 @@ class BookListCubit extends Cubit<BookListState> {
     );
     try {
       final page = await _source.fetchBookList(url);
-      if (isClosed) return;
+      if (isClosed || generation != _generation) return;
       // Trang sau đôi khi lặp lại vài truyện của trang trước: bỏ trùng theo url.
       final base = reset ? const <BookSection>[] : state.sections;
       final seen = {
@@ -68,9 +79,38 @@ class BookListCubit extends Cubit<BookListState> {
       final next = page.nextPageUrl == url || (!reset && !grew) ? null : page.nextPageUrl;
       emit(BookListState(sections: [...base, ...added], nextPageUrl: next));
     } catch (e) {
-      if (isClosed) return;
+      if (isClosed || generation != _generation) return;
+      if (isNetworkException(e) || _network?.state.offline == true) {
+        _pauseForNetwork(url, reset);
+        return;
+      }
       // Làm mới lỗi: giữ nguyên danh sách cũ và trang sau của nó.
       emit(BookListState(sections: state.sections, nextPageUrl: prevNext, error: e));
     }
+  }
+
+  void _pauseForNetwork(String url, bool reset) {
+    if (isClosed) return;
+    _generation++;
+    _pendingNetwork = (url: url, reset: reset);
+    emit(BookListState(sections: state.sections, nextPageUrl: state.nextPageUrl, error: NetworkUnavailableException()));
+  }
+
+  void _onNetwork(NetworkState network) {
+    if (network.offline) {
+      if (state.loading) _pauseForNetwork(state.nextPageUrl ?? _url, state.nextPageUrl == null);
+      return;
+    }
+    final pending = _pendingNetwork;
+    if (pending == null || network.connection != NetworkConnection.online) return;
+    _pendingNetwork = null;
+    unawaited(_load(pending.url, reset: pending.reset));
+  }
+
+  @override
+  Future<void> close() async {
+    _generation++;
+    await _networkSub?.cancel();
+    return super.close();
   }
 }

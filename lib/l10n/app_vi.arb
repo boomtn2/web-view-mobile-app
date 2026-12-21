@@ -118,6 +118,8 @@
   "@@locale": "vi",
   "appTitle": "Truyện",
   "navShelf": "Tủ sách",
+  "offlineBooks": "Truyện đọc offline",
+  "noOfflineBooks": "Chưa có chương nào được tải để đọc offline.",
   "navHistory": "Lịch sử",
   "navDownloads": "Tải về",
   "navExplore": "Khám phá",
@@ -214,6 +216,7 @@
   "errInvalidData": "Dữ liệu trả về không hợp lệ.",
   "webOfflineTitle": "Không có kết nối mạng",
   "webOfflineMessage": "Kiểm tra Wi-Fi hoặc dữ liệu di động, rồi bấm Thử lại.",
+  "networkOfflineNotice": "Mất kết nối mạng. Tác vụ sẽ tiếp tục khi mạng trở lại.",
   "webNotFoundTitle": "Không tìm thấy trang web",
   "webNotFoundMessage": "Địa chỉ có thể bị sai, trang đã đổi tên miền, hoặc nhà mạng đang chặn trang này. Nếu bị nhà mạng chặn, thử đổi DNS (ví dụ 1.1.1.1) hoặc dùng mạng khác.",
   "webTimeoutTitle": "Trang phản hồi quá lâu",
@@ -475,6 +478,7 @@
   "statusQueued": "Đang chờ",
   "statusRunning": "Đang tải",
   "statusPaused": "Tạm dừng",
+  "networkPaused": "Đang chờ mạng",
   "failedCount": "lỗi {count}",
   "@failedCount": {
     "placeholders": {

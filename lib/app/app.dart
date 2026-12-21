@@ -2,6 +2,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/network/network_banner.dart';
+import '../core/network/network_status.dart';
 import '../core/theme/paper_palette.dart';
 import '../core/theme/paper_theme.dart';
 import '../core/webview/webview_engine.dart';
@@ -127,7 +129,8 @@ class _AppState extends State<App> {
         providers: [
           BlocProvider(create: (_) => PluginsCubit(d.plugins)),
           BlocProvider(create: (_) => LibraryCubit(d.library)),
-          BlocProvider(create: (_) => DownloadCubit(d.chapters, d.library)),
+          BlocProvider(lazy: false, create: (_) => NetworkCubit()),
+          BlocProvider(create: (context) => DownloadCubit(d.chapters, d.library, context.read<NetworkCubit>())),
           BlocProvider(create: (_) => ReaderSettingsCubit(d.settingsRepository, d.settings)),
           BlocProvider(create: (_) => ExploreCubit()),
           BlocProvider(create: (_) => LocaleCubit(d.locale)),
@@ -137,20 +140,32 @@ class _AppState extends State<App> {
           BlocProvider(lazy: false, create: (context) => _createPlayer(context, d)),
         ],
         child: Builder(
-          builder: (context) => MaterialApp.router(
-            onGenerateTitle: (context) => context.l10n.appTitle,
-            theme: _light,
-            darkTheme: _dark,
-            themeMode: context.watch<ThemeModeCubit>().state,
-            routerConfig: _router,
-            locale: L10n.resolve(context.watch<LocaleCubit>().state),
-            supportedLocales: AppLocalizations.supportedLocales,
-            localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
-            // Cho code không có BuildContext (cubit, exception…) dùng `tr`.
-            builder: (context, child) {
-              L10n.current = context.l10n;
-              return child!;
+          builder: (context) => BlocListener<NetworkCubit, NetworkState>(
+            listenWhen: (a, b) => a.connection != b.connection,
+            listener: (_, s) {
+              if (s.offline) d.engine.cancelNetwork();
             },
+            child: MaterialApp.router(
+              onGenerateTitle: (context) => context.l10n.appTitle,
+              theme: _light,
+              darkTheme: _dark,
+              themeMode: context.watch<ThemeModeCubit>().state,
+              routerConfig: _router,
+              locale: L10n.resolve(context.watch<LocaleCubit>().state),
+              supportedLocales: AppLocalizations.supportedLocales,
+              localizationsDelegates: const [AppLocalizations.delegate, ...GlobalMaterialLocalizations.delegates],
+              // Cho code không có BuildContext (cubit, exception…) dùng `tr`.
+              builder: (context, child) {
+                L10n.current = context.l10n;
+                return Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    child ?? const SizedBox.shrink(),
+                    const Positioned(top: 0, left: 0, right: 0, child: NetworkBanner()),
+                  ],
+                );
+              },
+            ),
           ),
         ),
       ),

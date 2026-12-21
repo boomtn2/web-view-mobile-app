@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../ebook/data/local_book_source.dart';
 import '../../source/domain/book.dart';
 import '../domain/library_book.dart';
 import '../domain/library_repository.dart';
@@ -23,6 +24,9 @@ class LibraryState {
   List<LibraryBook> get history => _sorted((b) => b.hasHistory);
 
   List<LibraryBook> get downloaded => _sorted((b) => b.downloaded.isNotEmpty);
+
+  /// Truyện có ít nhất một chương đọc được không cần mạng.
+  List<LibraryBook> get offline => _sorted((b) => b.downloaded.isNotEmpty || LocalBookSource.isLocal(b.url));
 }
 
 /// Tủ sách và lịch sử cho toàn app; cập nhật theo [LibraryRepository].

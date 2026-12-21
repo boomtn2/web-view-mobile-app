@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../../../core/error/exceptions.dart';
 import '../../../l10n/l10n.dart';
 import 'api_translator.dart';
 import 'codex_host_translator.dart';
@@ -83,7 +84,7 @@ class MiraiTranslator extends ApiTranslator {
       throw TranslateException(tr.miraiInvalid);
     } catch (_) {
       check();
-      throw TranslateException(tr.miraiConnection);
+      throw NetworkUnavailableException();
     } finally {
       timer.cancel();
       client.close(force: true);
@@ -253,7 +254,7 @@ class MiraiTranslator extends ApiTranslator {
       throw TranslateException(tr.miraiInvalid);
     } catch (_) {
       check();
-      throw TranslateException(tr.miraiConnection);
+      throw NetworkUnavailableException();
     } finally {
       phase?.call(null);
       timer.cancel();

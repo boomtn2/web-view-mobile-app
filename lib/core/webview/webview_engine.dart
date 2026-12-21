@@ -72,6 +72,12 @@ class WebViewEngine {
   /// Gọi sau khi đăng nhập/xác minh để lần sau tải lại trang.
   void invalidate() => _currentUrl = null;
 
+  /// Kết thúc yêu cầu WebView đang chờ khi mạng vừa mất.
+  void cancelNetwork() {
+    _currentUrl = null;
+    _finishLoad(NetworkUnavailableException());
+  }
+
   /// Mở [url]. Bỏ qua nếu trang đang mở chính là [url], trừ khi [force].
   /// Tự chờ trang xác minh Cloudflare (nếu có) qua đi.
   Future<void> open(String url, {bool force = false}) async {
@@ -93,7 +99,9 @@ class WebViewEngine {
     try {
       await load.future.timeout(_loadTimeout, onTimeout: () {});
     } on _LoadFailure catch (f) {
-      throw SourceException((await f.error.resolveOffline()).summary);
+      final error = await f.error.resolveOffline();
+      if (error.title == tr.webOfflineTitle) throw NetworkUnavailableException(error.summary);
+      throw SourceException(error.summary);
     }
   }
 

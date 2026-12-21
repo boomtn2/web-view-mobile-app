@@ -515,6 +515,18 @@ abstract class AppLocalizations {
   /// **'Tủ sách'**
   String get navShelf;
 
+  /// No description provided for @offlineBooks.
+  ///
+  /// In vi, this message translates to:
+  /// **'Truyện đọc offline'**
+  String get offlineBooks;
+
+  /// No description provided for @noOfflineBooks.
+  ///
+  /// In vi, this message translates to:
+  /// **'Chưa có chương nào được tải để đọc offline.'**
+  String get noOfflineBooks;
+
   /// No description provided for @navHistory.
   ///
   /// In vi, this message translates to:
@@ -838,6 +850,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Kiểm tra Wi-Fi hoặc dữ liệu di động, rồi bấm Thử lại.'**
   String get webOfflineMessage;
+
+  /// No description provided for @networkOfflineNotice.
+  ///
+  /// In vi, this message translates to:
+  /// **'Mất kết nối mạng. Tác vụ sẽ tiếp tục khi mạng trở lại.'**
+  String get networkOfflineNotice;
 
   /// No description provided for @webNotFoundTitle.
   ///
@@ -1486,6 +1504,12 @@ abstract class AppLocalizations {
   /// In vi, this message translates to:
   /// **'Tạm dừng'**
   String get statusPaused;
+
+  /// No description provided for @networkPaused.
+  ///
+  /// In vi, this message translates to:
+  /// **'Đang chờ mạng'**
+  String get networkPaused;
 
   /// No description provided for @failedCount.
   ///

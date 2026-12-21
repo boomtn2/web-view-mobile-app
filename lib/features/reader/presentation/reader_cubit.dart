@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/error/exceptions.dart';
+import '../../../core/network/network_status.dart';
 import '../../library/domain/chapter_repository.dart';
 import '../../library/domain/library_repository.dart';
 import '../../source/domain/book.dart';
@@ -70,13 +74,19 @@ class ReaderCubit extends Cubit<ReaderState> {
     required this._chapters,
     required this._library,
     required this._plugins,
+    NetworkCubit? network,
     this.translationId,
-  }) : super(ReaderState(url: chapterUrl, bookUrl: bookUrl, bookTitle: bookTitle ?? ''));
+  }) : _network = network,
+       super(ReaderState(url: chapterUrl, bookUrl: bookUrl, bookTitle: bookTitle ?? '')) {
+    _networkSub = network?.stream.listen(_onNetwork);
+  }
 
   final ChapterRepository _chapters;
   final LibraryRepository _library;
   final PluginRepository _plugins;
+  final NetworkCubit? _network;
   final String Function()? translationId;
+  StreamSubscription<NetworkState>? _networkSub;
 
   NovelSource get source => _plugins.sourceForUrl(state.url);
 
@@ -87,14 +97,18 @@ class ReaderCubit extends Cubit<ReaderState> {
 
   int _generation = 0;
   String? _displayedUrl;
+  ({String url, double progress, bool refresh})? _pendingNetwork;
 
   void cancelLoad() {
     if (isClosed || !state.loading) return;
     _generation++;
+    _pendingNetwork = null;
     emit(state.copyWith(url: _displayedUrl, loading: false));
   }
 
-  Future<void> load({double progress = 0, bool refresh = false}) => _load(state.url, progress, refresh);
+  Future<void> load({double progress = 0, bool refresh = false}) {
+    return _load(state.url, progress, refresh);
+  }
 
   Future<void> _load(String url, double progress, bool refresh) async {
     if (isClosed || state.loading) return;
@@ -105,11 +119,7 @@ class ReaderCubit extends Cubit<ReaderState> {
       if (isClosed || generation != _generation) return;
       final saved = translationId == null
           ? null
-          : await SavedTranslation.lookup(
-              chapter,
-              language: language,
-              legacyId: translationId!(),
-            );
+          : await SavedTranslation.lookup(chapter, language: language, legacyId: translationId!());
       if (isClosed || generation != _generation) return;
       _displayedUrl = url;
       final bookUrl = state.bookUrl ?? chapter.bookUrl ?? _bookOfChapter(url);
@@ -135,8 +145,30 @@ class ReaderCubit extends Cubit<ReaderState> {
       }
       _chapters.prefetch(chapter.nextUrl);
     } catch (e) {
-      if (!isClosed && generation == _generation) emit(state.copyWith(loading: false, error: e));
+      if (isNetworkException(e) || _network?.state.offline == true) {
+        _pauseForNetwork(url, progress, refresh);
+      } else if (!isClosed && generation == _generation) {
+        emit(state.copyWith(loading: false, error: e));
+      }
     }
+  }
+
+  void _pauseForNetwork(String url, double progress, bool refresh) {
+    if (isClosed) return;
+    _generation++;
+    _pendingNetwork = (url: url, progress: progress, refresh: refresh);
+    emit(state.copyWith(url: url, loading: false, error: NetworkUnavailableException()));
+  }
+
+  void _onNetwork(NetworkState network) {
+    if (network.offline) {
+      if (state.loading) _pauseForNetwork(state.url, state.startFraction, false);
+      return;
+    }
+    final pending = _pendingNetwork;
+    if (pending == null || network.connection != NetworkConnection.online) return;
+    _pendingNetwork = null;
+    unawaited(_load(pending.url, pending.progress, pending.refresh));
   }
 
   /// Mở chương [url]. [fromEnd]: bắt đầu ở trang cuối (khi lật lùi qua chương trước).
@@ -175,6 +207,7 @@ class ReaderCubit extends Cubit<ReaderState> {
   @override
   Future<void> close() async {
     _generation++;
+    await _networkSub?.cancel();
     await _library.flush();
     return super.close();
   }

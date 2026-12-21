@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/routes.dart';
+import '../../../core/network/network_status.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../l10n/l10n.dart';
 import '../../source/domain/book.dart';
@@ -19,7 +20,7 @@ class BookListView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => BlocProvider(
-    create: (_) => BookListCubit(source, url)..refresh(),
+    create: (context) => BookListCubit(source, url, context.read<NetworkCubit>())..refresh(),
     child: _BookList(source: source),
   );
 }

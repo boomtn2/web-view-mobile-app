@@ -139,6 +139,7 @@ class _TaskTile extends StatelessWidget {
       DownloadStatus.queued => context.l10n.statusQueued,
       DownloadStatus.running => context.l10n.statusRunning,
       DownloadStatus.paused => context.l10n.statusPaused,
+      DownloadStatus.networkPaused => context.l10n.networkPaused,
       DownloadStatus.done => context.l10n.done,
       DownloadStatus.error => t.error ?? context.l10n.error,
     };

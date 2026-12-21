@@ -246,6 +246,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get navShelf => 'Shelf';
 
   @override
+  String get offlineBooks => 'Offline books';
+
+  @override
+  String get noOfflineBooks => 'No downloaded chapters are available for offline reading.';
+
+  @override
   String get navHistory => 'History';
 
   @override
@@ -428,6 +434,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get webOfflineMessage => 'Check Wi-Fi or mobile data, then tap Retry.';
+
+  @override
+  String get networkOfflineNotice => 'No internet connection. Tasks will resume when it returns.';
 
   @override
   String get webNotFoundTitle => 'Website not found';
@@ -837,6 +846,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get statusPaused => 'Paused';
+
+  @override
+  String get networkPaused => 'Waiting for network';
 
   @override
   String failedCount(int count) {
