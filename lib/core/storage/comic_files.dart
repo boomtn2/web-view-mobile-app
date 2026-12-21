@@ -12,6 +12,15 @@ class ComicFiles {
   Future<Directory> get directory async => Directory(AppStorage.join((await root(download)).path, urlKey(chapter)));
   Future<File> file(String name) async => File(AppStorage.join((await directory).path, name));
   Future<File> image(String url) => file('${urlKey(url)}.img');
+
+  static Future<File?> findLocal(String chapter, String url) async {
+    for (final download in [false, true]) {
+      final file = await ComicFiles(chapter, download: download).image(url);
+      if (await file.exists()) return file;
+    }
+    return null;
+  }
+
   static final _saving = <String, Future<void>>{};
   Future<void> save(String url, Future<Uint8List> Function() load) async {
     final target = await image(url);

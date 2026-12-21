@@ -11,6 +11,27 @@ import 'package:webview/features/comic/domain/comic_text.dart';
 import 'package:webview/features/source/domain/book.dart';
 
 void main() {
+  test('Chương dịch dở vẫn giữ ảnh cuối chưa OCR', () async {
+    final root = await Directory.systemTemp.createTemp('comic');
+    addTearDown(() => root.delete(recursive: true));
+    AppStorage.overrideRoot(root);
+    const chapter = ChapterContent(
+      url: 'partial',
+      title: 'Chương',
+      bookTitle: 'Truyện',
+      paragraphs: [],
+      images: ['first', 'last'],
+    );
+    await ComicFiles(chapter.url).save('last', () async => Uint8List.fromList([3, 4]));
+    await ComicArchive(chapter, 'zh', {
+      'first': const ComicPageText(url: 'first', width: 100, height: 200, bubbles: []),
+    }).save();
+    final saved = (await ComicArchive.find(chapter.url))!;
+    expect(saved.complete, isFalse);
+    expect(saved.chapter.images, ['first', 'last']);
+    expect(await ImageFileCache.instance.bytes(saved.chapter.images.last, {'Referer': chapter.url}), [3, 4]);
+  });
+
   test('Mở lại ảnh và bản dịch từ máy, xoá riêng từng bản', () async {
     final root = await Directory.systemTemp.createTemp('comic');
     addTearDown(() => root.delete(recursive: true));

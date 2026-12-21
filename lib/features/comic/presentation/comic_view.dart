@@ -218,9 +218,11 @@ class _ComicPageViewState extends State<ComicPageView> {
     super.dispose();
   }
 
-  void _retry() {
+  Future<void> _retry() async {
+    ImageFileCache.instance.clearFailure(widget.url);
+    await _image.evict();
+    if (!mounted) return;
     setState(() => _failed = false);
-    _image.evict();
     didChangeDependencies();
   }
 

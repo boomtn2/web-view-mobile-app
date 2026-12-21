@@ -97,7 +97,8 @@ class _ComicHistoryState extends State<ComicHistory> {
                         ],
                       ),
                       body: ComicReaderView(
-                        images: c.images.where(archive.pages.containsKey).toList(),
+                        // OCR có thể bị ngắt giữa chương. Trang chưa dịch vẫn hiển thị ảnh gốc.
+                        images: c.images,
                         referer: c.url,
                         theme: const ReaderSettings().theme,
                         initialFraction: 0,
