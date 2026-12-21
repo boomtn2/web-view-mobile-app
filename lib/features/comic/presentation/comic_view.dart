@@ -1,9 +1,11 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/storage/disk_cache.dart';
 import '../../../core/widgets/cached_image.dart';
 import '../../../l10n/l10n.dart';
 import '../../reader/domain/reader_settings.dart';
@@ -50,64 +52,170 @@ class ComicReaderView extends StatefulWidget {
   State<ComicReaderView> createState() => ComicReaderViewState();
 }
 
+// Dùng tổng thật thay vì ngoại suy từ chiều cao vài ảnh đang hiện.
+class _PageDelegate extends SliverChildBuilderDelegate {
+  _PageDelegate(super.builder, this.total, int count) : super(childCount: count);
+  final double total;
+
+  @override
+  double estimateMaxScrollOffset(
+    int firstIndex,
+    int lastIndex,
+    double leadingScrollOffset,
+    double trailingScrollOffset,
+  ) => total;
+}
+
 class ComicReaderViewState extends State<ComicReaderView> {
-  final ScrollController _controller = ScrollController();
+  ScrollController? _controller;
   double _fraction = 0;
+  List<double> _heights = const [];
+  double _top = 0;
+  bool _restoring = false;
+  bool _scheduled = false;
+  Timer? _saveTimer;
+  ({int index, double part})? _resume;
+  String get _key => 'comic-position:v1:${widget.referer}';
 
   @override
   void initState() {
     super.initState();
     _fraction = widget.initialFraction;
-    _controller.addListener(_onScroll);
     if (widget.initialFraction > 0) {
-      // Ảnh tải dần làm chiều cao đổi: nhảy lại vài lần cho tới khi ổn định.
-      var tries = 0;
-      void jump(Duration _) {
-        if (!mounted || !_controller.hasClients) return;
-        final max = _controller.position.maxScrollExtent;
-        _controller.jumpTo((widget.initialFraction * max).clamp(0, max));
-        if (++tries < 6) Future.delayed(const Duration(milliseconds: 300), () => jump(Duration.zero));
-      }
-
-      WidgetsBinding.instance.addPostFrameCallback(jump);
+      _restoring = true;
+      unawaited(_restore());
     }
+  }
+
+  Future<void> _restore() async {
+    try {
+      final data = await DiskCache.comic.readJson(_key);
+      if (!mounted) return;
+      if (data case {'fraction': final num f, 'index': final int i, 'part': final num part, 'url': final String url}) {
+        // Routes.read làm tròn tiến độ tới 4 chữ số thập phân.
+        if (f.toStringAsFixed(4) == _fraction.toStringAsFixed(4) &&
+            i >= 0 &&
+            i < widget.images.length &&
+            widget.images[i] == url &&
+            part >= 0 &&
+            part <= 1) {
+          _resume = (index: i, part: part.toDouble());
+        }
+      }
+    } on Exception {
+      // Chương cũ hoặc cache đã bị dọn: dùng phần trăm đã lưu trong thư viện.
+    } finally {
+      if (mounted) setState(() => _restoring = false);
+    }
+  }
+
+  // Vị trí tương đối trong ảnh không đổi khi kích thước màn hình hoặc ảnh thay đổi.
+  ({int index, double part})? _anchor(double pixels) {
+    var y = pixels - _top;
+    if (y < 0) return null;
+    for (var i = 0; i < _heights.length; i++) {
+      if (y < _heights[i]) return (index: i, part: y / _heights[i]);
+      y -= _heights[i];
+    }
+    return null;
+  }
+
+  Future<void> _savePosition(ScrollPosition position) async {
+    if (_fraction <= 0) return;
+    final anchor = _anchor(position.pixels);
+    if (anchor == null || anchor.index >= widget.images.length) return;
+    try {
+      await DiskCache.comic.writeJson(_key, {
+        'fraction': _fraction,
+        'index': anchor.index,
+        'part': anchor.part,
+        'url': widget.images[anchor.index],
+      });
+    } on Exception {
+      // Phần trăm trong thư viện vẫn dùng được nếu không ghi được cache.
+    }
+  }
+
+  void _aspectChanged() {
+    if (_scheduled) return;
+    _scheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scheduled = false;
+      if (mounted) setState(() {});
+    });
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _saveTimer?.cancel();
+    _controller?.dispose();
     super.dispose();
   }
 
   void _onScroll() {
-    final p = _controller.position;
+    final p = _controller!.position;
     final f = p.maxScrollExtent <= 0 ? 1.0 : (p.pixels / p.maxScrollExtent).clamp(0.0, 1.0);
-    if ((f - _fraction).abs() > 0.002) {
+    if ((f - _fraction).abs() >= 0.0001) {
       _fraction = f;
       widget.onProgress(f);
+      _saveTimer?.cancel();
+      _saveTimer = Timer(const Duration(milliseconds: 350), () => _savePosition(p));
     }
   }
 
   void jumpToFraction(double f) {
-    if (!_controller.hasClients) return;
-    _controller.jumpTo(f.clamp(0.0, 1.0) * _controller.position.maxScrollExtent);
+    final controller = _controller;
+    if (controller == null || !controller.hasClients) return;
+    controller.jumpTo(f.clamp(0.0, 1.0) * controller.position.maxScrollExtent);
   }
 
   /// Cuộn một màn hình (chạm hai đầu màn hình).
   void scrollPage(int dir) {
-    if (!_controller.hasClients) return;
-    final p = _controller.position;
+    final controller = _controller;
+    if (controller == null || !controller.hasClients) return;
+    final p = controller.position;
     final target = (p.pixels + dir * p.viewportDimension * 0.85).clamp(0.0, p.maxScrollExtent);
-    _controller.animateTo(target, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic);
+    controller.animateTo(target, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic);
   }
 
   @override
   Widget build(BuildContext context) {
+    if (_restoring) return const SizedBox.expand();
     final images = widget.images;
+    final ratios = context.select(
+      (ComicTranslateCubit c) => [for (final url in images) c.state.pages[url]?.aspectRatio],
+    );
     final secondary = widget.theme.secondaryText;
     return LayoutBuilder(
       builder: (context, c) {
         final viewportHeight = math.max(1.0, c.maxHeight - widget.padding.vertical);
+        final header = widget.onPrevChapter == null ? 8.0 : 48.0;
+        final footer = widget.onNextChapter == null ? 72.0 : 96.0;
+        final position = _controller?.hasClients == true ? _controller!.position : null;
+        final anchor = position == null ? _resume : _anchor(position.pixels);
+        _top = widget.padding.top + header;
+        _heights = [
+          for (var i = 0; i < images.length; i++)
+            _pageHeight(c.maxWidth, viewportHeight, _aspects[images[i]] ?? ratios[i] ?? 0.75),
+        ];
+        final total = header + _heights.fold(0.0, (sum, h) => sum + h) + footer;
+        final max = math.max(0.0, total - viewportHeight);
+        final target = anchor != null && anchor.index < images.length
+            ? _heights.take(anchor.index).fold(_top, (sum, h) => sum + h) + _heights[anchor.index] * anchor.part
+            : position?.pixels ?? _fraction * max;
+        _controller ??= ScrollController(
+          initialScrollOffset: target.clamp(0.0, max),
+          keepScrollOffset: false,
+          onDetach: (p) {
+            if (_saveTimer?.isActive == true) {
+              _saveTimer!.cancel();
+              unawaited(_savePosition(p));
+            }
+          },
+        )..addListener(_onScroll);
+        if (position != null && anchor != null && (target - position.pixels).abs() > 0.01) {
+          position.correctBy(target.clamp(0.0, max) - position.pixels);
+        }
         return GestureDetector(
           behavior: HitTestBehavior.translucent,
           onTapUp: (d) => widget.onTap(tapZoneFor(d.localPosition, c.biggest, vertical: true)),
@@ -115,53 +223,74 @@ class ComicReaderViewState extends State<ComicReaderView> {
           onLongPressStart: (_) => context.read<ComicTranslateCubit>().setShowOriginal(true),
           onLongPressEnd: (_) => context.read<ComicTranslateCubit>().setShowOriginal(false),
           onLongPressCancel: () => context.read<ComicTranslateCubit>().setShowOriginal(false),
-          child: ListView.builder(
+          child: CustomScrollView(
             controller: _controller,
-            padding: EdgeInsets.only(top: widget.padding.top, bottom: widget.padding.bottom),
             // Tải trước khoảng hai màn hình ảnh phía dưới.
             scrollCacheExtent: ScrollCacheExtent.pixels(c.maxHeight * 2),
-            itemCount: images.length + 2,
-            itemBuilder: (context, i) {
-              if (i == 0) {
-                return widget.onPrevChapter == null
-                    ? const SizedBox(height: 8)
-                    : TextButton.icon(
-                        onPressed: widget.onPrevChapter,
-                        icon: Icon(Icons.keyboard_arrow_up, color: secondary),
-                        label: Text(context.l10n.previousChapter, style: TextStyle(color: secondary)),
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsets.only(top: widget.padding.top, bottom: widget.padding.bottom),
+                sliver: SliverVariedExtentList(
+                  itemExtentBuilder: (i, _) => i == 0
+                      ? header
+                      : i == images.length + 1
+                      ? footer
+                      : i > images.length
+                      ? null
+                      : _heights[i - 1],
+                  delegate: _PageDelegate(
+                    (context, i) {
+                      if (i == 0) {
+                        return widget.onPrevChapter == null
+                            ? const SizedBox(height: 8)
+                            : TextButton.icon(
+                                onPressed: widget.onPrevChapter,
+                                icon: Icon(Icons.keyboard_arrow_up, color: secondary),
+                                label: Text(context.l10n.previousChapter, style: TextStyle(color: secondary)),
+                              );
+                      }
+                      if (i == images.length + 1) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 24),
+                          child: widget.onNextChapter == null
+                              ? Center(
+                                  child: Text(context.l10n.ttsBookEnded, style: TextStyle(color: secondary)),
+                                )
+                              : Center(
+                                  child: FilledButton.icon(
+                                    onPressed: widget.onNextChapter,
+                                    icon: const Icon(Icons.keyboard_arrow_down),
+                                    label: Text(context.l10n.nextChapter),
+                                  ),
+                                ),
+                        );
+                      }
+                      final url = images[i - 1];
+                      return ComicPageView(
+                        key: ValueKey(url),
+                        url: url,
+                        referer: widget.referer,
+                        background: secondary,
+                        height: _heights[i - 1],
+                        maxWidth: c.maxWidth * widget.imageScale,
+                        onAspectChanged: _aspectChanged,
                       );
-              }
-              if (i == images.length + 1) {
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 24),
-                  child: widget.onNextChapter == null
-                      ? Center(
-                          child: Text(context.l10n.ttsBookEnded, style: TextStyle(color: secondary)),
-                        )
-                      : Center(
-                          child: FilledButton.icon(
-                            onPressed: widget.onNextChapter,
-                            icon: const Icon(Icons.keyboard_arrow_down),
-                            label: Text(context.l10n.nextChapter),
-                          ),
-                        ),
-                );
-              }
-              final url = images[i - 1];
-              return ComicPageView(
-                key: ValueKey(url),
-                url: url,
-                referer: widget.referer,
-                background: secondary,
-                imageMode: widget.imageMode,
-                imageScale: widget.imageScale,
-                viewportHeight: viewportHeight,
-              );
-            },
+                    },
+                    total,
+                    images.length + 2,
+                  ),
+                ),
+              ),
+            ],
           ),
         );
       },
     );
+  }
+
+  double _pageHeight(double width, double viewport, double ratio) {
+    final height = width * widget.imageScale / (ratio > 0 ? ratio : 0.75);
+    return widget.imageMode == ComicImageMode.fitPage ? math.min(height, viewport) : height;
   }
 }
 
@@ -175,17 +304,17 @@ class ComicPageView extends StatefulWidget {
     required this.url,
     required this.referer,
     required this.background,
-    required this.imageMode,
-    required this.imageScale,
-    required this.viewportHeight,
+    required this.height,
+    required this.maxWidth,
+    required this.onAspectChanged,
   });
 
   final String url;
   final String referer;
   final Color background;
-  final ComicImageMode imageMode;
-  final double imageScale;
-  final double viewportHeight;
+  final double height;
+  final double maxWidth;
+  final VoidCallback onAspectChanged;
 
   @override
   State<ComicPageView> createState() => _ComicPageViewState();
@@ -197,7 +326,11 @@ class _ComicPageViewState extends State<ComicPageView> {
   late final ImageStreamListener _listener = ImageStreamListener(
     (info, _) {
       final a = info.image.width / info.image.height;
-      if (_aspects[widget.url] != a && mounted) setState(() => _aspects[widget.url] = a);
+      if (_aspects[widget.url] != a && mounted) {
+        _aspects[widget.url] = a;
+        widget.onAspectChanged();
+      }
+      info.dispose();
     },
     onError: (_, _) {
       if (mounted) setState(() => _failed = true);
@@ -232,14 +365,10 @@ class _ComicPageViewState extends State<ComicPageView> {
       (ComicTranslateCubit c) => (c.state.pages[widget.url], c.state.showTranslation),
     );
     final aspect = _aspects[widget.url] ?? text?.aspectRatio;
-    final ratio = aspect ?? 0.75;
-    final maxWidth = MediaQuery.sizeOf(context).width;
-    final width = widget.imageMode == ComicImageMode.fitPage
-        ? math.min(maxWidth * widget.imageScale, widget.viewportHeight * ratio)
-        : maxWidth * widget.imageScale;
-    final height = width / ratio;
+    final height = widget.height;
+    final width = aspect != null && aspect > 0 ? math.min(widget.maxWidth, height * aspect) : widget.maxWidth;
     return SizedBox(
-      width: maxWidth,
+      width: double.infinity,
       height: height,
       child: Center(
         child: SizedBox(
@@ -361,6 +490,44 @@ class _FittedText extends StatelessWidget {
   final String text;
   final Color color;
   final Color? outline;
+  static final _sizes = <(String, double, double), double>{};
+  static final _spaces = RegExp(r'\s+');
+
+  double _fit(double w, double h, TextStyle Function(double) style) {
+    final key = (text, w, h);
+    final cached = _sizes.remove(key);
+    if (cached != null) return _sizes[key] = cached;
+    final paragraph = TextPainter(textDirection: TextDirection.ltr, textAlign: TextAlign.center);
+    final words = TextPainter(textDirection: TextDirection.ltr);
+    // Mỗi từ một dòng: chiều rộng lớn nhất thay cho việc đo từng từ riêng.
+    final lines = text.replaceAll(_spaces, '\n');
+    bool fits(double size) {
+      final font = style(size);
+      paragraph.text = TextSpan(text: text, style: font);
+      paragraph.layout(maxWidth: w);
+      if (paragraph.height > h || paragraph.computeLineMetrics().any((m) => m.width > w + 0.5)) return false;
+      words.text = TextSpan(text: lines, style: font);
+      words.layout();
+      return words.maxIntrinsicWidth <= w + 0.5;
+    }
+
+    try {
+      var lo = 5.0, hi = math.min(40.0, h);
+      while (hi - lo > 0.5) {
+        final mid = (lo + hi) / 2;
+        if (fits(mid)) {
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+      if (_sizes.length >= 512) _sizes.remove(_sizes.keys.first);
+      return _sizes[key] = lo;
+    } finally {
+      paragraph.dispose();
+      words.dispose();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -385,50 +552,15 @@ class _FittedText extends StatelessWidget {
                     Shadow(color: outline!, offset: o),
                 ],
         );
-        bool fits(double size) {
-          final tp = TextPainter(
-            text: TextSpan(text: text, style: style(size)),
-            textDirection: TextDirection.ltr,
-            textAlign: TextAlign.center,
-          )..layout(maxWidth: w);
-          final ok = tp.height <= h && tp.computeLineMetrics().every((m) => m.width <= w + 0.5) && !_breaksWord(tp, w);
-          tp.dispose();
-          return ok;
-        }
-
-        var lo = 5.0, hi = math.min(40.0, h);
-        if (!fits(lo)) hi = lo;
-        while (hi - lo > 0.5) {
-          final mid = (lo + hi) / 2;
-          if (fits(mid)) {
-            lo = mid;
-          } else {
-            hi = mid;
-          }
-        }
+        final size = _fit(w, h, style);
         return Padding(
           padding: EdgeInsets.all(pad),
           child: Center(
-            child: Text(text, textAlign: TextAlign.center, style: style(lo), textScaler: TextScaler.noScaling),
+            child: Text(text, textAlign: TextAlign.center, style: style(size), textScaler: TextScaler.noScaling),
           ),
         );
       },
     );
-  }
-
-  /// Một từ dài hơn bề ngang bị bẻ giữa chừng: coi như không vừa.
-  bool _breaksWord(TextPainter tp, double w) {
-    for (final word in text.split(RegExp(r'\s+'))) {
-      if (word.isEmpty) continue;
-      final p = TextPainter(
-        text: TextSpan(text: word, style: tp.text!.style),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      final over = p.width > w + 0.5;
-      p.dispose();
-      if (over) return true;
-    }
-    return false;
   }
 }
 
