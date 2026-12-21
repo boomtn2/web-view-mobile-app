@@ -4,8 +4,11 @@ import '../../../l10n/l10n.dart';
 import '../data/mirai_translator.dart';
 import '../data/translator.dart';
 
-Future<bool?> showMiraiDialog(BuildContext context) =>
-    showDialog<bool>(context: context, builder: (_) => const _MiraiDialog(), barrierDismissible: false);
+Future<bool?> showMiraiDialog(BuildContext context) async {
+  await MiraiTranslator.load();
+  if (!context.mounted) return null;
+  return showDialog<bool>(context: context, builder: (_) => const _MiraiDialog(), barrierDismissible: false);
+}
 
 class _MiraiDialog extends StatefulWidget {
   const _MiraiDialog();

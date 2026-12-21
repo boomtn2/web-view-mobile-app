@@ -36,3 +36,16 @@ Bỏ vòng 0 và lấy trung vị 7 vòng còn lại của mỗi cột, đơn v�
 - `bytes` là tổng số byte PNG của các phần và ảnh thu nhỏ.
 
 Không bao gồm đọc file, ghi file tạm, cầu nối Dart–Rust hay nhận dạng ML Kit. Chất lượng lọc, thuật toán nén và đường đi bộ nhớ khác nhau. Bản Flutter debug trên máy ảo và bản Rust release chỉ giúp chọn bước cần thử tiếp. Trước khi tích hợp, cần so sánh trên Android ARM64 với Flutter profile, đo cả bộ nhớ đỉnh, thời gian toàn trang và độ chính xác OCR.
+
+## So sánh ML Kit đọc nguyên trang và từng vùng
+
+Chạy riêng trên Android với bản lưu có ít nhất 12 trang dài đã nhận diện được chữ và còn file ảnh. Chọn mã thư mục 16 ký tự của chương. Lệnh này dùng chung dữ liệu với app debug. Sau khi thấy `TILE_TEST done`, thoát và chạy lại `flutter run --debug -t lib/main.dart`.
+
+```powershell
+adb shell run-as com.example.webview ls files/comic_history
+flutter run --debug -t tool/ocr_bench/compare_tiles.dart --dart-define=CHAPTER_KEY=0123456789abcdef
+```
+
+Vòng -1 làm nóng. 12 vòng sau chọn trang cách đều trong danh sách đủ điều kiện, đổi thứ tự hai cách đo sau mỗi trang. Nếu có ít hơn 12 trang, mẫu có thể lặp. Trang mất file bị bỏ qua. Không ghi vào bản dịch. Mỗi thời gian tính bằng ms, bắt đầu sau khi đã đọc và giải mã ảnh chung, kết thúc sau khi nhóm dòng và lọc nhiễu. Nhánh chia vùng gồm cả mã hóa PNG, ghi file tạm và ghép dòng trùng. Không tính phân tích màu, dịch hay render. Hai nhánh đều dùng ML Kit, không dùng Rust.
+
+Trên máy ảo x86_64, 12 trang tiếng Trung rộng 690 px cho trung vị 102 ms nguyên trang và 329 ms chia vùng. Tổng số nhóm lần lượt là 20 và 21. Chỉ một trang cho chuỗi văn bản theo nhóm trùng hoàn toàn sau khi sắp xếp. Khác biệt có thể do khoảng trắng, phân nhóm hoặc nhận dạng. Cần đối chiếu bản chép tay trước khi đổi cách cắt.

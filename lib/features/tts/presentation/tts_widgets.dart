@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/paper/paper.dart';
 import '../../../l10n/l10n.dart';
+import '../data/listen_store.dart';
 import '../data/sherpa/sherpa_voices.dart';
 import '../data/tts_engine.dart';
 import 'tts_player.dart';
@@ -253,7 +254,9 @@ Future<void> showParagraphActions(
 }
 
 /// Cài đặt giọng đọc: tốc độ, cao độ, chọn giọng, tự nghe chương sau.
-Future<void> showTtsSettingsSheet(BuildContext context) {
+Future<void> showTtsSettingsSheet(BuildContext context) async {
+  await context.read<ListenStore?>()?.init();
+  if (!context.mounted) return;
   final player = context.read<TtsPlayer>();
   return showModalBottomSheet<void>(
     context: context,

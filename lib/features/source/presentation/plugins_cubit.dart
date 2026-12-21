@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../app/bootstrap.dart';
 import '../domain/novel_source.dart';
 import '../domain/plugin.dart';
 import '../domain/plugin_repository.dart';
@@ -81,6 +82,14 @@ class PluginsCubit extends Cubit<PluginsState> {
 
   final PluginRepository _repo;
   late final StreamSubscription<void> _sub;
+  late final Future<void> _ready = _initialize();
+
+  Future<void> ensureLoaded() => _ready;
+
+  Future<void> _initialize() async {
+    await guardInit('plugins', _repo.init(), null);
+    if (!isClosed) _sync();
+  }
 
   void _sync() => emit(
     state.copyWith(

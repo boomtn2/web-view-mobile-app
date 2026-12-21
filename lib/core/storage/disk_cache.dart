@@ -58,6 +58,7 @@ class DiskCache {
   Future<void> writeJson(String key, Object? value) async {
     try {
       await AppStorage.writeJson(await _file(key), value);
+      unawaited(pruneIfDue());
     } on FileSystemException {
       // Hết chỗ / thư mục bị dọn: bỏ qua, lần sau tải lại.
     }
@@ -68,7 +69,25 @@ class DiskCache {
     if (await f.exists()) await f.delete();
   }
 
-  /// Xoá các mục quá hạn (gọi lúc khởi động, chạy nền).
+  DateTime? _checkedAt;
+
+  /// Chỉ dọn cache vừa ghi, tối đa một lần mỗi ngày kể cả khi mở lại app.
+  Future<void> pruneIfDue() async {
+    final now = DateTime.now();
+    const interval = Duration(days: 1);
+    if (_checkedAt != null && now.difference(_checkedAt!) < interval) return;
+    _checkedAt = now;
+    try {
+      final stamp = File(AppStorage.join((await dir()).parent.path, '.pruned_$namespace'));
+      if (await stamp.exists() && now.difference(await stamp.lastModified()) < interval) return;
+      await prune();
+      await stamp.writeAsString('');
+    } on FileSystemException {
+      // Cache có thể bị hệ thống dọn bất kỳ lúc nào.
+    }
+  }
+
+  /// Xoá các mục quá hạn.
   Future<void> prune() async {
     try {
       final cutoff = DateTime.now().subtract(maxAge);

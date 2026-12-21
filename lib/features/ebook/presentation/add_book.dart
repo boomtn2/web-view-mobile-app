@@ -14,6 +14,7 @@ import '../../../l10n/l10n.dart';
 import '../../library/presentation/library_cubit.dart';
 import '../../source/domain/novel_source.dart';
 import '../../source/domain/plugin_repository.dart';
+import '../../source/presentation/plugins_cubit.dart';
 import '../data/ebook_parsers.dart';
 import '../data/local_book_source.dart';
 import '../data/pdf_text.dart';
@@ -69,11 +70,11 @@ Future<void> openLinkDialog(BuildContext context) async {
     initial: RegExp(r'^https?://\S+$').hasMatch(clip) ? clip : '',
   );
   if (raw == null || !context.mounted) return;
-  openLink(context, raw);
+  await openLink(context, raw);
 }
 
 /// Mở [raw]: trang truyện → thông tin truyện; chương → đọc; danh sách → kết quả.
-void openLink(BuildContext context, String raw) {
+Future<void> openLink(BuildContext context, String raw) async {
   var text = raw.trim();
   if (!RegExp(r'^[a-z]+://', caseSensitive: false).hasMatch(text)) text = 'https://$text';
   final uri = Uri.tryParse(text);
@@ -82,6 +83,8 @@ void openLink(BuildContext context, String raw) {
     return;
   }
   final url = uri.toString();
+  await context.read<PluginsCubit>().ensureLoaded();
+  if (!context.mounted) return;
   final source = context.read<PluginRepository>().sourceForUrl(url);
   if (source is MissingSource) {
     showToast(context, context.l10n.errNoPluginForHost(uri.host));
@@ -89,11 +92,11 @@ void openLink(BuildContext context, String raw) {
   }
   switch (source.linkKind(url)) {
     case LinkKind.chapter:
-      context.push(Routes.read(url));
+      await context.push(Routes.read(url));
     case LinkKind.list:
-      context.push(Routes.filterResults(source.id, url, '${uri.host}${uri.path == '/' ? '' : uri.path}'));
+      await context.push(Routes.filterResults(source.id, url, '${uri.host}${uri.path == '/' ? '' : uri.path}'));
     case LinkKind.book:
-      context.push(Routes.book(url));
+      await context.push(Routes.book(url));
   }
 }
 

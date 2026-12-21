@@ -5,6 +5,7 @@ import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
 import '../../l10n/l10n.dart';
 import '../error/exceptions.dart';
+import '../storage/cache_maintenance.dart';
 import '../utils/background.dart';
 import 'ad_block.dart';
 import 'web_error.dart';
@@ -177,6 +178,7 @@ class WebViewEngine {
   // ---------------------------------------------------------------------------
 
   Future<InAppWebViewController> _ensureStarted() async {
+    await CacheMaintenance.webView();
     final existing = _controller;
     if (existing != null) return existing;
 

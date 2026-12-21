@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/storage/cache_maintenance.dart';
 import '../data/chatgpt_translator.dart';
 
 /// WebView chatgpt.com dùng để dịch. Cần nằm trên màn hình (dù rất nhỏ) thì
@@ -32,20 +33,25 @@ class _ChatGptPanelState extends State<ChatGptPanel> {
 
   @override
   Widget build(BuildContext context) {
-    return InAppWebView(
-      initialUrlRequest: URLRequest(url: WebUri(ChatGptTranslator.homeUrl)),
-      initialSettings: InAppWebViewSettings(
-        javaScriptEnabled: true,
-        domStorageEnabled: true,
-        thirdPartyCookiesEnabled: true,
-        userAgent: _userAgent,
-        mediaPlaybackRequiresUserGesture: true,
-      ),
-      onWebViewCreated: (c) {
-        _controller = c;
-        _translator.attach(c);
-      },
-      onLoadStop: (_, _) => _translator.onLoadStop(),
+    return FutureBuilder<void>(
+      future: CacheMaintenance.webView(),
+      builder: (_, snapshot) => snapshot.connectionState != ConnectionState.done
+          ? const SizedBox.shrink()
+          : InAppWebView(
+              initialUrlRequest: URLRequest(url: WebUri(ChatGptTranslator.homeUrl)),
+              initialSettings: InAppWebViewSettings(
+                javaScriptEnabled: true,
+                domStorageEnabled: true,
+                thirdPartyCookiesEnabled: true,
+                userAgent: _userAgent,
+                mediaPlaybackRequiresUserGesture: true,
+              ),
+              onWebViewCreated: (c) {
+                _controller = c;
+                _translator.attach(c);
+              },
+              onLoadStop: (_, _) => _translator.onLoadStop(),
+            ),
     );
   }
 }

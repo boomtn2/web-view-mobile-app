@@ -111,11 +111,16 @@ class TtsPlayer extends Cubit<TtsState> {
     required this._translators,
     required this._sourceLanguageOf,
     TtsEngine? engine,
-  }) : _engine = engine ?? TtsEngine(),
-       super(TtsState(prefs: _store.prefs)) {
-    _engine.onDone = _onDone;
-    _engine.onError = _onError;
+  }) : super(TtsState(prefs: _store.prefs)) {
+    if (engine != null) _instance = _bind(engine);
+    _store.ready.addListener(_restorePrefs);
   }
+
+  void _restorePrefs() => emit(state.copyWith(prefs: _store.prefs));
+
+  TtsEngine _bind(TtsEngine engine) => engine
+    ..onDone = _onDone
+    ..onError = _onError;
 
   /// Số mẩu xếp sẵn trong hàng đợi máy đọc.
   static const _depth = 2;
@@ -124,7 +129,8 @@ class TtsPlayer extends Cubit<TtsState> {
   final ListenStore _store;
   final TtsTranslatorProvider _translators;
   final String Function(String) _sourceLanguageOf;
-  final TtsEngine _engine;
+  TtsEngine? _instance;
+  TtsEngine get _engine => _instance ??= _bind(TtsEngine());
 
   ListenStore get store => _store;
   TtsEngine get engine => _engine;
@@ -657,12 +663,13 @@ class TtsPlayer extends Cubit<TtsState> {
 
   @override
   Future<void> close() async {
+    _store.ready.removeListener(_restorePrefs);
     _watchdog?.cancel();
     for (final s in _subs) {
       await s.cancel();
     }
-    await _engine.stop();
-    await _engine.dispose();
+    await _instance?.stop();
+    await _instance?.dispose();
     await _store.flush();
     return super.close();
   }

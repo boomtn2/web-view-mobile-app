@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+
 import '../../../core/storage/app_storage.dart';
 
 /// Chỗ nghe dở của một truyện.
@@ -145,7 +147,11 @@ class ListenStore {
   File? _prefsFile;
   Timer? _saveTimer;
 
-  Future<void> init() async {
+  final ready = ValueNotifier(false);
+  late final Future<void> _ready = _load();
+  Future<void> init() => _ready;
+
+  Future<void> _load() async {
     try {
       final root = (await AppStorage.root()).path;
       _historyFile = File(AppStorage.join(root, 'listen_history.json'));
@@ -161,6 +167,8 @@ class ListenStore {
       if (p is Map) prefs = TtsPrefs.fromJson(Map<String, dynamic>.from(p));
     } catch (_) {
       // Dữ liệu hỏng: bắt đầu lại từ trống, không làm hỏng app.
+    } finally {
+      ready.value = true;
     }
   }
 

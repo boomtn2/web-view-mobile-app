@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+import '../../../app/bootstrap.dart';
 import '../../../core/error/exceptions.dart';
 import '../../../l10n/l10n.dart';
 import 'api_translator.dart';
@@ -26,7 +27,9 @@ class MiraiTranslator extends ApiTranslator {
   static const _name = 'mirai_config_v1';
   static MiraiTranslator current = MiraiTranslator('', '');
 
-  static Future<void> load() async {
+  static final Future<void> _ready = guardInit('mirai', _load(), null);
+  static Future<void> load() => _ready;
+  static Future<void> _load() async {
     final raw = await _storage.read(key: _name);
     if (raw == null) return;
     final config = jsonDecode(raw) as Map;
@@ -156,6 +159,10 @@ class MiraiTranslator extends ApiTranslator {
     void Function(String) onPartial, [
     bool Function()? isCancelled,
   ]) async {
+    if (identical(this, current)) {
+      await load();
+      if (!identical(this, current)) return current.request(body, onPartial, isCancelled);
+    }
     if (key.trim().isEmpty) throw TranslateException(tr.miraiMissing);
     final client = _idle.isNotEmpty
         ? _idle.removeLast()

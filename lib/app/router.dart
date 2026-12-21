@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/network/network_status.dart';
+import '../core/storage/cache_maintenance.dart';
 import '../core/widgets/empty_view.dart';
 import '../core/widgets/paper/paper.dart';
 import '../features/book_detail/presentation/book_detail_cubit.dart';
@@ -10,6 +11,7 @@ import '../features/book_detail/presentation/book_detail_page.dart';
 import '../features/browser/presentation/browser_page.dart';
 import '../features/comic/data/comic_translator.dart';
 import '../features/comic/presentation/comic_translate_cubit.dart';
+import '../features/ebook/data/local_book_source.dart';
 import '../features/explore/presentation/book_list_view.dart';
 import '../features/explore/presentation/explore_page.dart';
 import '../features/explore/presentation/filter_search_page.dart';
@@ -32,13 +34,41 @@ import '../features/translate/data/codex_host_translator.dart';
 import '../features/translate/data/mirai_translator.dart';
 import '../features/translate/data/translator.dart';
 import '../features/translate/presentation/translate_cubit.dart';
+import '../features/tts/data/listen_store.dart';
 import '../l10n/l10n.dart';
 import 'home_shell.dart';
 import 'routes.dart';
 import 'settings_page.dart';
 
-GoRouter createRouter() => GoRouter(
+// Tủ sách chỉ cần thư viện. Đợi đúng dữ liệu của màn hình sắp mở, kể cả khi
+// mở bằng đường dẫn trực tiếp hoặc chạm ngay sau khung hình đầu tiên.
+Future<void> prepareRoute(BuildContext context, Uri uri) async {
+  final path = uri.path;
+  final url = uri.queryParameters['url'] ?? '';
+  final reader = path == '/read';
+  final book = path == '/book';
+  final settings = path == Routes.settings;
+  final history = path == Routes.history;
+  final browser = path == '/browser';
+  final needsSettings = reader || settings || browser || path == Routes.plugins;
+  final prefs = needsSettings ? context.read<ReaderSettingsCubit>() : null;
+  await Future.wait([
+    if (prefs != null) prefs.ensureLoaded(),
+    if (!history && path != Routes.downloads) context.read<PluginsCubit>().ensureLoaded(),
+    if (book) context.read<ListenStore>().init(),
+    if ((reader || book) && LocalBookSource.isLocal(url)) LocalBookSource.instance.loadBook(url),
+    if (browser) CacheMaintenance.webView(),
+  ]);
+  // Khóa bản dịch cũ có chứa tên mô hình Mirai.
+  if (reader && prefs?.state.translateEngine == TranslateEngine.mirai) await MiraiTranslator.load();
+}
+
+GoRouter createRouter({Future<void> Function(BuildContext, Uri)? prepare}) => GoRouter(
   initialLocation: Routes.shelf,
+  redirect: (context, state) {
+    if (prepare == null || state.uri.path == Routes.shelf) return null;
+    return prepare(context, state.uri).then<String?>((_) => null);
+  },
   routes: [
     // Bốn tab có thanh điều hướng; mỗi tab giữ ngăn xếp màn hình riêng.
     StatefulShellRoute.indexedStack(

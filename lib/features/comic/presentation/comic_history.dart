@@ -7,6 +7,8 @@ import '../../../core/storage/comic_files.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../l10n/l10n.dart';
 import '../../reader/domain/reader_settings.dart';
+import '../../reader/presentation/reader_settings_cubit.dart';
+import '../../tts/data/listen_store.dart';
 import '../data/comic_archive.dart';
 import '../domain/comic_review.dart';
 import 'comic_review_page.dart';
@@ -40,6 +42,20 @@ class _ComicHistoryState extends State<ComicHistory> {
             final l = context.l10n;
             final c = archive.chapter;
             final title = c.title.isEmpty ? c.url : c.title;
+            Future<void> review({bool dialogue = false}) async {
+              await Future.wait([
+                context.read<ReaderSettingsCubit>().ensureLoaded(),
+                context.read<ListenStore>().init(),
+              ]);
+              if (!context.mounted) return;
+              await Navigator.of(context, rootNavigator: true).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      ComicReviewPage(chapter: c, language: archive.language, archive: archive, dialogue: dialogue),
+                ),
+              );
+            }
+
             return ListTile(
               leading: Icon(archive.complete ? Icons.offline_pin_outlined : Icons.timelapse),
               title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
@@ -73,26 +89,12 @@ class _ComicHistoryState extends State<ComicHistory> {
                           IconButton(
                             tooltip: l.chapterReview,
                             icon: const Icon(Icons.auto_stories_outlined),
-                            onPressed: () => Navigator.of(context, rootNavigator: true).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    ComicReviewPage(chapter: c, language: archive.language, archive: archive),
-                              ),
-                            ),
+                            onPressed: () => review(),
                           ),
                           IconButton(
                             tooltip: l.comicDialogue,
                             icon: const Icon(Icons.headphones_outlined),
-                            onPressed: () => Navigator.of(context, rootNavigator: true).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) => ComicReviewPage(
-                                  chapter: c,
-                                  language: archive.language,
-                                  archive: archive,
-                                  dialogue: true,
-                                ),
-                              ),
-                            ),
+                            onPressed: () => review(dialogue: true),
                           ),
                         ],
                       ),

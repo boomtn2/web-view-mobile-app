@@ -84,17 +84,33 @@ class LocalBookSource extends NovelSource {
 
   List<LocalBook> get books => _books.values.toList()..sort((a, b) => b.importedAt.compareTo(a.importedAt));
 
-  Future<void> init() async {
+  late final Future<void> _indexReady = _loadIndex();
+  Future<void> init() => _indexReady;
+
+  Future<void> _loadIndex() async {
     _root = await AppStorage.dir('ebooks');
     await for (final d in _root!.list()) {
       if (d is! Directory) continue;
-      final j = await AppStorage.readJson(File(AppStorage.join(d.path, 'book.json')));
-      if (j is! Map) continue;
-      try {
-        final b = LocalBook.fromJson(Map<String, dynamic>.from(j));
-        _books[b.id] = b;
-      } catch (_) {}
+      await _readMetadata(d);
     }
+  }
+
+  Future<void> _readMetadata(Directory d) async {
+    final j = await AppStorage.readJson(File(AppStorage.join(d.path, 'book.json')));
+    if (j is! Map) return;
+    try {
+      final b = LocalBook.fromJson(Map<String, dynamic>.from(j));
+      _books[b.id] = b;
+    } on Object {
+      // Bỏ qua metadata hỏng, các ebook khác vẫn đọc được.
+    }
+  }
+
+  // Mở thẳng một chương không cần duyệt tất cả thư mục ebook.
+  Future<void> loadBook(String url) async {
+    final id = _tryId(url);
+    if (id == null || !RegExp(r'^[a-zA-Z0-9_-]+$').hasMatch(id) || _books.containsKey(id)) return;
+    await _readMetadata(await _dirOf(id));
   }
 
   Future<Directory> _dirOf(String id) async {
@@ -189,14 +205,18 @@ class LocalBookSource extends NovelSource {
   );
 
   @override
-  Future<BookListPage> fetchBookList(String url) async => BookListPage(
-    sections: [
-      BookSection(title: tr.ebookImported, books: [for (final b in books) _summary(b)]),
-    ],
-  );
+  Future<BookListPage> fetchBookList(String url) async {
+    await init();
+    return BookListPage(
+      sections: [
+        BookSection(title: tr.ebookImported, books: [for (final b in books) _summary(b)]),
+      ],
+    );
+  }
 
   @override
   Future<BookListPage> search(String query) async {
+    await init();
     final q = query.trim().toLowerCase();
     return BookListPage(
       sections: [
@@ -228,6 +248,7 @@ class LocalBookSource extends NovelSource {
 
   @override
   Future<BookDetail> fetchBook(String url) async {
+    await loadBook(url);
     final b = _book(_parse(url).$1);
     return BookDetail(
       url: bookUrl(b.id),
@@ -242,11 +263,14 @@ class LocalBookSource extends NovelSource {
   }
 
   @override
-  Future<ChapterIndex> fetchChapterIndex(String bookUrl, IndexPage page) async =>
-      _index(_book(_parse(bookUrl).$1), page.start);
+  Future<ChapterIndex> fetchChapterIndex(String bookUrl, IndexPage page) async {
+    await loadBook(bookUrl);
+    return _index(_book(_parse(bookUrl).$1), page.start);
+  }
 
   @override
   Future<ChapterContent> fetchChapter(String url) async {
+    await loadBook(url);
     final (id, n) = _parse(url);
     final b = _book(id);
     if (n == null || n < 1 || n > b.chapters.length) throw SourceException(tr.ebookNotFound);

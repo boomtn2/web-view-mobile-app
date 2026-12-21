@@ -15,6 +15,7 @@ import '../../audiobook/presentation/audio_book_player.dart';
 import '../../audiobook/presentation/audio_book_widgets.dart';
 import '../../library/presentation/download_cubit.dart';
 import '../../library/presentation/library_cubit.dart';
+import '../../reader/presentation/reader_settings_cubit.dart';
 import '../../source/domain/book.dart';
 import '../../source/domain/plugin_repository.dart';
 import '../../tts/data/listen_store.dart';
@@ -430,11 +431,15 @@ class _ContinueListening extends StatelessWidget {
         child: PaperButton.plain(
           icon: const Icon(Icons.headphones),
           label: Text(context.l10n.continueListening(chapterTitle), maxLines: 1, overflow: TextOverflow.ellipsis),
-          onPressed: () {
+          onPressed: () async {
             // Lấy chỗ nghe mới nhất lúc bấm.
             final listen = context.read<ListenStore>().entryFor(book.url);
             if (listen == null) return;
-            listen.audio ? context.read<AudioBookPlayer>().resume(listen) : context.read<TtsPlayer>().resume(listen);
+            if (listen.translated) await context.read<ReaderSettingsCubit>().ensureLoaded();
+            if (!context.mounted) return;
+            await (listen.audio
+                ? context.read<AudioBookPlayer>().resume(listen)
+                : context.read<TtsPlayer>().resume(listen));
           },
         ),
       );

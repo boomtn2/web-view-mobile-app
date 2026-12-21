@@ -9,6 +9,9 @@ import '../../../core/widgets/paper/paper.dart';
 import '../../../l10n/l10n.dart';
 import '../../audiobook/presentation/audio_book_player.dart';
 import '../../audiobook/presentation/audio_book_widgets.dart';
+import '../../ebook/data/local_book_source.dart';
+import '../../reader/presentation/reader_settings_cubit.dart';
+import '../../source/presentation/plugins_cubit.dart';
 import '../data/listen_store.dart';
 import 'tts_player.dart';
 
@@ -19,20 +22,25 @@ class ListenHistoryView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final store = context.read<ListenStore>();
-    return StreamBuilder<List<ListenEntry>>(
-      stream: store.watch(),
-      initialData: store.history,
-      builder: (context, snap) {
-        final entries = snap.data ?? const [];
-        if (entries.isEmpty) {
-          return EmptyView(icon: Icons.headphones_outlined, text: context.l10n.noListenHistory);
-        }
-        return ListView.builder(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          itemCount: entries.length,
-          itemBuilder: (context, i) => ListenHistoryTile(entry: entries[i], seed: i),
-        );
-      },
+    return FutureBuilder<void>(
+      future: store.init(),
+      builder: (_, snapshot) => snapshot.connectionState != ConnectionState.done
+          ? const Center(child: CircularProgressIndicator())
+          : StreamBuilder<List<ListenEntry>>(
+              stream: store.watch(),
+              initialData: store.history,
+              builder: (context, snap) {
+                final entries = snap.data ?? const [];
+                if (entries.isEmpty) {
+                  return EmptyView(icon: Icons.headphones_outlined, text: context.l10n.noListenHistory);
+                }
+                return ListView.builder(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  itemCount: entries.length,
+                  itemBuilder: (context, i) => ListenHistoryTile(entry: entries[i], seed: i),
+                );
+              },
+            ),
     );
   }
 }
@@ -89,13 +97,21 @@ class ListenHistoryTile extends StatelessWidget {
             tooltip: playing ? context.l10n.pause : context.l10n.continueListen,
             selected: true,
             icon: playing ? Icons.pause : Icons.play_arrow,
-            onPressed: () {
+            onPressed: () async {
+              if (current == null) {
+                await Future.wait([
+                  context.read<PluginsCubit>().ensureLoaded(),
+                  if (e.translated) context.read<ReaderSettingsCubit>().ensureLoaded(),
+                ]);
+                if (LocalBookSource.isLocal(e.chapterUrl)) await LocalBookSource.instance.loadBook(e.chapterUrl);
+                if (!context.mounted) return;
+              }
               if (e.audio) {
-                current != null ? audioPlayer.toggle() : audioPlayer.resume(e);
+                await (current != null ? audioPlayer.toggle() : audioPlayer.resume(e));
               } else if (current != null) {
-                player.toggle();
+                await player.toggle();
               } else {
-                player.resume(e);
+                await player.resume(e);
               }
             },
           ),

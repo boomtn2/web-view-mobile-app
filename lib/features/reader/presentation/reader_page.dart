@@ -250,7 +250,9 @@ class _ReaderPageState extends State<ReaderPage> {
     if (on && chapter != null) _startTranslation(chapter);
   }
 
-  void _openComicReview(ChapterContent chapter, {bool dialogue = false}) {
+  void _openComicReview(ChapterContent chapter, {bool dialogue = false}) async {
+    await _tts.store.init();
+    if (!mounted || _reader.state.chapter != chapter) return;
     _setMenu(false);
     final page = ComicReviewPage(chapter: chapter, language: _reader.language, live: _comic, dialogue: dialogue);
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
@@ -271,14 +273,7 @@ class _ReaderPageState extends State<ReaderPage> {
           _openComicReview(ch);
           return;
         }
-        _setMenu(false);
-        final page = ChapterReviewPage(
-          chapter: ch,
-          cover: _reader.coverUrl,
-          translation: _translate.state.translated,
-          language: _reader.language,
-        );
-        Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+        _openTextReview(ch);
       case ReaderMenuAction.rescan:
         final chapter = reader.chapter;
         if (chapter != null && chapter.isComic && !_comic.state.running) _startTranslation(chapter, rescan: true);
@@ -303,6 +298,19 @@ class _ReaderPageState extends State<ReaderPage> {
 
   // --- Nghe truyện -----------------------------------------------------------
 
+  void _openTextReview(ChapterContent chapter) async {
+    await _tts.store.init();
+    if (!mounted || _reader.state.chapter != chapter) return;
+    _setMenu(false);
+    final page = ChapterReviewPage(
+      chapter: chapter,
+      cover: _reader.coverUrl,
+      translation: _translate.state.translated,
+      language: _reader.language,
+    );
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  }
+
   /// Đoạn đầu tiên đang hiện trên màn hình (-1 = tiêu đề).
   int _currentParagraph() => switch (_viewKey.currentState) {
     ScrollReaderViewState s => s.firstVisibleParagraph(),
@@ -316,8 +324,10 @@ class _ReaderPageState extends State<ReaderPage> {
       : null;
 
   /// Chương có file âm thanh: phát từ chương này, hết thì nối tiếp chương sau.
-  void _listenAudio(ChapterContent chapter) {
-    context.read<AudioBookPlayer>().playList(
+  void _listenAudio(ChapterContent chapter) async {
+    await _tts.store.init();
+    if (!mounted || _reader.state.chapter != chapter) return;
+    await context.read<AudioBookPlayer>().playList(
       tracks: [AudioTrack(title: chapter.title, chapterUrl: chapter.url, audioUrl: chapter.audioUrl)],
       bookUrl: _reader.state.bookUrl ?? chapter.bookUrl,
       bookTitle: _reader.state.bookTitle.isNotEmpty ? _reader.state.bookTitle : chapter.bookTitle,
@@ -325,13 +335,15 @@ class _ReaderPageState extends State<ReaderPage> {
   }
 
   /// Nghe chương đang mở từ đoạn [from] (mặc định: chỗ đang đọc).
-  void _listen({int? from}) {
+  void _listen({int? from}) async {
     final chapter = _reader.state.chapter;
     if (chapter == null) return;
     if (chapter.isComic) {
       _openComicReview(chapter, dialogue: true);
       return;
     }
+    await _tts.store.init();
+    if (!mounted || _reader.state.chapter != chapter) return;
     final translate = _translate.state;
     if (translate.streaming) {
       showToast(context, context.l10n.translatingWaitToListen);
@@ -344,10 +356,10 @@ class _ReaderPageState extends State<ReaderPage> {
         t.active &&
         t.chapterUrl == chapter.url &&
         t.translated == translate.showingTranslation) {
-      _tts.toggle();
+      await _tts.toggle();
       return;
     }
-    _tts.start(
+    await _tts.start(
       chapter: chapter,
       paragraphs: translate.paragraphsFor(chapter),
       translated: translate.showingTranslation,

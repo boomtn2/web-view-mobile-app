@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 enum NetworkConnection { unknown, online, offline }
@@ -15,16 +16,26 @@ class NetworkState {
   bool get offline => connection == NetworkConnection.offline;
 }
 
-/// Theo dõi khả năng ra Internet. Không dùng trạng thái Wi-Fi vì Wi-Fi vẫn có
-/// thể đang kết nối nhưng không có đường ra mạng.
+/// Tủ sách cần trạng thái offline. Nghe thay đổi từ hệ điều hành thay vì
+/// đánh thức app mỗi 3 giây để tra DNS.
 class NetworkCubit extends Cubit<NetworkState> {
-  NetworkCubit({Future<bool> Function()? probe}) : _probe = probe ?? _probeInternet, super(const NetworkState()) {
-    _timer = Timer.periodic(const Duration(seconds: 3), (_) => check());
-    unawaited(check());
+  NetworkCubit({Future<bool> Function()? probe, Stream<bool>? changes})
+    : _probe = probe ?? _probeInternet,
+      super(const NetworkState()) {
+    if (probe != null && changes == null) {
+      unawaited(check());
+      return;
+    }
+    final stream = changes ?? const EventChannel('webview/network').receiveBroadcastStream().cast<bool>();
+    _events = stream.distinct().listen((online) {
+      _retry?.cancel();
+      _set(online ? NetworkConnection.online : NetworkConnection.offline);
+    }, onError: (Object _) => unawaited(check()));
   }
 
   final Future<bool> Function() _probe;
-  Timer? _timer;
+  StreamSubscription<bool>? _events;
+  Timer? _retry;
   bool _checking = false;
 
   Future<void> check() async {
@@ -36,6 +47,10 @@ class NetworkCubit extends Cubit<NetworkState> {
       _set(NetworkConnection.offline);
     } finally {
       _checking = false;
+      if (!isClosed && state.offline) {
+        _retry?.cancel();
+        _retry = Timer(const Duration(seconds: 5), check);
+      }
     }
   }
 
@@ -50,8 +65,9 @@ class NetworkCubit extends Cubit<NetworkState> {
   }
 
   @override
-  Future<void> close() {
-    _timer?.cancel();
+  Future<void> close() async {
+    _retry?.cancel();
+    await _events?.cancel();
     return super.close();
   }
 

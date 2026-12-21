@@ -96,30 +96,42 @@ class AudioBookState {
 /// - Lưu chỗ nghe dở (bài + giây) vào [ListenStore] để "Nghe tiếp".
 class AudioBookPlayer extends Cubit<AudioBookState> {
   AudioBookPlayer({required this._chapters, required this._store, required this._loadBook, AudioPlayer? player})
-    : _player =
-          player ??
-          // Gửi header (Referer) thẳng qua ExoPlayer / AVPlayer, không qua proxy nội bộ.
-          AudioPlayer(useProxyForRequestHeaders: false),
-      super(AudioBookState(speed: _store.prefs.audioSpeed)) {
-    _subs.add(_player.playerStateStream.listen(_onPlayerState, onError: _onPlayerError));
+    : super(AudioBookState(speed: _store.prefs.audioSpeed)) {
+    if (player != null) _attach(player);
+    _store.ready.addListener(_restorePrefs);
+  }
+
+  void _restorePrefs() => emit(state.copyWith(speed: _store.prefs.audioSpeed));
+
+  AudioPlayer _attach(AudioPlayer player) {
+    _instance = player;
+    _subs.add(player.playerStateStream.listen(_onPlayerState, onError: _onPlayerError));
     _subs.add(
-      _player.durationStream.listen((d) {
+      player.durationStream.listen((d) {
         if (!isClosed && state.active && d != state.duration) {
           emit(state.copyWith(duration: d, clearDuration: d == null));
         }
       }),
     );
-    unawaited(_player.setSpeed(state.speed).catchError((_) {}));
-    // Lưu chỗ nghe định kỳ (mất điện, app bị tắt ngang).
-    _saveTimer = Timer.periodic(const Duration(seconds: 10), (_) {
-      if (state.playing) _record();
-    });
+    unawaited(player.setSpeed(state.speed).catchError((_) {}));
+    _subs.add(
+      stream.map((s) => s.playing).distinct().listen((playing) {
+        _saveTimer?.cancel();
+        if (playing && !isClosed) {
+          _saveTimer = Timer.periodic(const Duration(seconds: 10), (_) {
+            if (state.playing) _record();
+          });
+        }
+      }),
+    );
+    return player;
   }
 
   final ChapterRepository _chapters;
   final ListenStore _store;
   final Future<BookDetail?> Function(String bookUrl) _loadBook;
-  final AudioPlayer _player;
+  AudioPlayer? _instance;
+  AudioPlayer get _player => _instance ?? _attach(AudioPlayer(useProxyForRequestHeaders: false));
   final _subs = <StreamSubscription<Object?>>[];
   Timer? _saveTimer;
 
@@ -425,12 +437,13 @@ class AudioBookPlayer extends Cubit<AudioBookState> {
 
   @override
   Future<void> close() async {
+    _store.ready.removeListener(_restorePrefs);
     _saveTimer?.cancel();
     if (state.active) _record();
     for (final s in _subs) {
       await s.cancel();
     }
-    await _player.dispose();
+    await _instance?.dispose();
     await _store.flush();
     return super.close();
   }

@@ -21,8 +21,7 @@ class ListenAudioHandler extends BaseAudioHandler with SeekHandler {
   ListenAudioHandler(this._tts, this._audio) {
     _subs.add(_tts.stream.listen(_onTts));
     _subs.add(_audio.stream.listen(_onAudio));
-    // Vị trí, bộ đệm, tốc độ của file âm thanh.
-    _subs.add(_audio.player.playbackEventStream.listen((_) => _sync(), onError: (Object _) {}));
+    _audioCurrent = _audio.state.active;
     _sync();
   }
 
@@ -33,6 +32,7 @@ class ListenAudioHandler extends BaseAudioHandler with SeekHandler {
 
   /// Trình phát đang hiện trên thông báo là [AudioBookPlayer].
   bool _audioCurrent = false;
+  bool _watchingAudio = false;
 
   /// Khởi động dịch vụ nền. Lỗi (thiết bị lạ, thiếu cấu hình) thì vẫn nghe
   /// được khi app mở, chỉ không có thông báo điều khiển.
@@ -57,12 +57,19 @@ class ListenAudioHandler extends BaseAudioHandler with SeekHandler {
   /// Bật trình này thì dừng trình kia (không phát chồng hai âm thanh).
   /// Gọi một lần lúc khởi động; vẫn chạy dù [init] lỗi.
   static void bindExclusive(TtsPlayer tts, AudioBookPlayer audio) {
+    Future<void>? service;
+    void ensureService() {
+      service ??= init(tts, audio);
+    }
+
     tts.stream.listen((s) {
+      if (s.active) ensureService();
       if ((s.status == TtsStatus.playing || s.status == TtsStatus.loading) && audio.state.active) {
         unawaited(audio.stop());
       }
     });
     audio.stream.listen((s) {
+      if (s.active) ensureService();
       if ((s.status == AudioStatus.playing || s.status == AudioStatus.loading) && tts.state.active) {
         unawaited(tts.stop());
       }
@@ -131,6 +138,10 @@ class ListenAudioHandler extends BaseAudioHandler with SeekHandler {
   void _syncAudio(AudioBookState s) {
     final t = s.current!;
     final p = _audio.player;
+    if (!_watchingAudio) {
+      _watchingAudio = true;
+      _subs.add(p.playbackEventStream.listen((_) => _sync(), onError: (Object _) {}));
+    }
     final cover = s.coverUrl == null ? null : Uri.tryParse(s.coverUrl!);
     _setItem(
       'audio|${t.chapterUrl}|${t.title}|${s.duration?.inSeconds}',

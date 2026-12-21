@@ -131,6 +131,7 @@ class ImageFileCache {
       final tmp = File('${file.path}.tmp');
       await tmp.writeAsBytes(data, flush: true);
       await tmp.rename(file.path);
+      unawaited(_cache.pruneIfDue());
     } on FileSystemException {
       // Không lưu được thì lần sau tải lại, không sao.
     }

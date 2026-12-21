@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../app/bootstrap.dart';
 import '../../../core/error/exceptions.dart';
 import '../../../core/storage/app_storage.dart';
 import '../../../l10n/l10n.dart';
@@ -60,12 +61,16 @@ class CodexHostTranslator extends ApiTranslator {
   final ValueNotifier<CodexHostConfig> config = ValueNotifier(CodexHostConfig.defaults);
   static Future<File> _file() async => File(AppStorage.join((await AppStorage.root()).path, 'codex_host.json'));
 
-  Future<void> load() async {
+  late final Future<void> _ready = guardInit('codex host', _load(), null);
+  Future<void> load() => _ready;
+
+  Future<void> _load() async {
     final j = await AppStorage.readJson(await _file());
     if (j is Map) config.value = CodexHostConfig.fromJson(Map<String, dynamic>.from(j));
   }
 
   Future<void> save(CodexHostConfig value) async {
+    await load();
     config.value = value;
     await AppStorage.writeJson(await _file(), value.toJson());
   }
@@ -97,6 +102,7 @@ class CodexHostTranslator extends ApiTranslator {
     void Function(String) onPartial, [
     bool Function()? isCancelled,
   ]) async {
+    await load();
     final client = HttpClient()..connectionTimeout = _connectTimeout;
     // Huỷ giữa chừng: đóng kết nối, host thấy client ngắt sẽ dừng Codex.
     final watch = Timer.periodic(const Duration(milliseconds: 400), (_) {

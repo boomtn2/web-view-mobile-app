@@ -6,8 +6,11 @@ import '../data/codex_host_translator.dart';
 import '../data/translator.dart';
 
 /// Hộp thoại nhập địa chỉ + token Codex Host. Trả về `true` khi đã lưu.
-Future<bool?> showCodexHostDialog(BuildContext context) =>
-    showDialog<bool>(context: context, builder: (_) => const _CodexHostDialog());
+Future<bool?> showCodexHostDialog(BuildContext context) async {
+  await context.read<CodexHostTranslator>().load();
+  if (!context.mounted) return null;
+  return showDialog<bool>(context: context, builder: (_) => const _CodexHostDialog());
+}
 
 class _CodexHostDialog extends StatefulWidget {
   const _CodexHostDialog();

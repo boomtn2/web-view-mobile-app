@@ -38,7 +38,6 @@ class AppDependencies {
     required this.library,
     required this.chapters,
     required this.settingsRepository,
-    required this.settings,
     required this.listen,
     this.locale,
     this.themeMode = ThemeMode.system,
@@ -51,9 +50,6 @@ class AppDependencies {
   final LibraryRepository library;
   final ChapterRepository chapters;
   final ReaderSettingsRepository settingsRepository;
-
-  /// Cài đặt trình đọc đã nạp sẵn.
-  final ReaderSettings settings;
 
   /// Lịch sử nghe và cài đặt giọng đọc.
   final ListenStore listen;
@@ -91,9 +87,6 @@ class _AppState extends State<App> {
     // Hai trình nghe dùng chung một dịch vụ nền / thông báo.
     final audio = context.read<AudioBookPlayer>();
     ListenAudioHandler.bindExclusive(player, audio);
-    WidgetsBinding.instance.waitUntilFirstFrameRasterized.then((_) {
-      if (!player.isClosed && !audio.isClosed) return ListenAudioHandler.init(player, audio);
-    });
     return player;
   }
 
@@ -104,7 +97,7 @@ class _AppState extends State<App> {
     loadBook: (url) async => await d.library.loadDetail(url) ?? await d.plugins.sourceForUrl(url).fetchBook(url),
   );
 
-  late final GoRouter _router = createRouter();
+  late final GoRouter _router = createRouter(prepare: prepareRoute);
   final _light = buildPaperTheme();
   final _dark = buildPaperTheme(PaperColors.dark);
 
@@ -131,15 +124,15 @@ class _AppState extends State<App> {
         providers: [
           BlocProvider(create: (_) => PluginsCubit(d.plugins)),
           BlocProvider(create: (_) => LibraryCubit(d.library)),
-          BlocProvider(lazy: false, create: (_) => NetworkCubit()),
+          BlocProvider(create: (_) => NetworkCubit()),
           BlocProvider(create: (context) => DownloadCubit(d.chapters, d.library, context.read<NetworkCubit>())),
-          BlocProvider(create: (_) => ReaderSettingsCubit(d.settingsRepository, d.settings)),
+          BlocProvider(create: (_) => ReaderSettingsCubit(d.settingsRepository, const ReaderSettings())),
           BlocProvider(create: (_) => ExploreCubit()),
           BlocProvider(create: (_) => LocaleCubit(d.locale)),
           BlocProvider(create: (_) => ThemeModeCubit(d.themeMode)),
           // Nghe truyện: một trình phát cho cả app, chạy cả khi ở nền.
-          BlocProvider(lazy: false, create: (_) => _createAudioPlayer(d)),
-          BlocProvider(lazy: false, create: (context) => _createPlayer(context, d)),
+          BlocProvider(create: (_) => _createAudioPlayer(d)),
+          BlocProvider(create: (context) => _createPlayer(context, d)),
         ],
         child: Builder(
           builder: (context) => BlocListener<NetworkCubit, NetworkState>(

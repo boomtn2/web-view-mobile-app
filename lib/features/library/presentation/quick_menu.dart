@@ -144,6 +144,19 @@ class QuickActions extends StatelessWidget {
     final l10n = context.l10n;
     final sources = context.select((PluginsCubit c) => c.state.sources);
     final selected = context.select((ExploreCubit c) => c.state);
+    Future<void> openSource({required bool filter}) async {
+      final plugins = context.read<PluginsCubit>();
+      if (plugins.state.sources.isEmpty) await plugins.ensureLoaded();
+      if (!context.mounted) return;
+      final available = plugins.state.sources.where((s) => !filter || s.searchFilters != null);
+      final target = available.where((s) => s.id == selected).firstOrNull ?? available.firstOrNull;
+      if (target == null) {
+        await context.push(Routes.plugins);
+        return;
+      }
+      await context.push(filter ? Routes.filterSearch(target.id) : Routes.search(target.id));
+    }
+
     // Cùng nguồn đang chọn ở màn Khám phá; lọc thì lấy nguồn có bộ lọc.
     final source = sources.where((s) => s.id == selected).firstOrNull ?? sources.firstOrNull;
     final NovelSource? filterSource = source?.searchFilters != null
@@ -156,13 +169,13 @@ class QuickActions extends StatelessWidget {
         icon: Icons.search,
         label: l10n.searchBooks,
         hint: source?.name,
-        onTap: source == null ? null : () => context.push(Routes.search(source.id)),
+        onTap: () => openSource(filter: false),
       ),
       _QuickItem(
         icon: Icons.tune,
         label: l10n.filterSearch,
         hint: filterSource?.name,
-        onTap: filterSource == null ? null : () => context.push(Routes.filterSearch(filterSource.id)),
+        onTap: () => openSource(filter: true),
       ),
       _QuickItem(
         icon: Icons.link,
