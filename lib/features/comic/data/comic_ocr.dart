@@ -105,7 +105,7 @@ class ComicOcr {
         check();
         final t = tiles[i];
         // Ảnh vừa phải: đọc thẳng file gốc. Ảnh dài: cắt đoạn ra PNG.
-        final tileBytes = tiles.length == 1 ? bytes : await (prepared ?? _png(image, t));
+        final tileBytes = tiles.length == 1 ? bytes : await (prepared ?? encodeRegion(image, t));
         check();
         if (useVisionKorean) {
           try {
@@ -124,7 +124,7 @@ class ComicOcr {
         // Prepare only one tile ahead while native OCR processes the current one.
         check();
         final reading = recognizer.processImage(InputImage.fromFilePath(path));
-        prepared = !useVisionKorean && i + 1 < tiles.length ? _png(image, tiles[i + 1]) : null;
+        prepared = !useVisionKorean && i + 1 < tiles.length ? encodeRegion(image, tiles[i + 1]) : null;
         prepared?.ignore();
         final r = await reading;
         for (final block in r.blocks) {
@@ -165,7 +165,7 @@ class ComicOcr {
         if (needsImageCheck(g, pageWidth: w.toDouble())) {
           final pad = math.max(g.box.width, g.box.height) * 0.08 + 6;
           final r = g.box.inflate(pad).intersect(Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()));
-          crops[id] = 'data:image/png;base64,${base64Encode(await _png(image, r, maxSide: 640))}';
+          crops[id] = 'data:image/png;base64,${base64Encode(await encodeRegion(image, r, maxSide: 640))}';
         }
       }
       return ComicOcrResult(ComicPageText(url: url, width: w, height: h, bubbles: bubbles), crops);
@@ -193,7 +193,7 @@ class ComicOcr {
   }
 
   /// Cắt vùng [r] của ảnh ra PNG, thu nhỏ nếu cạnh dài hơn [maxSide].
-  static Future<Uint8List> _png(ui.Image src, Rect r, {double maxSide = 4096}) async {
+  static Future<Uint8List> encodeRegion(ui.Image src, Rect r, {double maxSide = 4096}) async {
     final scale = math.min(1.0, maxSide / math.max(r.width, r.height));
     final w = math.max(1, (r.width * scale).round()), h = math.max(1, (r.height * scale).round());
     final recorder = ui.PictureRecorder();

@@ -321,7 +321,8 @@ class ComicPageView extends StatefulWidget {
 }
 
 class _ComicPageViewState extends State<ComicPageView> {
-  late final ImageProvider _image = CachedNetworkImage(widget.url, headers: {'Referer': widget.referer});
+  late ImageProvider _image;
+  int? _decodeWidth;
   ImageStream? _stream;
   late final ImageStreamListener _listener = ImageStreamListener(
     (info, _) {
@@ -341,7 +342,25 @@ class _ComicPageViewState extends State<ComicPageView> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _resolveImage();
+  }
+
+  @override
+  void didUpdateWidget(ComicPageView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.maxWidth != widget.maxWidth || oldWidget.url != widget.url || oldWidget.referer != widget.referer) {
+      _resolveImage(force: oldWidget.url != widget.url || oldWidget.referer != widget.referer);
+    }
+  }
+
+  void _resolveImage({bool force = false}) {
+    final width = math.max(1, (widget.maxWidth * MediaQuery.devicePixelRatioOf(context)).ceil());
+    if (!force && width == _decodeWidth) return;
+    _decodeWidth = width;
     _stream?.removeListener(_listener);
+    _failed = false;
+    // Chỉ giới hạn bản giải mã để vẽ. OCR và file offline vẫn dùng ảnh gốc.
+    _image = ResizeImage(CachedNetworkImage(widget.url, headers: {'Referer': widget.referer}), width: width);
     _stream = _image.resolve(createLocalImageConfiguration(context))..addListener(_listener);
   }
 
@@ -355,8 +374,7 @@ class _ComicPageViewState extends State<ComicPageView> {
     ImageFileCache.instance.clearFailure(widget.url);
     await _image.evict();
     if (!mounted) return;
-    setState(() => _failed = false);
-    didChangeDependencies();
+    setState(() => _resolveImage(force: true));
   }
 
   @override
@@ -471,13 +489,21 @@ class ComicBubbleOverlay extends StatelessWidget {
             child: text,
           );
         }
-        return ClipRRect(
-          borderRadius: radius,
-          child: BackdropFilter(
-            filter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
-            child: ColoredBox(color: fill.withValues(alpha: 0.78), child: text),
-          ),
-        );
+        Widget background(bool scrolling) => scrolling
+            ? DecoratedBox(
+                decoration: BoxDecoration(color: fill.withValues(alpha: 0.96), borderRadius: radius),
+                child: text,
+              )
+            : ClipRRect(
+                borderRadius: radius,
+                child: BackdropFilter(
+                  filter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+                  child: ColoredBox(color: fill.withValues(alpha: 0.78), child: text),
+                ),
+              );
+        final scrolling = Scrollable.maybeOf(context)?.position.isScrollingNotifier;
+        if (scrolling == null) return background(false);
+        return ValueListenableBuilder<bool>(valueListenable: scrolling, builder: (_, moving, _) => background(moving));
       },
     );
   }

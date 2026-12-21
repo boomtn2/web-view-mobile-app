@@ -31,6 +31,12 @@ class _HomeShellState extends State<HomeShell> {
     final dark = context.paper.isDark;
     if (_dark == dark) return;
     _dark = dark;
+    unawaited(_warmAssets(dark));
+  }
+
+  Future<void> _warmAssets(bool dark) async {
+    await WidgetsBinding.instance.waitUntilFirstFrameRasterized;
+    if (!mounted || _dark != dark) return;
     // Chỉ nạp bộ đang dùng. Các tab chia sẻ cùng ảnh trong ImageCache.
     for (final name in const ['page', 'card_0', 'card_1', 'nav', 'fret', 'seal', 'frame_0', 'frame_1', 'cinnabar_1']) {
       final scale = switch (name) {

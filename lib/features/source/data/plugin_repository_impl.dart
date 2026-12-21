@@ -57,13 +57,13 @@ class PluginRepositoryImpl implements PluginRepository {
   @override
   Future<void> init() async {
     _root = await AppStorage.dir('plugins');
-    await _loadRepos();
-    await _reload();
+    await Future.wait([_loadRepos(), _reload()]);
 
     // .seeded: id các plugin đi kèm app đã từng được cài sẵn. Plugin đi kèm mới
     // (app bản sau mới có) thì cài; plugin người dùng đã gỡ thì không cài lại.
     final seeded = File(_path('.seeded'));
     final offered = await _readSeeded(seeded);
+    final previousCount = offered.length;
     var changed = false;
     try {
       final index = await fetchRepo(PluginRepository.builtinRepo);
@@ -81,7 +81,7 @@ class PluginRepositoryImpl implements PluginRepository {
         }
         offered.add(e.id);
       }
-      await seeded.writeAsString(jsonEncode(offered.toList()));
+      if (offered.length != previousCount) await seeded.writeAsString(jsonEncode(offered.toList()));
     } catch (e) {
       debugPrint('Không cài được plugin có sẵn: $e');
     }
@@ -223,13 +223,13 @@ class PluginRepositoryImpl implements PluginRepository {
     final manifest = PluginManifest.fromJson(
       Map<String, dynamic>.from(jsonDecode(await File(file('plugin.json')).readAsString()) as Map),
     );
-    final scripts = <String, String>{
-      for (final e in manifest.scripts.entries) e.key: await File(file(e.value)).readAsString(),
-    };
-    final info = await AppStorage.readJson(File(file('install.json')));
+    final (scripts, info) = await (
+      Future.wait(manifest.scripts.entries.map((e) async => MapEntry(e.key, await File(file(e.value)).readAsString()))),
+      AppStorage.readJson(File(file('install.json'))),
+    ).wait;
     return LoadedPlugin(
       manifest: manifest,
-      scripts: scripts,
+      scripts: Map.fromEntries(scripts),
       installedFrom: info is Map ? info['from'] as String? : null,
     );
   }

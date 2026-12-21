@@ -10,13 +10,17 @@ import '../utils/background.dart';
 class AppStorage {
   AppStorage._();
 
-  static Directory? _root;
+  static Future<Directory>? _root;
 
-  static Future<Directory> root() async => _root ??= await getApplicationSupportDirectory();
+  // Các tác vụ khởi động dùng chung một lần gọi path_provider.
+  static Future<Directory> root() => _root ??= getApplicationSupportDirectory().onError((error, stack) {
+    _root = null;
+    Error.throwWithStackTrace(error!, stack);
+  });
 
   /// Dùng thư mục khác thay cho thư mục của app (test).
   @visibleForTesting
-  static void overrideRoot(Directory dir) => _root = dir;
+  static void overrideRoot(Directory dir) => _root = Future.value(dir);
 
   /// Thư mục con (tạo nếu chưa có).
   static Future<Directory> dir(String name) async {

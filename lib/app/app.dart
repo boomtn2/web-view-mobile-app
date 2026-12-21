@@ -91,7 +91,9 @@ class _AppState extends State<App> {
     // Hai trình nghe dùng chung một dịch vụ nền / thông báo.
     final audio = context.read<AudioBookPlayer>();
     ListenAudioHandler.bindExclusive(player, audio);
-    ListenAudioHandler.init(player, audio);
+    WidgetsBinding.instance.waitUntilFirstFrameRasterized.then((_) {
+      if (!player.isClosed && !audio.isClosed) return ListenAudioHandler.init(player, audio);
+    });
     return player;
   }
 
