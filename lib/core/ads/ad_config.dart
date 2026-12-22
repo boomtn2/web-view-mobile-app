@@ -10,9 +10,34 @@ abstract final class AdConfig {
     return defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS;
   }
 
-  static String get bannerAdUnitId => switch (defaultTargetPlatform) {
-    TargetPlatform.android => 'ca-app-pub-3940256099942544/9214589741',
-    TargetPlatform.iOS => 'ca-app-pub-3940256099942544/2435281174',
+  static String _forPlatform({required String android, required String ios}) => switch (defaultTargetPlatform) {
+    TargetPlatform.android => android,
+    TargetPlatform.iOS => ios,
     _ => throw UnsupportedError('AdMob chỉ được bật trên Android và iOS'),
   };
+
+  static String get adUnitIdBanner =>
+      _forPlatform(android: 'ca-app-pub-3940256099942544/6300978111', ios: 'ca-app-pub-3940256099942544/2934735716');
+
+  static String get adUnitIdInterstitial =>
+      _forPlatform(android: 'ca-app-pub-3940256099942544/1033173712', ios: 'ca-app-pub-3940256099942544/4411468910');
+
+  static String get adUnitIdRewarded =>
+      _forPlatform(android: 'ca-app-pub-3940256099942544/5224354917', ios: 'ca-app-pub-3940256099942544/1712485313');
+
+  static String get adUnitIdRewardedInterstitial =>
+      _forPlatform(android: 'ca-app-pub-3940256099942544/5354046379', ios: 'ca-app-pub-3940256099942544/6978759866');
+
+  static String get adUnitIdNative =>
+      _forPlatform(android: 'ca-app-pub-3940256099942544/2247696110', ios: 'ca-app-pub-3940256099942544/3986624511');
+
+  // Google dùng chung native test ID cho các vị trí native trong app.
+  static String get adUnitIdNativeDetail => adUnitIdNative;
+  static String get adUnitIdNativeItem1 => adUnitIdNative;
+  static String get adUnitIdNativeItem2 => adUnitIdNative;
+  static String get adUnitIdNativeItem3 => adUnitIdNative;
+  static String get adUnitIdNativeItem4 => adUnitIdNative;
+
+  /// Tên cũ, giữ lại để các widget banner hiện có không bị breaking change.
+  static String get bannerAdUnitId => adUnitIdBanner;
 }
