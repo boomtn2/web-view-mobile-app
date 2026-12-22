@@ -1,12 +1,10 @@
 import 'package:flutter/foundation.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
 import 'app/bootstrap.dart';
 import 'app/locale_cubit.dart';
 import 'app/theme_mode_cubit.dart';
-import 'core/ads/ad_config.dart';
 import 'core/webview/webview_engine.dart';
 import 'features/ebook/data/local_book_source.dart';
 import 'features/library/data/chapter_repository_impl.dart';
@@ -22,9 +20,6 @@ import 'l10n/l10n.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   installErrorHandlers();
-  if (AdConfig.supported) {
-    await guardInit<void>('quảng cáo', MobileAds.instance.initialize(), null);
-  }
 
   // Nguồn "Ebook trên máy" (file người dùng nhập); bản debug có thêm nguồn
   // "Truyện mẫu (offline)" để test không cần mạng.

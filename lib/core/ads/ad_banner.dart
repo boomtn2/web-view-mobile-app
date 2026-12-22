@@ -17,16 +17,29 @@ class AdBanner extends StatefulWidget {
 }
 
 class _AdBannerState extends State<AdBanner> {
+  static Future<InitializationStatus>? _initialization;
   BannerAd? _ad;
   bool _loaded = false;
 
   @override
   void initState() {
     super.initState();
-    if (AdConfig.supported) _load();
+    if (AdConfig.supported) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _load();
+      });
+    }
   }
 
-  void _load() {
+  Future<void> _load() async {
+    try {
+      await (_initialization ??= MobileAds.instance.initialize());
+    } catch (error) {
+      _initialization = null;
+      debugPrint('Không khởi tạo được AdMob: $error');
+      return;
+    }
+    if (!mounted) return;
     final ad = BannerAd(
       adUnitId: AdConfig.bannerAdUnitId,
       request: const AdRequest(),
@@ -54,12 +67,21 @@ class _AdBannerState extends State<AdBanner> {
       ),
     );
     _ad = ad;
-    ad.load();
+    try {
+      await ad.load();
+    } catch (error) {
+      if (identical(_ad, ad)) {
+        _ad = null;
+        await ad.dispose();
+      }
+      debugPrint('Không gửi được yêu cầu banner: $error');
+    }
   }
 
   @override
   void dispose() {
     _ad?.dispose();
+    _ad = null;
     super.dispose();
   }
 
