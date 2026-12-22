@@ -2,6 +2,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/lazy_list.dart';
+
 import '../../../core/widgets/paper/paper.dart';
 import '../../../l10n/l10n.dart';
 import '../data/listen_store.dart';
@@ -299,94 +301,111 @@ class _TtsSettingsState extends State<_TtsSettings> {
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.8),
-        child: ListView(
-          shrinkWrap: true,
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          children: [
-            Text(context.l10n.voice, style: textTheme.titleMedium),
-            const SizedBox(height: 8),
-            Text(context.l10n.speedValue(_speedLabel(speed))),
-            Slider(
-              value: speed,
-              min: 0.5,
-              max: 3.0,
-              divisions: 25,
-              label: _speedLabel(speed),
-              onChanged: (v) => setState(() => _speed = v),
-              onChangeEnd: (v) {
-                _speed = null;
-                _player.setSpeed(v);
-              },
-            ),
-            Text(context.l10n.pitchValue(pitch.toStringAsFixed(2))),
-            Slider(
-              value: pitch,
-              min: 0.5,
-              max: 2.0,
-              divisions: 15,
-              onChanged: (v) => setState(() => _pitch = v),
-              onChangeEnd: (v) {
-                _pitch = null;
-                _player.setPitch(v);
-              },
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(context.l10n.autoNextChapter),
-              subtitle: Text(context.l10n.autoNextChapterSubtitle),
-              value: prefs.autoNext,
-              onChanged: _player.setAutoNext,
-            ),
-            const Divider(),
-            Text(
-              _language == 'zh' ? context.l10n.chineseVoices : context.l10n.vietnameseVoices,
-              style: textTheme.titleSmall,
-            ),
-            FutureBuilder<List<TtsVoice>>(
-              future: _voices,
-              builder: (context, snap) {
-                if (!snap.hasData) {
-                  return const Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Center(child: CircularProgressIndicator()),
-                  );
-                }
-                final voices = snap.data!;
-                return Column(
-                  children: [
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(selected == null ? Icons.radio_button_checked : Icons.radio_button_unchecked),
-                      title: Text(context.l10n.deviceDefault),
-                      subtitle: _language == 'vi' ? Text(context.l10n.voiceAutoSubtitle) : null,
-                      onTap: () => _player.setVoice(_language, null),
+        child: CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              sliver: SliverMainAxisGroup(
+                slivers: [
+                  lazySliver([
+                    (context) => Text(context.l10n.voice, style: textTheme.titleMedium),
+                    (context) => const SizedBox(height: 8),
+                    (context) => Text(context.l10n.speedValue(_speedLabel(speed))),
+                    (context) => Slider(
+                      value: speed,
+                      min: 0.5,
+                      max: 3.0,
+                      divisions: 25,
+                      label: _speedLabel(speed),
+                      onChanged: (v) => setState(() => _speed = v),
+                      onChangeEnd: (v) {
+                        _speed = null;
+                        _player.setSpeed(v);
+                      },
                     ),
-                    for (final v in voices)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        dense: true,
-                        leading: Icon(v.name == selected ? Icons.radio_button_checked : Icons.radio_button_unchecked),
-                        title: Text(v.label),
-                        subtitle: Text(v.locale),
-                        onTap: () => _player.setVoice(_language, v),
-                      ),
-                    if (voices.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Text(context.l10n.noVoicesFound),
-                      ),
+                    (context) => Text(context.l10n.pitchValue(pitch.toStringAsFixed(2))),
+                    (context) => Slider(
+                      value: pitch,
+                      min: 0.5,
+                      max: 2.0,
+                      divisions: 15,
+                      onChanged: (v) => setState(() => _pitch = v),
+                      onChangeEnd: (v) {
+                        _pitch = null;
+                        _player.setPitch(v);
+                      },
+                    ),
+                    (context) => SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(context.l10n.autoNextChapter),
+                      subtitle: Text(context.l10n.autoNextChapterSubtitle),
+                      value: prefs.autoNext,
+                      onChanged: _player.setAutoNext,
+                    ),
+                    (context) => const Divider(),
+                    (context) => Text(
+                      _language == 'zh' ? context.l10n.chineseVoices : context.l10n.vietnameseVoices,
+                      style: textTheme.titleSmall,
+                    ),
+                  ]),
+                  FutureBuilder<List<TtsVoice>>(
+                    future: _voices,
+                    builder: (context, snap) {
+                      if (!snap.hasData) {
+                        return const SliverToBoxAdapter(
+                          child: Padding(
+                            padding: EdgeInsets.all(16),
+                            child: Center(child: CircularProgressIndicator()),
+                          ),
+                        );
+                      }
+                      final voices = snap.data!;
+                      return SliverList.builder(
+                        itemCount: voices.isEmpty ? 2 : voices.length + 1,
+                        itemBuilder: (context, i) {
+                          if (i == 0) {
+                            return ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: Icon(
+                                selected == null ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                              ),
+                              title: Text(context.l10n.deviceDefault),
+                              subtitle: _language == 'vi' ? Text(context.l10n.voiceAutoSubtitle) : null,
+                              onTap: () => _player.setVoice(_language, null),
+                            );
+                          }
+                          if (voices.isEmpty) {
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 8),
+                              child: Text(context.l10n.noVoicesFound),
+                            );
+                          }
+                          final v = voices[i - 1];
+                          return ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            dense: true,
+                            leading: Icon(
+                              v.name == selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                            ),
+                            title: Text(v.label),
+                            subtitle: Text(v.locale),
+                            onTap: () => _player.setVoice(_language, v),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                  if (_language == 'vi') ...[
+                    const SliverToBoxAdapter(child: Divider()),
+                    _SherpaVoices(
+                      manager: _player.engine.sherpaVoices,
+                      selected: selectedSherpa,
+                      onSelect: (id) => _player.setVoice('vi', id == null ? null : TtsVoice(id, 'vi-VN', sherpa: true)),
+                    ),
                   ],
-                );
-              },
-            ),
-            if (_language == 'vi') ...[
-              const Divider(),
-              _SherpaVoices(
-                manager: _player.engine.sherpaVoices,
-                selected: selectedSherpa,
-                onSelect: (id) => _player.setVoice('vi', id == null ? null : TtsVoice(id, 'vi-VN', sherpa: true)),
+                ],
               ),
-            ],
+            ),
           ],
         ),
       ),
@@ -410,13 +429,17 @@ class _SherpaVoices extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     return ListenableBuilder(
       listenable: manager,
-      builder: (context, _) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l10n.sherpaVoicesTitle, style: textTheme.titleSmall),
-          const SizedBox(height: 4),
-          Text(l10n.sherpaVoicesHint, style: textTheme.bodySmall),
-          for (final v in sherpaVietnameseVoices) _tile(context, v),
+      builder: (context, _) => SliverMainAxisGroup(
+        slivers: [
+          lazySliver([
+            (context) => Text(l10n.sherpaVoicesTitle, style: textTheme.titleSmall),
+            (context) => const SizedBox(height: 4),
+            (context) => Text(l10n.sherpaVoicesHint, style: textTheme.bodySmall),
+          ]),
+          SliverList.builder(
+            itemCount: sherpaVietnameseVoices.length,
+            itemBuilder: (context, i) => _tile(context, sherpaVietnameseVoices[i]),
+          ),
         ],
       ),
     );

@@ -252,18 +252,25 @@ class _PluginList extends StatelessWidget {
   Widget build(BuildContext context) {
     final plugins = context.select((PluginsCubit c) => c.state.plugins);
     final repos = context.select((PluginsCubit c) => c.state.repos);
-    return ListView(
-      children: [
-        _Header(context.l10n.installed),
-        if (plugins.isEmpty) ListTile(title: Text(context.l10n.noPluginsInstalled)),
-        for (final p in plugins)
-          _InstalledTile(
-            key: ValueKey(p.manifest.id),
-            manifest: p.manifest,
-            onInstall: onInstall,
-            onUninstall: onUninstall,
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(child: _Header(context.l10n.installed)),
+        if (plugins.isEmpty)
+          SliverToBoxAdapter(child: ListTile(title: Text(context.l10n.noPluginsInstalled)))
+        else
+          SliverList.builder(
+            itemCount: plugins.length,
+            itemBuilder: (_, i) {
+              final p = plugins[i];
+              return _InstalledTile(
+                key: ValueKey(p.manifest.id),
+                manifest: p.manifest,
+                onInstall: onInstall,
+                onUninstall: onUninstall,
+              );
+            },
           ),
-        const Divider(),
+        const SliverToBoxAdapter(child: Divider()),
         for (final url in repos) _RepoSection(key: ValueKey(url), url: url, onInstall: onInstall),
       ],
     );
@@ -350,28 +357,38 @@ class _RepoSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final data = context.select((PluginsCubit c) => c.state.repoData[url]);
     final isBuiltin = url == PluginRepository.builtinRepo;
-    return Column(
-      children: [
-        _Header(
-          data is RepoIndex ? data.name : (isBuiltin ? context.l10n.builtinRepo : url),
-          subtitle: isBuiltin ? context.l10n.bundledWithApp : url,
-          trailing: isBuiltin
-              ? null
-              : IconButton(
-                  tooltip: context.l10n.removeRepo,
-                  icon: const Icon(Icons.close),
-                  onPressed: () => context.read<PluginsCubit>().removeRepo(url),
-                ),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: _Header(
+            data is RepoIndex ? data.name : (isBuiltin ? context.l10n.builtinRepo : url),
+            subtitle: isBuiltin ? context.l10n.bundledWithApp : url,
+            trailing: isBuiltin
+                ? null
+                : IconButton(
+                    tooltip: context.l10n.removeRepo,
+                    icon: const Icon(Icons.close),
+                    onPressed: () => context.read<PluginsCubit>().removeRepo(url),
+                  ),
+          ),
         ),
         if (data == null)
-          ListTile(title: Text(context.l10n.loading))
+          SliverToBoxAdapter(child: ListTile(title: Text(context.l10n.loading)))
         else if (data is! RepoIndex)
-          ListTile(leading: const Icon(Icons.error_outline), title: Text(context.l10n.repoLoadFailed('$data')))
+          SliverToBoxAdapter(
+            child: ListTile(
+              leading: const Icon(Icons.error_outline),
+              title: Text(context.l10n.repoLoadFailed('$data')),
+            ),
+          )
         else if (data.entries.isEmpty)
-          ListTile(title: Text(context.l10n.repoEmpty))
+          SliverToBoxAdapter(child: ListTile(title: Text(context.l10n.repoEmpty)))
         else
-          for (final e in data.entries) _RepoTile(entry: e, onInstall: onInstall),
-        const Divider(),
+          SliverList.builder(
+            itemCount: data.entries.length,
+            itemBuilder: (_, i) => _RepoTile(entry: data.entries[i], onInstall: onInstall),
+          ),
+        const SliverToBoxAdapter(child: Divider()),
       ],
     );
   }

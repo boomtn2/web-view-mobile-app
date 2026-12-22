@@ -10,6 +10,7 @@ import '../../../core/widgets/book_cover.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/expandable_text.dart';
+import '../../../core/widgets/lazy_list.dart';
 import '../../../core/widgets/paper/paper.dart';
 import '../../../l10n/l10n.dart';
 import '../../audiobook/presentation/audio_book_player.dart';
@@ -28,20 +29,96 @@ import 'book_detail_cubit.dart';
 /// Hiệu năng: mỗi phần (nút tủ sách, nút đọc tiếp, tiến độ tải, từng dòng
 /// chương…) tự lắng nghe đúng dữ liệu của nó. Tiến độ tải hay chỗ đang đọc /
 /// đang nghe đổi chỉ dựng lại phần liên quan, không dựng lại cả mục lục.
-class BookDetailPage extends StatelessWidget {
-  const BookDetailPage({super.key, this.title = ''});
+class BookDetailPage extends StatefulWidget {
+  const BookDetailPage({super.key, this.title = '', this.preview});
 
   final String title;
+  final BookSummary? preview;
+
+  @override
+  State<BookDetailPage> createState() => _BookDetailPageState();
+}
+
+class _BookDetailPageState extends State<BookDetailPage> {
+  Animation<double>? _transition;
+  bool _started = false;
+  bool _ready = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _transition?.removeStatusListener(_onStatus);
+    _transition = ModalRoute.of(context)?.animation;
+    if (_transition == null || _transition!.isCompleted) {
+      _onStatus(AnimationStatus.completed);
+    } else {
+      _transition!.addStatusListener(_onStatus);
+    }
+  }
+
+  void _onStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed || _started) return;
+    _started = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      if (_transition != null && !_transition!.isCompleted) {
+        _started = false;
+        return;
+      }
+      _transition?.removeStatusListener(_onStatus);
+      unawaited(context.read<BookDetailCubit>().load());
+      await context.read<ListenStore>().init();
+      if (mounted) setState(() => _ready = true);
+    });
+  }
+
+  @override
+  void dispose() {
+    _transition?.removeStatusListener(_onStatus);
+    super.dispose();
+  }
+
+  Widget _preview() {
+    final summary = widget.preview;
+    if (summary == null) return const Center(child: CircularProgressIndicator());
+    return lazyList(
+      padding: const EdgeInsets.all(16),
+      rows: [
+        (context) => Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Dùng lại đúng kích thước ảnh đã giải mã ở Khám phá.
+            SizedBox(
+              width: 100,
+              height: 140,
+              child: FittedBox(child: BookCover(url: summary.coverUrl, width: 40, height: 56)),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Text(
+                summary.title,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ),
+          ],
+        ),
+        (context) => const SizedBox(height: 16),
+        (context) => const LinearProgressIndicator(),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final book = context.select((BookDetailCubit c) => c.state.book);
-    final error = context.select((BookDetailCubit c) => c.state.error);
-    final cubit = context.read<BookDetailCubit>();
+    final book = _ready ? context.select((BookDetailCubit c) => c.state.book) : null;
+    final error = _ready ? context.select((BookDetailCubit c) => c.state.error) : null;
 
     return Scaffold(
       appBar: PaperAppBar(
-        title: Text(book?.title ?? title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        title: Text(book?.title ?? widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           if (book != null) ...[
             _ShelfButton(book: book),
@@ -53,21 +130,21 @@ class BookDetailPage extends StatelessWidget {
           ],
         ],
       ),
-      bottomNavigationBar: const Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AdBanner(),
-          SafeArea(
-            child: Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 4), child: AudioBookBar()),
-          ),
-        ],
-      ),
+      bottomNavigationBar: !_ready
+          ? null
+          : const Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AdBanner(),
+                SafeArea(
+                  child: Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 4), child: AudioBookBar()),
+                ),
+              ],
+            ),
       body: book == null
-          ? (error != null
-                ? ErrorView(error: error, onRetry: cubit.load)
-                : const Center(child: CircularProgressIndicator()))
+          ? (error != null ? ErrorView(error: error, onRetry: context.read<BookDetailCubit>().load) : _preview())
           : RefreshIndicator(
-              onRefresh: () => cubit.load(force: true),
+              onRefresh: () => context.read<BookDetailCubit>().load(force: true),
               child: _Body(book: book),
             ),
     );
@@ -248,37 +325,35 @@ class _Body extends StatelessWidget {
 
     return CustomScrollView(
       slivers: [
-        SliverList.list(
-          children: [
-            if (state.offline)
-              MaterialBanner(
-                content: Text(context.l10n.offlineCopyBanner),
-                actions: [TextButton(onPressed: cubit.load, child: Text(context.l10n.retry))],
-              ),
-            _BookHeader(book: book),
-            if (audio) _ListenAllButton(book: book) else _ReadButtons(book: book),
-            _ContinueListening(book: book),
-            _DownloadProgress(bookUrl: book.url),
-            if (book.description.isNotEmpty) _Description(book.description),
-            const Divider(),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Text(context.l10n.tableOfContents, style: theme.textTheme.titleMedium),
+        lazySliver([
+          if (state.offline)
+            (context) => MaterialBanner(
+              content: Text(context.l10n.offlineCopyBanner),
+              actions: [TextButton(onPressed: cubit.load, child: Text(context.l10n.retry))],
             ),
-            if (pages.length > 1)
-              _IndexPager(pages: pages, currentStart: state.currentStart, loading: state.loadingIndex),
-            if (state.loadingIndex)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (chapters.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(24),
-                child: Center(child: Text(context.l10n.noChapterList)),
-              ),
-          ],
-        ),
+          (context) => _BookHeader(book: book),
+          (_) => audio ? _ListenAllButton(book: book) : _ReadButtons(book: book),
+          (context) => _ContinueListening(book: book),
+          (context) => _DownloadProgress(bookUrl: book.url),
+          if (book.description.isNotEmpty) (_) => _Description(book.description),
+          (context) => const Divider(),
+          (context) => Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            child: Text(context.l10n.tableOfContents, style: theme.textTheme.titleMedium),
+          ),
+          if (pages.length > 1)
+            (context) => _IndexPager(pages: pages, currentStart: state.currentStart, loading: state.loadingIndex),
+          if (state.loadingIndex)
+            (context) => const Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (chapters.isEmpty)
+            (context) => Padding(
+              padding: const EdgeInsets.all(24),
+              child: Center(child: Text(context.l10n.noChapterList)),
+            ),
+        ]),
         if (!state.loadingIndex) SliverList.builder(itemCount: rows.length, itemBuilder: buildRow),
       ],
     );
@@ -491,24 +566,25 @@ class _IndexPager extends StatelessWidget {
     final cubit = context.read<BookDetailCubit>();
     return SizedBox(
       height: 56,
-      child: ListView(
+      child: ListView.builder(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        children: [
-          for (final p in pages)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: ChoiceChip(
-                label: Text(p.label),
-                selected: p.start == currentStart,
-                onSelected: loading
-                    ? null
-                    : (_) => cubit.loadIndexPage(p).catchError((Object e) {
-                        if (context.mounted) showToast(context, context.l10n.tocLoadFailed(e));
-                      }),
-              ),
+        itemCount: pages.length,
+        itemBuilder: (context, index) {
+          final p = pages[index];
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: ChoiceChip(
+              label: Text(p.label),
+              selected: p.start == currentStart,
+              onSelected: loading
+                  ? null
+                  : (_) => cubit.loadIndexPage(p).catchError((Object e) {
+                      if (context.mounted) showToast(context, context.l10n.tocLoadFailed(e));
+                    }),
             ),
-        ],
+          );
+        },
       ),
     );
   }

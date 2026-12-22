@@ -30,7 +30,7 @@ class BookTile extends StatelessWidget {
         title: Text(book.title, maxLines: 2, overflow: TextOverflow.ellipsis),
         subtitle: sub.isEmpty ? null : Text(sub),
         isThreeLine: sub.contains('\n'),
-        onTap: () => context.push(Routes.book(book.url, title: book.title)),
+        onTap: () => context.push(Routes.book(book.url, title: book.title), extra: book.toJson()),
       ),
     );
   }

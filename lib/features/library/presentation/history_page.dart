@@ -21,6 +21,7 @@ class HistoryPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final visible = TickerMode.valuesOf(context).enabled;
     return DefaultTabController(
       length: 4,
       child: Scaffold(
@@ -36,10 +37,41 @@ class HistoryPage extends StatelessWidget {
               Tab(icon: const Icon(Icons.library_books_outlined, size: 20), text: context.l10n.tabByBook),
             ],
           ),
-          actions: const [_ClearHistoryButton()],
+          actions: [if (visible) const _ClearHistoryButton()],
         ),
-        body: const TabBarView(children: [_ReadHistoryList(), ListenHistoryView(), ComicHistory(), BookHistory()]),
+        body: visible
+            ? const TabBarView(
+                children: [
+                  _HistoryTab(0, _ReadHistoryList()),
+                  _HistoryTab(1, ListenHistoryView()),
+                  _HistoryTab(2, ComicHistory()),
+                  _HistoryTab(3, BookHistory()),
+                ],
+              )
+            : const SizedBox.shrink(),
       ),
+    );
+  }
+}
+
+// TabBarView có thể dựng trang kế bên khi vuốt hoặc nhảy qua nhiều tab.
+// Chỉ gắn danh sách và đăng ký lắng nghe khi đã chọn đúng trang.
+class _HistoryTab extends StatelessWidget {
+  const _HistoryTab(this.index, this.child);
+
+  final int index;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final tabs = DefaultTabController.of(context);
+    return ListenableBuilder(
+      listenable: tabs,
+      child: KeyedSubtree(key: PageStorageKey('history-$index'), child: child),
+      builder: (_, content) {
+        final active = tabs.indexIsChanging ? tabs.previousIndex : tabs.index;
+        return active == index ? content! : const SizedBox.shrink();
+      },
     );
   }
 }

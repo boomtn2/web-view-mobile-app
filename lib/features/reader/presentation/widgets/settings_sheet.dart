@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/theme/paper_palette.dart';
+import '../../../../core/widgets/lazy_list.dart';
 import '../../../../l10n/l10n.dart';
 import '../../domain/reader_settings.dart';
 import '../reader_settings_cubit.dart';
@@ -29,12 +30,11 @@ class _SettingsSheet extends StatelessWidget {
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.75),
-        child: ListView(
-          shrinkWrap: true,
+        child: lazyList(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          children: [
-            _Label(context.l10n.readingMode),
-            SegmentedButton<ReaderMode>(
+          rows: [
+            (context) => _Label(context.l10n.readingMode),
+            (context) => SegmentedButton<ReaderMode>(
               segments: [
                 for (final m in ReaderMode.values)
                   ButtonSegment(value: m, icon: Icon(m.icon), label: Text(context.l10n.readerModeName(m.name))),
@@ -43,26 +43,27 @@ class _SettingsSheet extends StatelessWidget {
               showSelectedIcon: false,
               onSelectionChanged: (v) => update((s) => s.copyWith(mode: v.first)),
             ),
-            _Label(context.l10n.background),
-            SizedBox(
+            (context) => _Label(context.l10n.background),
+            (context) => SizedBox(
               height: 64,
-              child: ListView(
+              child: ListView.builder(
                 scrollDirection: Axis.horizontal,
-                children: [
-                  for (final t in ReaderTheme.all)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 10),
-                      child: _ThemeSwatch(
-                        theme: t,
-                        selected: t.id == s.theme.id,
-                        onTap: () => update((s) => s.copyWith(theme: t)),
-                      ),
+                itemCount: ReaderTheme.all.length,
+                itemBuilder: (_, index) {
+                  final t = ReaderTheme.all[index];
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: _ThemeSwatch(
+                      theme: t,
+                      selected: t.id == s.theme.id,
+                      onTap: () => update((s) => s.copyWith(theme: t)),
                     ),
-                ],
+                  );
+                },
               ),
             ),
-            _Label(context.l10n.fontSize),
-            _SliderRow(
+            (context) => _Label(context.l10n.fontSize),
+            (context) => _SliderRow(
               icons: (Icons.text_decrease, Icons.text_increase),
               value: s.fontSize,
               min: 12,
@@ -71,8 +72,8 @@ class _SettingsSheet extends StatelessWidget {
               text: s.fontSize.round().toString(),
               onChanged: (v) => update((s) => s.copyWith(fontSize: v.roundToDouble())),
             ),
-            _Label(context.l10n.lineHeight),
-            _SliderRow(
+            (context) => _Label(context.l10n.lineHeight),
+            (context) => _SliderRow(
               icons: (Icons.density_small, Icons.density_large),
               value: s.lineHeight,
               min: 1.1,
@@ -81,8 +82,8 @@ class _SettingsSheet extends StatelessWidget {
               text: s.lineHeight.toStringAsFixed(1),
               onChanged: (v) => update((s) => s.copyWith(lineHeight: (v * 10).round() / 10)),
             ),
-            _Label(context.l10n.paragraphSpacing),
-            _SliderRow(
+            (context) => _Label(context.l10n.paragraphSpacing),
+            (context) => _SliderRow(
               icons: (Icons.format_line_spacing, Icons.format_line_spacing),
               value: s.paragraphSpacing,
               min: 0,
@@ -91,8 +92,8 @@ class _SettingsSheet extends StatelessWidget {
               text: s.paragraphSpacing.round().toString(),
               onChanged: (v) => update((s) => s.copyWith(paragraphSpacing: v.roundToDouble())),
             ),
-            _Label(context.l10n.sideMargins),
-            _SliderRow(
+            (context) => _Label(context.l10n.sideMargins),
+            (context) => _SliderRow(
               icons: (Icons.format_indent_decrease, Icons.format_indent_increase),
               value: s.horizontalPadding,
               min: 4,
@@ -101,8 +102,8 @@ class _SettingsSheet extends StatelessWidget {
               text: s.horizontalPadding.round().toString(),
               onChanged: (v) => update((s) => s.copyWith(horizontalPadding: v.roundToDouble())),
             ),
-            _Label(context.l10n.dim),
-            _SliderRow(
+            (context) => _Label(context.l10n.dim),
+            (context) => _SliderRow(
               icons: (Icons.brightness_high, Icons.brightness_low),
               value: s.dim,
               min: 0,
@@ -111,8 +112,8 @@ class _SettingsSheet extends StatelessWidget {
               text: '${(s.dim * 100).round()}%',
               onChanged: (v) => update((s) => s.copyWith(dim: v)),
             ),
-            _Label(context.l10n.font),
-            Wrap(
+            (context) => _Label(context.l10n.font),
+            (context) => Wrap(
               spacing: 8,
               children: [
                 for (final f in ReaderFont.all)
@@ -123,16 +124,17 @@ class _SettingsSheet extends StatelessWidget {
                   ),
               ],
             ),
-            const SizedBox(height: 8),
-            _Switch(context.l10n.justify, s.justify, (v) => update((s) => s.copyWith(justify: v))),
-            _Switch(context.l10n.indent, s.indent, (v) => update((s) => s.copyWith(indent: v))),
-            _Switch(
+            (context) => const SizedBox(height: 8),
+            (context) => _Switch(context.l10n.justify, s.justify, (v) => update((s) => s.copyWith(justify: v))),
+            (context) => _Switch(context.l10n.indent, s.indent, (v) => update((s) => s.copyWith(indent: v))),
+            (context) => _Switch(
               context.l10n.tapToTurn,
               s.tapToTurn,
               (v) => update((s) => s.copyWith(tapToTurn: v)),
               subtitle: context.l10n.tapToTurnSubtitle,
             ),
-            _Switch(context.l10n.fullscreen, s.fullscreen, (v) => update((s) => s.copyWith(fullscreen: v))),
+            (context) =>
+                _Switch(context.l10n.fullscreen, s.fullscreen, (v) => update((s) => s.copyWith(fullscreen: v))),
           ],
         ),
       ),

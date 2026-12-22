@@ -23,7 +23,15 @@ class ShelfPage extends StatelessWidget {
   const ShelfPage({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      // Khi viewport tạm co về 0, lưới không còn chiều rộng sau khi trừ lề.
+      if (constraints.maxWidth <= _gridPadding.horizontal) return const SizedBox.shrink();
+      return _buildShelf(context);
+    },
+  );
+
+  Widget _buildShelf(BuildContext context) {
     return Scaffold(
       appBar: PaperAppBar(
         seal: '藏',
@@ -45,6 +53,8 @@ class ShelfPage extends StatelessWidget {
 /// (không theo từng chương tải về / chỗ đọc của truyện khác).
 (String, String, String?, String?, bool) _shelfView(LibraryBook b) =>
     (b.url, b.title, b.coverUrl, b.lastChapterTitle, b.downloaded.isNotEmpty);
+
+const _gridPadding = EdgeInsets.fromLTRB(12, 4, 12, 16);
 
 class _ShelfGrid extends StatelessWidget {
   const _ShelfGrid();
@@ -91,7 +101,7 @@ class _ShelfGrid extends StatelessWidget {
               )
             else
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(12, 4, 12, 16),
+                padding: _gridPadding,
                 sliver: SliverGrid.builder(
                   gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
                     maxCrossAxisExtent: 140,

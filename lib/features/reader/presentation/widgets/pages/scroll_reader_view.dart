@@ -49,33 +49,45 @@ class ScrollReaderView extends StatefulWidget {
 
 class ScrollReaderViewState extends State<ScrollReaderView> {
   final ScrollController _controller = ScrollController();
-  double _fraction = 0;
+  late final _fraction = ValueNotifier<double>(widget.initialFraction);
+  int _seekId = 0;
 
   @override
   void initState() {
     super.initState();
-    _fraction = widget.initialFraction;
     _controller.addListener(_onScroll);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!_controller.hasClients) return;
-      final max = _controller.position.maxScrollExtent;
-      _controller.jumpTo((widget.initialFraction * max).clamp(0, max));
-      // Đang nghe chương này (vd. trình phát vừa sang chương mới): tới thẳng đoạn đang đọc.
+      if (!mounted || !_controller.hasClients) return;
       final p = widget.highlightParagraph;
-      final ctx = p == null ? null : _keys[p]?.currentContext;
-      if (ctx != null && !_isVisible(p!, fully: true)) Scrollable.ensureVisible(ctx, alignment: 0.15);
+      if (p != null) {
+        _follow(p, ++_seekId, animate: false);
+      } else if (widget.initialFraction > 0) {
+        jumpToFraction(widget.initialFraction);
+      }
     });
   }
 
   @override
   void dispose() {
+    _fraction.dispose();
     _controller.dispose();
     super.dispose();
   }
 
   // Khoá cho từng đoạn (tạo khi cần) để tìm đoạn đang hiện và cuộn tới đoạn đang đọc.
   final _keys = <int, GlobalKey>{};
-  GlobalKey _keyFor(int p) => _keys[p] ??= GlobalKey();
+  bool _cleanupPending = false;
+
+  GlobalKey _keyFor(int p) {
+    if (!_cleanupPending) {
+      _cleanupPending = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _cleanupPending = false;
+        _keys.removeWhere((_, key) => key.currentContext == null);
+      });
+    }
+    return _keys[p] ??= GlobalKey();
+  }
 
   @override
   void didUpdateWidget(ScrollReaderView oldWidget) {
@@ -88,16 +100,41 @@ class ScrollReaderViewState extends State<ScrollReaderView> {
     final prev = old.highlightParagraph;
     final following = prev == null || _isVisible(prev);
     if (!following) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final ctx = _keys[p]?.currentContext;
-      if (!mounted || ctx == null || _isVisible(p, fully: true)) return;
-      Scrollable.ensureVisible(
-        ctx,
-        alignment: 0.15,
-        duration: const Duration(milliseconds: 350),
-        curve: Curves.easeOutCubic,
-      );
-    });
+    final id = ++_seekId;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _follow(p, id));
+  }
+
+  // Khi đoạn TTS chưa được dựng, ước lượng vị trí rồi chỉnh theo các đoạn
+  // thực tế sau mỗi lần layout. Dừng ngay nếu người đọc tự cuộn.
+  void _follow(int p, int id, {bool animate = true, int attempt = 0}) {
+    if (!mounted ||
+        id != _seekId ||
+        !_controller.hasClients ||
+        widget.highlightParagraph != p ||
+        p < -1 ||
+        p >= widget.paragraphs.length) {
+      return;
+    }
+    final ctx = _keys[p]?.currentContext;
+    if (ctx != null) {
+      if (!_isVisible(p, fully: true)) {
+        Scrollable.ensureVisible(
+          ctx,
+          alignment: 0.15,
+          duration: animate && attempt == 0 ? const Duration(milliseconds: 350) : Duration.zero,
+          curve: Curves.easeOutCubic,
+        );
+      }
+      return;
+    }
+    if (attempt >= 10) return;
+    final pos = _controller.position;
+    final first = firstVisibleParagraph();
+    final mean = (pos.maxScrollExtent + pos.viewportDimension) / (widget.paragraphs.length + 2);
+    final offset = (pos.pixels + (p - first) * mean).clamp(0.0, pos.maxScrollExtent);
+    if ((offset - pos.pixels).abs() < 0.5) return;
+    _controller.jumpTo(offset);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _follow(p, id, animate: false, attempt: attempt + 1));
   }
 
   /// Đoạn [p] có nằm trong khung nhìn không.
@@ -116,7 +153,7 @@ class ScrollReaderViewState extends State<ScrollReaderView> {
     final viewport = context.findRenderObject() as RenderBox?;
     if (viewport == null) return -1;
     final top = widget.padding.top;
-    for (var p = -1; p < widget.paragraphs.length; p++) {
+    for (final p in _keys.keys.toList()..sort()) {
       final box = _keys[p]?.currentContext?.findRenderObject() as RenderBox?;
       if (box == null || !box.attached) continue;
       final y = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
@@ -128,18 +165,28 @@ class ScrollReaderViewState extends State<ScrollReaderView> {
   void _onScroll() {
     final p = _controller.position;
     final f = p.maxScrollExtent <= 0 ? 1.0 : (p.pixels / p.maxScrollExtent).clamp(0.0, 1.0);
-    if ((f - _fraction).abs() > 0.002) {
-      setState(() => _fraction = f);
+    if ((f - _fraction.value).abs() > 0.002) {
+      _fraction.value = f;
       widget.onProgress(f);
     }
   }
 
   void jumpToFraction(double f) {
-    if (!_controller.hasClients) return;
-    _controller.jumpTo(f.clamp(0.0, 1.0) * _controller.position.maxScrollExtent);
+    final id = ++_seekId;
+    void seek(int pass) {
+      if (!mounted || !_controller.hasClients || id != _seekId) return;
+      final pos = _controller.position;
+      final target = f.clamp(0.0, 1.0) * pos.maxScrollExtent;
+      if ((pos.pixels - target).abs() < 1) return;
+      _controller.jumpTo(target);
+      if (pass < 4) WidgetsBinding.instance.addPostFrameCallback((_) => seek(pass + 1));
+    }
+
+    seek(0);
   }
 
   void scrollPage(int dir) {
+    _seekId++;
     if (!_controller.hasClients) return;
     final p = _controller.position;
     final target = (p.pixels + dir * p.viewportDimension * 0.88).clamp(0.0, p.maxScrollExtent);
@@ -215,43 +262,52 @@ class ScrollReaderViewState extends State<ScrollReaderView> {
             ),
             child: Scrollbar(
               controller: _controller,
-              child: SingleChildScrollView(
-                controller: _controller,
-                padding: widget.padding.add(EdgeInsets.symmetric(horizontal: s.horizontalPadding)),
+              child: NotificationListener<ScrollStartNotification>(
+                onNotification: (n) {
+                  if (n.dragDetails != null) _seekId++;
+                  return false;
+                },
                 child: DefaultTextStyle(
                   style: body,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _paragraph(-1, Text(widget.title, style: s.titleStyle()), bottom: 24),
-                      for (var i = 0; i < widget.paragraphs.length; i++)
-                        _paragraph(
+                  child: ListView.builder(
+                    controller: _controller,
+                    padding: widget.padding.add(EdgeInsets.symmetric(horizontal: s.horizontalPadding)),
+                    itemCount: widget.paragraphs.length + 2,
+                    itemBuilder: (context, index) {
+                      if (index == 0) return _paragraph(-1, Text(widget.title, style: s.titleStyle()), bottom: 24);
+                      final i = index - 1;
+                      if (i < widget.paragraphs.length) {
+                        return _paragraph(
                           i,
                           Text(s.paragraphText(widget.paragraphs[i]), style: body, textAlign: s.textAlign),
                           bottom: s.paragraphSpacing,
-                        ),
-                      const SizedBox(height: 24),
-                      if (widget.streaming)
-                        ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 48),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              SizedBox.square(
-                                dimension: 16,
-                                child: CircularProgressIndicator(strokeWidth: 2, color: theme.secondaryText),
-                              ),
-                              const SizedBox(width: 12),
-                              Flexible(
-                                child: Text(context.l10n.translatingMore, style: TextStyle(color: theme.secondaryText)),
-                              ),
-                            ],
-                          ),
-                        )
-                      else
-                        _chapterButtons(context, buttonStyle),
-                      const SizedBox(height: 48),
-                    ],
+                        );
+                      }
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 24, bottom: 48),
+                        child: widget.streaming
+                            ? ConstrainedBox(
+                                constraints: const BoxConstraints(minHeight: 48),
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    SizedBox.square(
+                                      dimension: 16,
+                                      child: CircularProgressIndicator(strokeWidth: 2, color: theme.secondaryText),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Flexible(
+                                      child: Text(
+                                        context.l10n.translatingMore,
+                                        style: TextStyle(color: theme.secondaryText),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              )
+                            : _chapterButtons(context, buttonStyle),
+                      );
+                    },
                   ),
                 ),
               ),
@@ -261,9 +317,12 @@ class ScrollReaderViewState extends State<ScrollReaderView> {
             right: 12,
             bottom: widget.padding.bottom > 8 ? widget.padding.bottom - 20 : 4,
             child: IgnorePointer(
-              child: Text(
-                widget.streaming ? context.l10n.translatingLower : '${(_fraction * 100).round()}%',
-                style: TextStyle(fontSize: 12, color: theme.secondaryText),
+              child: ValueListenableBuilder<double>(
+                valueListenable: _fraction,
+                builder: (context, f, _) => Text(
+                  widget.streaming ? context.l10n.translatingLower : '${(f * 100).round()}%',
+                  style: TextStyle(fontSize: 12, color: theme.secondaryText),
+                ),
               ),
             ),
           ),

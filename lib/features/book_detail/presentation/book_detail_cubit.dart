@@ -79,7 +79,8 @@ class BookDetailCubit extends Cubit<BookDetailState> {
     emit(state.copyWith(offline: false));
     if (state.book == null) {
       final cached = await _library.loadDetail(bookUrl);
-      if (cached != null && !isClosed && state.book == null) _show(cached);
+      if (isClosed) return;
+      if (cached != null && state.book == null) _show(cached);
     }
     try {
       final book = await _source.fetchBook(bookUrl);

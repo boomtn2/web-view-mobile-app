@@ -55,6 +55,7 @@ class ComicReview {
         complete = false;
         continue;
       }
+      aspectRatios[url] = page.aspectRatio;
       for (final b in page.bubbles) {
         final text = (b.translation ?? (language == 'vi' ? b.source : null))?.trim();
         if (text == null) {
@@ -70,6 +71,7 @@ class ComicReview {
   bool complete = true;
   final String key;
   final List<String> images;
+  final aspectRatios = <String, double>{};
   bool legacy = false;
   late final _sceneSource = urlKey(jsonEncode(['scenes-v1', images]));
   late final _visualSource = urlKey(jsonEncode(['visual-v1', images]));

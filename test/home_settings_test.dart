@@ -7,6 +7,7 @@ import 'package:webview/app/settings_page.dart';
 import 'package:webview/app/theme_mode_cubit.dart';
 import 'package:webview/features/audiobook/presentation/audio_book_player.dart';
 import 'package:webview/features/explore/presentation/explore_cubit.dart';
+import 'package:webview/features/library/domain/library_book.dart';
 import 'package:webview/features/library/presentation/download_cubit.dart';
 import 'package:webview/features/library/presentation/downloads_page.dart';
 import 'package:webview/features/library/presentation/library_cubit.dart';
@@ -38,7 +39,7 @@ class _Plugins extends _Idle<PluginsState> implements PluginsCubit {
 }
 
 class _Library extends _Idle<LibraryState> implements LibraryCubit {
-  _Library() : super(const LibraryState({}));
+  _Library([Map<String, LibraryBook> books = const {}]) : super(LibraryState(books));
 }
 
 class _Downloads extends _Idle<DownloadState> implements DownloadCubit {
@@ -48,6 +49,41 @@ class _Downloads extends _Idle<DownloadState> implements DownloadCubit {
 class _Prefs extends Fake implements ReaderSettingsRepository {}
 
 void main() {
+  testWidgets('Populated shelf recovers when the viewport shrinks to zero', (tester) async {
+    final width = ValueNotifier(360.0);
+    addTearDown(width.dispose);
+    await tester.pumpWidget(
+      MultiBlocProvider(
+        providers: [
+          BlocProvider(create: (_) => ExploreCubit()),
+          BlocProvider<LibraryCubit>.value(
+            value: _Library({'b': LibraryBook(url: 'b', title: 'Alice', addedAt: DateTime(2025), inShelf: true)}),
+          ),
+          BlocProvider<PluginsCubit>.value(value: _Plugins()),
+          BlocProvider<DownloadCubit>.value(value: _Downloads()),
+        ],
+        child: MaterialApp(
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Center(
+            child: ValueListenableBuilder<double>(
+              valueListenable: width,
+              builder: (_, w, _) => SizedBox(width: w, child: const ShelfPage()),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Alice'), findsOneWidget);
+    for (final w in [0.0, 24.0, 360.0]) {
+      width.value = w;
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    }
+    expect(find.text('Alice'), findsOneWidget);
+  });
+
   for (final lang in ['vi', 'en']) {
     testWidgets('Shelf opens downloads, Settings opens language picker ($lang)', (tester) async {
       tester.view.physicalSize = const Size(360, 740);
@@ -81,6 +117,17 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.byType(ShelfPage), findsOneWidget);
+      await tester.tap(find.text(l.navHistory));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l.tabByBook));
+      await tester.pump(const Duration(milliseconds: 40));
+      await tester.tap(find.text(l.navShelf));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(l.navHistory));
+      await tester.pumpAndSettle();
+      expect(find.text(l.noHistory), findsOneWidget);
+      await tester.tap(find.text(l.navShelf));
+      await tester.pumpAndSettle();
       expect(find.text(l.navDownloads), findsOneWidget);
       await tester.tap(find.text(l.navDownloads));
       await tester.pumpAndSettle();

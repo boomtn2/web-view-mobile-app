@@ -52,16 +52,75 @@ void main() {
     expect(legacy.chapterTitles, isEmpty);
   });
 
+  test('Continue reading selects the latest eligible book and history is cached per state', () {
+    final books = {
+      for (final n in [2, 3, 1])
+        'b$n': LibraryBook(
+          url: 'b$n',
+          title: 'Book $n',
+          addedAt: DateTime(2025, 1, n),
+          lastReadAt: DateTime(2025, 1, n),
+          lastChapterUrl: 'c$n',
+          downloaded: n == 3 ? const {} : {'c$n'},
+        ),
+    };
+    final state = LibraryState(books);
+    expect(state.latestForReading(offline: false)?.url, 'b3');
+    expect(state.latestForReading(offline: true)?.url, 'b2');
+    expect(state.history, same(state.history));
+    expect(state.history.map((b) => b.url), ['b3', 'b2', 'b1']);
+    expect(LibraryState({}).history, isEmpty);
+  });
+
+  testWidgets('Hidden history does not build lists and restores the selected tab', (tester) async {
+    final enabled = ValueNotifier(false);
+    addTearDown(enabled.dispose);
+    await tester.pumpWidget(
+      BlocProvider(
+        create: (_) => LibraryCubit(repo),
+        child: MaterialApp(
+          locale: const Locale('vi'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ValueListenableBuilder<bool>(
+            valueListenable: enabled,
+            builder: (_, active, _) => TickerMode(enabled: active, child: const HistoryPage()),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(TabBarView), findsNothing);
+    enabled.value = true;
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Theo bộ'));
+    await tester.pumpAndSettle();
+    expect(find.text('Alice'), findsOneWidget);
+    enabled.value = false;
+    await tester.pumpAndSettle();
+    expect(find.text('Alice', skipOffstage: false), findsNothing);
+    enabled.value = true;
+    await tester.pumpAndSettle();
+    expect(find.text('2 chương đã đọc'), findsOneWidget);
+  });
+
   testWidgets('Choose a chapter by book and resume at the saved position', (tester) async {
     tester.view.physicalSize = const Size(360, 740);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
+    var listenCreated = false;
     final router = GoRouter(
       routes: [
         GoRoute(
           path: '/',
-          builder: (_, _) => RepositoryProvider(create: (_) => ListenStore(), child: const HistoryPage()),
+          builder: (_, _) => RepositoryProvider(
+            create: (_) {
+              listenCreated = true;
+              return ListenStore();
+            },
+            child: const HistoryPage(),
+          ),
         ),
         GoRoute(
           path: '/read',
@@ -87,6 +146,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Theo bộ'));
     await tester.pumpAndSettle();
+    expect(listenCreated, isFalse);
     expect(find.text('2 chương đã đọc'), findsOneWidget);
     await tester.tap(find.text('Alice'));
     await tester.pumpAndSettle();

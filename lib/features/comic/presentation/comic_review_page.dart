@@ -262,6 +262,7 @@ class _ComicReviewPageState extends State<ComicReviewPage> {
                               child: ComicReviewStrip(
                                 key: ValueKey((cue.pageIndex, cue.lastPage)),
                                 urls: widget.chapter.images.sublist(cue.pageIndex, cue.lastPage + 1),
+                                aspectRatios: model?.aspectRatios ?? const {},
                                 referer: widget.chapter.url,
                                 player: player,
                                 paragraph: index,
@@ -363,8 +364,10 @@ class ComicReviewStrip extends StatefulWidget {
     required this.player,
     required this.paragraph,
     required this.playing,
+    this.aspectRatios = const {},
   });
   final List<String> urls;
+  final Map<String, double> aspectRatios;
   final String referer;
   final TtsPlayer player;
   final int paragraph;
@@ -424,25 +427,27 @@ class _ComicReviewStripState extends State<ComicReviewStrip> {
     color: const Color(0xff161515),
     child: LayoutBuilder(
       builder: (context, c) {
-        return SingleChildScrollView(
+        final urls = widget.urls;
+        final ratios = widget.aspectRatios;
+        final known = urls.every(ratios.containsKey);
+        final height = known ? urls.fold<double>(0, (total, url) => total + c.maxWidth / ratios[url]!) : c.maxHeight;
+        final inset = height < c.maxHeight ? (c.maxHeight - height) / 2 : 0.0;
+        return ListView.builder(
           controller: controller,
           physics: widget.playing ? const NeverScrollableScrollPhysics() : const ClampingScrollPhysics(),
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: c.maxHeight),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final url in widget.urls)
-                  Image(
-                    image: CachedNetworkImage(url, headers: {'Referer': widget.referer}),
-                    fit: BoxFit.fitWidth,
-                    errorBuilder: (_, _, _) =>
-                        const SizedBox(height: 96, child: Icon(Icons.broken_image_outlined, color: Colors.white)),
-                  ),
-              ],
-            ),
-          ),
+          padding: EdgeInsets.symmetric(vertical: inset),
+          itemCount: urls.length,
+          itemExtentBuilder: known ? (i, _) => c.maxWidth / ratios[urls[i]]! : null,
+          itemBuilder: (_, i) {
+            final url = urls[i];
+            return Image(
+              image: CachedNetworkImage(url, headers: {'Referer': widget.referer}),
+              fit: BoxFit.fitWidth,
+              frameBuilder: (_, child, frame, _) => frame == null && !known ? SizedBox(height: c.maxHeight) : child,
+              errorBuilder: (_, _, _) =>
+                  const SizedBox(height: 96, child: Icon(Icons.broken_image_outlined, color: Colors.white)),
+            );
+          },
         );
       },
     ),

@@ -25,22 +25,23 @@ class BookHistory extends StatelessWidget {
       itemCount: books.length,
       itemBuilder: (context, i) {
         final book = books[i];
-        final urls = {book.lastChapterUrl!, ...book.read.toList().reversed}.toList();
+        final count = book.read.length + (book.read.contains(book.lastChapterUrl) ? 0 : 1);
         return PaperFrame(
           seed: i,
           child: ListTile(
             leading: BookCover(url: book.coverUrl, width: 40, height: 56),
             title: Text(book.title.isEmpty ? book.url : book.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-            subtitle: Text(context.l10n.chaptersReadCount(urls.length)),
+            subtitle: Text(context.l10n.chaptersReadCount(count)),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => _open(context, book, urls),
+            onTap: () => _open(context, book),
           ),
         );
       },
     );
   }
 
-  Future<void> _open(BuildContext context, LibraryBook book, List<String> urls) async {
+  Future<void> _open(BuildContext context, LibraryBook book) async {
+    final urls = {book.lastChapterUrl!, ...book.read.toList().reversed}.toList();
     final detail = context.read<LibraryRepository>().loadDetail(book.url);
     final url = await showModalBottomSheet<String>(
       context: context,

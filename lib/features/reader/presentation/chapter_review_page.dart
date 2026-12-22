@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/book_cover.dart';
+import '../../../core/widgets/lazy_list.dart';
 import '../../../l10n/l10n.dart';
 import '../../audiobook/presentation/audio_book_player.dart';
 import '../../source/domain/book.dart';
@@ -162,49 +163,70 @@ class _ChapterReviewPageState extends State<ChapterReviewPage> {
             child: Column(
               children: [
                 Expanded(
-                  child: ListView(
+                  child: CustomScrollView(
                     controller: scroll,
-                    padding: const EdgeInsets.all(20),
-                    children: [
-                      artwork(context),
-                      if (!ai && (review?.source.isNotEmpty ?? false)) ...[
-                        const SizedBox(height: 16),
-                        OutlinedButton.icon(
-                          onPressed: loading ? null : generate,
-                          icon: const Icon(Icons.auto_awesome_outlined),
-                          label: Text(l.reviewGenerate),
-                        ),
-                        Text(l.reviewHostNotice(providerName), style: Theme.of(context).textTheme.bodySmall),
-                      ],
-                      const SizedBox(height: 20),
-                      if (lines.isNotEmpty) ...[
-                        Text(
-                          ai ? l.reviewNarration : l.reviewHighlights,
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(color: color.primary),
-                        ),
-                        const SizedBox(height: 8),
-                        for (final (i, line) in lines.indexed)
-                          Container(
-                            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
-                            decoration: BoxDecoration(
-                              color: active && t.paragraph == i ? color.primaryContainer : null,
-                              borderRadius: BorderRadius.circular(10),
+                    slivers: [
+                      SliverPadding(
+                        padding: const EdgeInsets.all(20),
+                        sliver: SliverMainAxisGroup(
+                          slivers: [
+                            lazySliver([
+                              artwork,
+                              if (!ai && (review?.source.isNotEmpty ?? false)) ...[
+                                (context) => const SizedBox(height: 16),
+                                (context) => OutlinedButton.icon(
+                                  onPressed: loading ? null : generate,
+                                  icon: const Icon(Icons.auto_awesome_outlined),
+                                  label: Text(l.reviewGenerate),
+                                ),
+                                (context) => Text(
+                                  l.reviewHostNotice(providerName),
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                              (context) => const SizedBox(height: 20),
+                              if (lines.isNotEmpty) ...[
+                                (context) => Text(
+                                  ai ? l.reviewNarration : l.reviewHighlights,
+                                  style: Theme.of(context).textTheme.titleMedium?.copyWith(color: color.primary),
+                                ),
+                                (context) => const SizedBox(height: 8),
+                              ] else if (!busy && error == null)
+                                (context) => Text(
+                                  review?.source.isEmpty ?? true
+                                      ? l.reviewNeedsText
+                                      : l.reviewNeedsVietnamese(providerName),
+                                ),
+                            ]),
+                            SliverList.builder(
+                              itemCount: lines.length,
+                              itemBuilder: (_, i) {
+                                final line = lines[i];
+                                return Container(
+                                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 10),
+                                  decoration: BoxDecoration(
+                                    color: active && t.paragraph == i ? color.primaryContainer : null,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    line,
+                                    style: TextStyle(
+                                      fontSize: 17,
+                                      height: 1.55,
+                                      color: active && t.paragraph == i ? color.onPrimaryContainer : null,
+                                    ),
+                                  ),
+                                );
+                              },
                             ),
-                            child: Text(
-                              line,
-                              style: TextStyle(
-                                fontSize: 17,
-                                height: 1.55,
-                                color: active && t.paragraph == i ? color.onPrimaryContainer : null,
-                              ),
-                            ),
-                          ),
-                      ] else if (!busy && error == null)
-                        Text(
-                          review?.source.isEmpty ?? true ? l.reviewNeedsText : l.reviewNeedsVietnamese(providerName),
+                            lazySliver([
+                              if (error != null) (_) => Text('$error', style: TextStyle(color: color.error)),
+                              if (active && t.message != null)
+                                (_) => Text(t.message!, style: TextStyle(color: color.error)),
+                            ]),
+                          ],
                         ),
-                      if (error != null) Text('$error', style: TextStyle(color: color.error)),
-                      if (active && t.message != null) Text(t.message!, style: TextStyle(color: color.error)),
+                      ),
                     ],
                   ),
                 ),

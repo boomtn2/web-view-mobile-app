@@ -38,9 +38,7 @@ class QuickMenu extends StatelessWidget {
   }
 
   Widget _buildContent(BuildContext context, bool offline) {
-    final last = context.select(
-      (LibraryCubit c) => offline ? c.state.offline.firstOrNull : c.state.history.firstOrNull,
-    );
+    final last = context.select((LibraryCubit c) => c.state.latestForReading(offline: offline));
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
       child: Column(

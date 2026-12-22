@@ -26,6 +26,7 @@ import '../features/library/presentation/shelf_page.dart';
 import '../features/reader/presentation/reader_cubit.dart';
 import '../features/reader/presentation/reader_page.dart';
 import '../features/reader/presentation/reader_settings_cubit.dart';
+import '../features/source/domain/book.dart';
 import '../features/source/domain/novel_source.dart';
 import '../features/source/domain/plugin_repository.dart';
 import '../features/source/presentation/plugins_cubit.dart';
@@ -35,7 +36,6 @@ import '../features/translate/data/codex_host_translator.dart';
 import '../features/translate/data/mirai_translator.dart';
 import '../features/translate/data/translator.dart';
 import '../features/translate/presentation/translate_cubit.dart';
-import '../features/tts/data/listen_store.dart';
 import '../l10n/l10n.dart';
 import 'home_shell.dart';
 import 'routes.dart';
@@ -56,7 +56,6 @@ Future<void> prepareRoute(BuildContext context, Uri uri) async {
   await Future.wait([
     if (prefs != null) prefs.ensureLoaded(),
     if (!history && path != Routes.downloads) context.read<PluginsCubit>().ensureLoaded(),
-    if (book) context.read<ListenStore>().init(),
     if ((reader || book) && LocalBookSource.isLocal(url)) LocalBookSource.instance.loadBook(url),
     if (browser) CacheMaintenance.webView(),
   ]);
@@ -67,7 +66,7 @@ Future<void> prepareRoute(BuildContext context, Uri uri) async {
 GoRouter createRouter({Future<void> Function(BuildContext, Uri)? prepare}) => GoRouter(
   initialLocation: Routes.shelf,
   redirect: (context, state) {
-    if (prepare == null || state.uri.path == Routes.shelf) return null;
+    if (prepare == null || state.uri.path == Routes.shelf || state.uri.path == Routes.history) return null;
     return prepare(context, state.uri).then<String?>((_) => null);
   },
   routes: [
@@ -140,8 +139,14 @@ GoRouter createRouter({Future<void> Function(BuildContext, Uri)? prepare}) => Go
             context.read<PluginRepository>().sourceForUrl(url),
             context.read<LibraryRepository>(),
             context.read<NetworkCubit>(),
-          )..load(),
-          child: BookDetailPage(title: q['title'] ?? ''),
+          ),
+          child: BookDetailPage(
+            title: q['title'] ?? '',
+            preview: switch (state.extra) {
+              final Map<String, dynamic> data when data['url'] == url => BookSummary.fromJson(data),
+              _ => null,
+            },
+          ),
         );
       },
     ),

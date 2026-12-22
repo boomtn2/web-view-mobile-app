@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/lazy_list.dart';
 import '../../../l10n/l10n.dart';
 import '../../translate/data/translator.dart';
 import '../data/illustration.dart';
@@ -173,20 +174,21 @@ class _IllustrationPageState extends State<IllustrationPage> {
             constraints: const BoxConstraints(maxWidth: 680),
             child: loading
                 ? const CircularProgressIndicator()
-                : ListView(
+                : lazyList(
                     padding: const EdgeInsets.all(18),
-                    children: [
-                      Text(widget.title, style: Theme.of(context).textTheme.titleLarge),
-                      const SizedBox(height: 12),
+                    rows: [
+                      (context) => Text(widget.title, style: Theme.of(context).textTheme.titleLarge),
+                      (context) => const SizedBox(height: 12),
                       if (image != null)
-                        AspectRatio(
+                        (context) => AspectRatio(
                           aspectRatio: 1,
                           child: InteractiveViewer(maxScale: 5, child: Image.memory(image!, fit: BoxFit.contain)),
                         ),
-                      if (busy) const LinearProgressIndicator(),
-                      if (error != null) Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-                      const SizedBox(height: 16),
-                      TextField(
+                      if (busy) (_) => const LinearProgressIndicator(),
+                      if (error != null)
+                        (context) => Text(error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+                      (context) => const SizedBox(height: 16),
+                      (context) => TextField(
                         controller: text,
                         enabled: !busy,
                         minLines: 4,
@@ -194,7 +196,7 @@ class _IllustrationPageState extends State<IllustrationPage> {
                         maxLength: 1800,
                         decoration: InputDecoration(labelText: l.artScene, border: const OutlineInputBorder()),
                       ),
-                      Wrap(
+                      (context) => Wrap(
                         spacing: 8,
                         children: [
                           for (int i = 0; i < styles.length; i++)
@@ -205,10 +207,10 @@ class _IllustrationPageState extends State<IllustrationPage> {
                             ),
                         ],
                       ),
-                      const SizedBox(height: 12),
-                      Text(l.artHint, style: Theme.of(context).textTheme.bodySmall),
-                      const SizedBox(height: 12),
-                      FilledButton.icon(
+                      (context) => const SizedBox(height: 12),
+                      (context) => Text(l.artHint, style: Theme.of(context).textTheme.bodySmall),
+                      (context) => const SizedBox(height: 12),
+                      (context) => FilledButton.icon(
                         onPressed: busy ? null : generate,
                         icon: const Icon(Icons.auto_awesome),
                         label: Text(image == null ? l.artGenerate : l.artReplace),

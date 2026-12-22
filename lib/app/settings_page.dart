@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/widgets/lazy_list.dart';
 import '../core/widgets/paper/paper.dart';
 import '../features/comic/domain/comic_image_mode.dart';
 import '../features/comic/domain/comic_translate_mode.dart';
@@ -68,10 +69,10 @@ class SettingsPage extends StatelessWidget {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 720),
-            child: ListView(
+            child: lazyList(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-              children: [
-                group(l.settingsGeneral, 41, [
+              rows: [
+                (context) => group(l.settingsGeneral, 41, [
                   tile(themeModeIcon(theme), l.themeMode, () => showThemeModePicker(context), switch (theme) {
                     ThemeMode.system => l.themeSystem,
                     ThemeMode.dark => l.themeDark,
@@ -90,7 +91,7 @@ class SettingsPage extends StatelessWidget {
                     l.quickSourcesCount(sources),
                   ),
                 ]),
-                group(l.settingsReading, 42, [
+                (context) => group(l.settingsReading, 42, [
                   tile(
                     Icons.menu_book_outlined,
                     l.readerTitle,
@@ -105,7 +106,7 @@ class SettingsPage extends StatelessWidget {
                   ),
                   tile(Icons.record_voice_over_outlined, l.voice, () => showTtsSettingsSheet(context)),
                 ]),
-                group(l.settingsTranslation, 43, [
+                (context) => group(l.settingsTranslation, 43, [
                   tile(
                     Icons.auto_awesome_outlined,
                     l.translateEngine,

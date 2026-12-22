@@ -111,6 +111,13 @@ class _FilterSearchPageState extends State<FilterSearchPage> {
     final l10n = context.l10n;
     final f = _filters;
     final loginUrl = widget.source.loginUrl;
+    final rows = <(FilterGroup, FilterSection?)>[
+      for (final g in f.groups) ...[
+        (g, null),
+        if (_tagQuery.text.trim().isEmpty && (g.excludeKey != null || g.sections.length > 1))
+          for (final section in g.sections) (g, section),
+      ],
+    ];
     return Scaffold(
       appBar: PaperAppBar(
         title: Text(l10n.filterSearchOn(widget.source.name)),
@@ -123,12 +130,13 @@ class _FilterSearchPageState extends State<FilterSearchPage> {
             ),
         ],
       ),
-      body: ListView(
+      body: ListView.builder(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        children: [
-          if (f.queryKey != null)
-            TextField(
+        itemCount: rows.length + (f.queryKey == null ? 0 : 1),
+        itemBuilder: (context, index) {
+          if (f.queryKey != null && index == 0) {
+            return TextField(
               controller: _query,
               textInputAction: TextInputAction.search,
               onSubmitted: (_) => _search(),
@@ -137,13 +145,13 @@ class _FilterSearchPageState extends State<FilterSearchPage> {
                 hintText: widget.source.searchHint,
                 isDense: true,
               ),
-            ),
-          for (final g in f.groups)
-            if (g.excludeKey != null || g.sections.length > 1)
-              _TagGroup(state: this, group: g)
-            else
-              _ChipGroup(state: this, group: g),
-        ],
+            );
+          }
+          final (g, section) = rows[index - (f.queryKey == null ? 0 : 1)];
+          return g.excludeKey != null || g.sections.length > 1
+              ? _TagGroup(state: this, group: g, section: section)
+              : _ChipGroup(state: this, group: g);
+        },
       ),
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
@@ -272,7 +280,8 @@ class _ChipGroup extends StatelessWidget {
 
 /// Nhóm nhiều lựa chọn (tag): ô tìm, các mục gập lại được, chạm hai lần để loại.
 class _TagGroup extends StatelessWidget {
-  const _TagGroup({required this.state, required this.group});
+  const _TagGroup({required this.state, required this.group, required this.section});
+  final FilterSection? section;
 
   final _FilterSearchPageState state;
   final FilterGroup group;
@@ -306,47 +315,43 @@ class _TagGroup extends StatelessWidget {
       ],
     );
 
-    final Widget body;
+    if (section case final s?) {
+      return Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          key: PageStorageKey('${g.key}/${s.title}'),
+          tilePadding: EdgeInsets.zero,
+          childrenPadding: const EdgeInsets.only(bottom: 12),
+          dense: true,
+          title: Row(
+            children: [
+              Flexible(
+                child: Text(
+                  s.title.isEmpty ? g.title : s.title,
+                  style: TextStyle(fontFamily: Paper.serif, color: context.paper.ink, fontSize: 15),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text('${s.options.length}', style: TextStyle(color: context.paper.inkFaint, fontSize: 12)),
+              if (s.options.any((o) => picks.containsKey(o.value))) ...[
+                const SizedBox(width: 8),
+                _CountBadge(s.options.where((o) => picks.containsKey(o.value)).length),
+              ],
+            ],
+          ),
+          expandedAlignment: Alignment.centerLeft,
+          children: [Builder(builder: (_) => chips(s.options))],
+        ),
+      );
+    }
+    Widget? body;
     if (q.isNotEmpty) {
       // Đang tìm: gộp các mục thành một danh sách phẳng.
       final hits = g.options.where((o) => _fold(o.label).contains(q)).toList();
       body = Padding(
         padding: const EdgeInsets.only(top: 8),
         child: hits.isEmpty ? Text(l10n.filterNoTagMatch, style: TextStyle(color: context.paper.inkSoft)) : chips(hits),
-      );
-    } else {
-      body = Column(
-        children: [
-          for (final s in g.sections)
-            Theme(
-              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-              child: ExpansionTile(
-                key: PageStorageKey('${g.key}/${s.title}'),
-                tilePadding: EdgeInsets.zero,
-                childrenPadding: const EdgeInsets.only(bottom: 12),
-                dense: true,
-                title: Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        s.title.isEmpty ? g.title : s.title,
-                        style: TextStyle(fontFamily: Paper.serif, color: context.paper.ink, fontSize: 15),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Text('${s.options.length}', style: TextStyle(color: context.paper.inkFaint, fontSize: 12)),
-                    if (s.options.any((o) => picks.containsKey(o.value))) ...[
-                      const SizedBox(width: 8),
-                      _CountBadge(s.options.where((o) => picks.containsKey(o.value)).length),
-                    ],
-                  ],
-                ),
-                expandedAlignment: Alignment.centerLeft,
-                children: [chips(s.options)],
-              ),
-            ),
-        ],
       );
     }
 
@@ -369,7 +374,7 @@ class _TagGroup extends StatelessWidget {
             suffixIcon: q.isEmpty ? null : IconButton(icon: const Icon(Icons.close), onPressed: state._tagQuery.clear),
           ),
         ),
-        body,
+        ?body,
       ],
     );
   }
@@ -386,30 +391,34 @@ class _ActiveFilters extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final picks = [
+      for (final g in state._filters.groups)
+        for (final o in g.options)
+          if (state._pick(g, o.value) case final pick when pick != _Pick.none) (g, o, pick),
+    ];
     return SizedBox(
       height: 40,
-      child: ListView(
+      child: ListView.builder(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        children: [
-          for (final g in state._filters.groups)
-            for (final o in g.options)
-              if (state._pick(g, o.value) case final pick when pick != _Pick.none)
-                Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: InputChip(
-                    label: Text(pick == _Pick.exclude ? l10n.filterExcluded(o.label) : o.label),
-                    visualDensity: VisualDensity.compact,
-                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    avatar: Icon(
-                      pick == _Pick.exclude ? Icons.block : Icons.check,
-                      size: 16,
-                      color: pick == _Pick.exclude ? context.paper.ink : context.paper.cinnabarDeep,
-                    ),
-                    onDeleted: () => state._set(g, o.value, _Pick.none),
-                  ),
-                ),
-        ],
+        itemCount: picks.length,
+        itemBuilder: (context, i) {
+          final (g, o, pick) = picks[i];
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: InputChip(
+              label: Text(pick == _Pick.exclude ? l10n.filterExcluded(o.label) : o.label),
+              visualDensity: VisualDensity.compact,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              avatar: Icon(
+                pick == _Pick.exclude ? Icons.block : Icons.check,
+                size: 16,
+                color: pick == _Pick.exclude ? context.paper.ink : context.paper.cinnabarDeep,
+              ),
+              onDeleted: () => state._set(g, o.value, _Pick.none),
+            ),
+          );
+        },
       ),
     );
   }
