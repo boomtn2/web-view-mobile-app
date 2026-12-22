@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/ads/ad_banner.dart';
 import '../core/widgets/paper/paper.dart';
 import '../features/audiobook/presentation/audio_book_widgets.dart';
 import '../features/library/presentation/download_cubit.dart';
@@ -30,6 +31,7 @@ class _HomeShellState extends State<HomeShell> {
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          const AdBanner(),
           if (listen != null)
             ValueListenableBuilder<bool>(
               valueListenable: listen.ready,

@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/routes.dart';
+import '../../../core/ads/ad_banner.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/paper/paper.dart';
 import '../../../l10n/l10n.dart';
@@ -68,6 +69,7 @@ class _SearchPageState extends State<SearchPage> {
           );
         },
       ),
+      bottomNavigationBar: const AdBanner(),
     );
   }
 }

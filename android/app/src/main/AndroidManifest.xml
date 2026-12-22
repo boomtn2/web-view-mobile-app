@@ -12,6 +12,10 @@
         android:icon="@mipmap/ic_launcher"
         android:usesCleartextTraffic="true">
         <!-- usesCleartextTraffic: nhiều trang truyện audio còn phát mp3 qua http. -->
+        <!-- App ID test chính thức của Google Mobile Ads; đổi trước khi phát hành. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-3940256099942544~3347511713"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"

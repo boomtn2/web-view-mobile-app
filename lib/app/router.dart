@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/ads/ad_banner.dart';
 import '../core/network/network_status.dart';
 import '../core/storage/cache_maintenance.dart';
 import '../core/widgets/empty_view.dart';
@@ -106,6 +107,7 @@ GoRouter createRouter({Future<void> Function(BuildContext, Uri)? prepare}) => Go
                       (source) => Scaffold(
                         appBar: PaperAppBar(title: Text(q['title'] ?? '')),
                         body: BookListView(source: source, url: q['url']!),
+                        bottomNavigationBar: const AdBanner(),
                       ),
                     );
                   },
@@ -224,6 +226,7 @@ GoRouter createRouter({Future<void> Function(BuildContext, Uri)? prepare}) => Go
           (source) => Scaffold(
             appBar: PaperAppBar(title: Text(q['title'] ?? '')),
             body: BookListView(source: source, url: q['url']!),
+            bottomNavigationBar: const AdBanner(),
           ),
         );
       },

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/ads/ad_banner.dart';
 import '../../../core/widgets/book_cover.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/empty_view.dart';
@@ -24,9 +25,18 @@ class DownloadsPage extends StatelessWidget {
     final hasBooks = context.select((LibraryCubit c) => c.state.books.values.any((b) => b.downloaded.isNotEmpty));
     return Scaffold(
       appBar: PaperAppBar(seal: '存', title: Text(context.l10n.navDownloads), actions: const [_ClearFinishedButton()]),
-      body: !hasTasks && !hasBooks
-          ? EmptyView(icon: Icons.download_for_offline_outlined, text: context.l10n.noDownloads)
-          : CustomScrollView(slivers: [if (hasTasks) const _TaskSection(), if (hasBooks) const _DownloadedSection()]),
+      body: Column(
+        children: [
+          Expanded(
+            child: !hasTasks && !hasBooks
+                ? EmptyView(icon: Icons.download_for_offline_outlined, text: context.l10n.noDownloads)
+                : CustomScrollView(
+                    slivers: [if (hasTasks) const _TaskSection(), if (hasBooks) const _DownloadedSection()],
+                  ),
+          ),
+          const AdBanner(),
+        ],
+      ),
     );
   }
 }

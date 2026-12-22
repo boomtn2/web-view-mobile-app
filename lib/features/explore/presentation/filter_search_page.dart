@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/routes.dart';
+import '../../../core/ads/ad_banner.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../core/widgets/paper/paper.dart';
 import '../../../l10n/l10n.dart';
@@ -144,11 +145,17 @@ class _FilterSearchPageState extends State<FilterSearchPage> {
               _ChipGroup(state: this, group: g),
         ],
       ),
-      bottomNavigationBar: _BottomBar(
-        state: this,
-        count: _count,
-        onClear: _count > 0 || _query.text.isNotEmpty ? _clear : null,
-        onSearch: _search,
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const AdBanner(),
+          _BottomBar(
+            state: this,
+            count: _count,
+            onClear: _count > 0 || _query.text.isNotEmpty ? _clear : null,
+            onSearch: _search,
+          ),
+        ],
       ),
     );
   }

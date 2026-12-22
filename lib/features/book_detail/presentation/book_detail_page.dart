@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/routes.dart';
+import '../../../core/ads/ad_banner.dart';
 import '../../../core/widgets/book_cover.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/error_view.dart';
@@ -52,8 +53,14 @@ class BookDetailPage extends StatelessWidget {
           ],
         ],
       ),
-      bottomNavigationBar: const SafeArea(
-        child: Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 4), child: AudioBookBar()),
+      bottomNavigationBar: const Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AdBanner(),
+          SafeArea(
+            child: Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 4), child: AudioBookBar()),
+          ),
+        ],
       ),
       body: book == null
           ? (error != null

@@ -1,6 +1,7 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/ads/ad_banner.dart';
 import '../../../core/webview/webview_engine.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/error_view.dart';
@@ -114,6 +115,7 @@ class _PluginsPageState extends State<PluginsPage> {
             : null,
       ),
       body: _PluginList(onInstall: _install, onUninstall: _uninstall),
+      bottomNavigationBar: const AdBanner(),
     );
   }
 }
