@@ -11,8 +11,8 @@ abstract final class AdConfig {
   }
 
   static String get bannerAdUnitId => switch (defaultTargetPlatform) {
-    TargetPlatform.android => 'ca-app-pub-3940256099942544/6300978111',
-    TargetPlatform.iOS => 'ca-app-pub-3940256099942544/2934735716',
+    TargetPlatform.android => 'ca-app-pub-3940256099942544/9214589741',
+    TargetPlatform.iOS => 'ca-app-pub-3940256099942544/2435281174',
     _ => throw UnsupportedError('AdMob chỉ được bật trên Android và iOS'),
   };
 }
