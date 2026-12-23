@@ -72,6 +72,8 @@ void main() {
       final text = _TextJob()..running = !isComic;
       final comic = _ComicJob()..state = ComicTranslateState(running: isComic);
       final guard = ChapterSwitch();
+      final dismissed = Completer<void>();
+      var adRequests = 0;
       var restored = 0;
       final l = lookupAppLocalizations(const Locale('vi'));
       await tester.pumpWidget(
@@ -89,7 +91,16 @@ void main() {
               body: Builder(
                 builder: (c) => TextButton(
                   onPressed: () {
-                    guard.goTo(c, 'b', fromEnd: true, onStay: () => restored++);
+                    guard.goTo(
+                      c,
+                      'b',
+                      fromEnd: true,
+                      onStay: () => restored++,
+                      beforeNext: () {
+                        adRequests++;
+                        return isComic ? dismissed.future : null;
+                      },
+                    );
                     guard.goTo(c, 'c');
                   },
                   child: const Text('switch'),
@@ -114,6 +125,16 @@ void main() {
         }
         await tester.pumpAndSettle();
         expect(find.byType(AlertDialog), findsNothing);
+        if (choice != l.cancelAndSwitch) expect(adRequests, 0);
+      }
+      expect(adRequests, 1);
+      if (isComic) {
+        await tester.tap(find.text('switch'));
+        await tester.pump();
+        expect(adRequests, 1);
+        expect(repo.pending, hasLength(1));
+        dismissed.complete();
+        await tester.pump();
       }
       expect(restored, 2);
       expect(text.running || comic.state.running, isFalse);

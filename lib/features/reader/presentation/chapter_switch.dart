@@ -11,7 +11,13 @@ import 'reader_cubit.dart';
 class ChapterSwitch {
   bool _asking = false;
 
-  Future<void> goTo(BuildContext context, String? url, {bool fromEnd = false, VoidCallback? onStay}) async {
+  Future<void> goTo(
+    BuildContext context,
+    String? url, {
+    bool fromEnd = false,
+    VoidCallback? onStay,
+    Future<void>? Function()? beforeNext,
+  }) async {
     if (_asking || url == null || url.isEmpty || ModalRoute.isCurrentOf(context) == false) return;
     final reader = context.read<ReaderCubit>();
     final chapter = reader.state.chapter;
@@ -53,6 +59,20 @@ class ChapterSwitch {
       }
       if (text.running) text.cancel();
       if (comic.state.running) comic.cancel();
+    }
+    if (url == chapter.nextUrl) {
+      final wait = beforeNext?.call();
+      if (wait != null) {
+        _asking = true;
+        try {
+          await wait;
+        } finally {
+          _asking = false;
+        }
+        if (!context.mounted || reader.isClosed || reader.state.loading || !identical(reader.state.chapter, chapter)) {
+          return;
+        }
+      }
     }
     reader.goTo(url, fromEnd: fromEnd);
   }

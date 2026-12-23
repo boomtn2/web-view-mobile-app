@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/routes.dart';
+import '../../../core/ads/chapter_ad.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../l10n/l10n.dart';
@@ -111,6 +112,7 @@ class _ReaderPageState extends State<ReaderPage> {
 
   @override
   void dispose() {
+    _chapterAd.dispose();
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     _menu.dispose();
     _position.dispose();
@@ -125,13 +127,20 @@ class _ReaderPageState extends State<ReaderPage> {
 
   bool _exiting = false;
   final _chapterSwitch = ChapterSwitch();
+  final _chapterAd = ChapterAd();
 
-  void _goTo(String? url, {bool fromEnd = false}) {
+  void _goTo(String? url, {bool fromEnd = false, bool automatic = false}) {
     if (_exiting) return;
     _chapterSwitch.goTo(
       context,
       url,
       fromEnd: fromEnd,
+      beforeNext: automatic
+          ? null
+          : () {
+              if (_tts.state.active || (context.read<AudioBookPlayer?>()?.state.active ?? false)) return null;
+              return _chapterAd.onNext();
+            },
       onStay: () {
         // Swiping past the boundary leaves PageView on a temporary loading page.
         final view = _viewKey.currentState;
@@ -403,7 +412,7 @@ class _ReaderPageState extends State<ReaderPage> {
     if (t.reviewVoice != null || chapter == null || !t.active) return;
     // Nghe hết chương đang mở và sang chương sau: trình đọc mở theo.
     if (t.chapterUrl != prev.chapterUrl && prev.chapterUrl == chapter.url && t.chapterUrl != null) {
-      _goTo(t.chapterUrl);
+      _goTo(t.chapterUrl, automatic: true);
       return;
     }
     if (_settings.state.mode == ReaderMode.scroll) return; // cuộn: ScrollReaderView tự theo

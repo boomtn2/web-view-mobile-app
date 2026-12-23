@@ -2,6 +2,7 @@ package hit.coder.ttsaudioquanhonngontinh
 
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 
 // AudioServiceActivity (là một FlutterActivity) để nghe truyện chạy nền dùng chung Flutter engine.
 //
@@ -12,6 +13,11 @@ import io.flutter.embedding.engine.FlutterEngine
 class MainActivity : AudioServiceActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "webview/ad_capabilities")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "inline") result.success(android.os.Build.VERSION.SDK_INT >= 29)
+                else result.notImplemented()
+            }
         if (android.os.Build.VERSION.SDK_INT >= 24) {
             // AudioService giữ lại engine khi Activity được tạo lại.
             if (!flutterEngine.plugins.has(NetworkEvents::class.java)) {

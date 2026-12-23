@@ -2,6 +2,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/ads/ad_config.dart';
+import '../core/ads/ad_test_page.dart';
 import '../core/widgets/lazy_list.dart';
 import '../core/widgets/paper/paper.dart';
 import '../features/comic/domain/comic_image_mode.dart';
@@ -139,6 +141,16 @@ class SettingsPage extends StatelessWidget {
                   tile(Icons.key_outlined, l.miraiSettings, () => showMiraiDialog(context)),
                   tile(Icons.dns_outlined, l.codexSettings, () => showCodexHostDialog(context)),
                 ]),
+                if (AdConfig.testPlacements && AdConfig.supported)
+                  (context) => ListTile(
+                    leading: const Icon(Icons.science_outlined),
+                    title: Text(l.localeName.startsWith('vi') ? 'Thử quảng cáo' : 'Test ads'),
+                    subtitle: const Text('Google AdMob · Test IDs'),
+                    onTap: () => Navigator.of(
+                      context,
+                      rootNavigator: true,
+                    ).push(MaterialPageRoute<void>(builder: (_) => const AdTestPage())),
+                  ),
               ],
             ),
           ),

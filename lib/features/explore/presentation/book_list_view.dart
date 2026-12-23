@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/routes.dart';
+import '../../../core/ads/feed_ad.dart';
 import '../../../core/network/network_status.dart';
 import '../../../core/widgets/error_view.dart';
 import '../../../l10n/l10n.dart';
@@ -49,9 +50,16 @@ class _BookListState extends State<_BookList> with AutomaticKeepAliveClientMixin
   List<Object> _flatten(List<BookSection> sections) {
     if (!identical(sections, _flatFor)) {
       _flatFor = sections;
-      _rows = [
-        for (final s in sections) ...[if (s.title.isNotEmpty || s.viewAllUrl != null) s, ...s.books],
-      ];
+      final rows = <Object>[];
+      var count = 0;
+      for (final section in sections) {
+        if (section.title.isNotEmpty || section.viewAllUrl != null) rows.add(section);
+        for (final book in section.books) {
+          rows.add(book);
+          if (++count % 10 == 0) rows.add(FeedFormat.small);
+        }
+      }
+      _rows = rows;
     }
     return _rows;
   }
@@ -85,6 +93,7 @@ class _BookListState extends State<_BookList> with AutomaticKeepAliveClientMixin
               if (i >= rows.length - _prefetchRows) _maybeLoadMore(state);
               if (i < rows.length) {
                 final row = rows[i];
+                if (row is FeedFormat) return FeedAd(key: ValueKey(i), format: row);
                 return row is BookSection
                     ? _SectionHeader(source: widget.source, section: row)
                     : BookTile(key: ValueKey((row as BookSummary).url), book: row);

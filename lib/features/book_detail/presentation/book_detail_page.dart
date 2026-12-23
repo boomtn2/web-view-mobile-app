@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/routes.dart';
 import '../../../core/ads/ad_banner.dart';
+import '../../../core/ads/feed_ad.dart';
 import '../../../core/widgets/book_cover.dart';
 import '../../../core/widgets/dialogs.dart';
 import '../../../core/widgets/error_view.dart';
@@ -135,7 +136,7 @@ class _BookDetailPageState extends State<BookDetailPage> {
           : const Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                AdBanner(),
+                AdBanner(collapsible: true),
                 SafeArea(
                   child: Padding(padding: EdgeInsets.fromLTRB(8, 0, 8, 4), child: AudioBookBar()),
                 ),
@@ -354,7 +355,12 @@ class _Body extends StatelessWidget {
               child: Center(child: Text(context.l10n.noChapterList)),
             ),
         ]),
-        if (!state.loadingIndex) SliverList.builder(itemCount: rows.length, itemBuilder: buildRow),
+        if (!state.loadingIndex)
+          SliverList.builder(
+            itemCount: rows.length + (chapters.length >= 10 ? 1 : 0),
+            itemBuilder: (context, i) =>
+                i == rows.length ? const FeedAd(format: FeedFormat.medium) : buildRow(context, i),
+          ),
       ],
     );
   }

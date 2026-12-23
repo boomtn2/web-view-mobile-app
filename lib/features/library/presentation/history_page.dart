@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/ads/feed_ad.dart';
 import '../../../core/utils/time_ago.dart';
 import '../../../core/widgets/book_cover.dart';
 import '../../../core/widgets/dialogs.dart';
@@ -122,10 +123,15 @@ class _ReadHistoryList extends StatelessWidget {
       builder: (context, state) {
         final books = state.history;
         if (books.isEmpty) return EmptyView(icon: Icons.history, text: context.l10n.noHistory);
+        final rows = FeedRows(books.length, 12);
         return ListView.builder(
           padding: const EdgeInsets.symmetric(vertical: 8),
-          itemCount: books.length,
-          itemBuilder: (context, i) => _HistoryTile(key: ValueKey(books[i].url), book: books[i], seed: i),
+          itemCount: rows.length,
+          itemBuilder: (context, row) {
+            final i = rows.sourceIndex(row);
+            if (i == null) return FeedAd(key: ValueKey(row));
+            return _HistoryTile(key: ValueKey(books[i].url), book: books[i], seed: i);
+          },
         );
       },
     );
